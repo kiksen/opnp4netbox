@@ -1,0 +1,6 @@
+{"entra_app_id":"<entra_app_id>",
+ "entra_tenant_id":"<tenant_id>",
+ "redirect_url":"http://localhost:5173/",
+ "api_url":"http://localhost:8000",
+ "scopes": ["api://<entra_ap_id>/default"]
+ }

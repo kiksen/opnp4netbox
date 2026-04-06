@@ -1,0 +1,264 @@
+import Divider from "@mui/material/Divider";
+
+import IconButton from "@mui/material/IconButton";
+import Menu from "@mui/material/Menu";
+
+import MenuItem from "@mui/material/MenuItem";
+
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
+import { DefaultConfigDialog } from "./dialog_config.jsx";
+import { OtherDialog } from "./dialog_other.jsx";
+import { useState, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  useUpdateDeviceWorkMutation,
+  useDeleteDeviceMutation,
+} from "../../../store/slices/apiSlice.jsx";
+import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
+import {
+  DEFAULT_CONFIG,
+  NETBOX_CONFIG,
+  IMAGE,
+  DELETE,
+  DEVICEINFO,
+  EXEC,
+  RELOAD,
+  TOPOLOGY,
+  WORKS_LIST,
+} from "../../../constants.js";
+
+const options = [
+  {
+    label: "Upgrade firmware",
+    value: IMAGE,
+    needs_netbox: true,
+    divider: true,
+  },
+  // { label: "---1", value: "---1", needs_netbox: false },
+  {
+    label: "Send netbox config",
+    value: NETBOX_CONFIG,
+    needs_netbox: true,
+    divider: false,
+  },
+  {
+    label: "Send default config",
+    value: DEFAULT_CONFIG,
+    needs_netbox: false,
+    divider: true,
+  },
+  // { label: "---2", value: "---2", needs_netbox: false },
+  {
+    label: "Get device information!",
+    value: DEVICEINFO,
+    needs_netbox: false,
+    divider: false,
+  },
+  {
+    label: "Get topology information!",
+    value: TOPOLOGY,
+    needs_netbox: false,
+    divider: true,
+  },
+  // { label: "---3", value: "---3", needs_netbox: false },
+  { label: "Reload device", value: RELOAD, needs_netbox: false, divider: true },
+  // { label: "---4", value: "---4", needs_netbox: false },
+  {
+    label: "Delete device from DB",
+    value: DELETE,
+    needs_netbox: false,
+    divider: false,
+  },
+];
+
+const ITEM_HEIGHT = 48;
+
+export function LongMenu() {
+  // anchorEl wird gesetzt wenn man irgendwo klickt also "not null"
+  const [anchorEl, setAnchorEl] = useState(null);
+  // dann wird das Menü geöffnet
+  const open = Boolean(anchorEl);
+
+  const dispatch = useDispatch();
+  const deviceObj = useSelector((state) => state.app.selected_device_obj);
+  const siteObj = useSelector((state) => state.app.selected_site_obj);
+
+  const [updateWork, result_updateWork] = useUpdateDeviceWorkMutation();
+  const [snackBarWorkOpen, setSnackbarWorkOpen] = useState(false);
+
+  const [deleteDevice, result_DeleteDevice] = useDeleteDeviceMutation();
+
+  const [clicked_option, setClickedOption] = useState(null);
+
+  // öffnen des Send Default Config Dialoges
+  const [open_config_dialog, setOpenConfigDialog] = useState(false);
+  const [open_other_dialog, setOpenOtherDialog] = useState(false);
+
+  useEffect(() => {
+    // Show snackbar if user set new work, but an error occured
+    if (result_updateWork.status !== "uninitialized") {
+      setSnackbarWorkOpen(true);
+    }
+  }, [result_updateWork.isError]);
+
+  useEffect(() => {
+    console.log("RENDER deviceObj:", deviceObj);
+  }, [deviceObj]);
+
+  const handleCloseSnackbar = () => {
+    // Snackbar was closed, set handle to false
+    setSnackbarWorkOpen(false);
+  };
+
+  const handleYes = (option) => {
+    /* Is executed if the user clicks Yes in the model window.
+       Is used to update work of a device 
+     */
+
+    //console.log("Option ", option);
+
+    /* if clicked option is a pnp work (see constants.py) in opnp4nb backend */
+    if (WORKS_LIST.includes(option)) {
+      updateWork({ id: deviceObj.id, work: option });
+    }
+
+    if (option == DELETE) {
+      //const id = deviceObj.id;
+
+      deleteDevice(deviceObj.id);
+
+      // Scheint nichts zu tun
+      dispatch(setDeviceObj(null));
+      console.log("DELETE ", deviceObj);
+    }
+
+    console.log("Handle Yes Default");
+    /* Modal schließen */
+    setOpenConfigDialog(false);
+    setOpenOtherDialog(false);
+  };
+
+  const handleCloseModal = () => {
+    setOpenConfigDialog(false);
+    setOpenOtherDialog(false);
+  };
+
+  const handleOpenMenu = (event) => {
+    /* is executed when the Menu is opend. event.current target sets the element where the menu is opened.
+      This is is usually the icon with "..." */
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleCloseMenu = (option) => {
+    /* is execuited if the user clicks on the menu or somwhere else.
+       Option is the option.value of the Menu item. 
+       It is set if the user klicks an option. Otherwise option is undefined */
+
+    // Menü ausblenden
+    setAnchorEl(null);
+
+    //console.log("User clickt handleCloseMenu: ", option, "/", deviceObj?.id);
+
+    setClickedOption(option);
+
+    if (option === DEFAULT_CONFIG || option === NETBOX_CONFIG) {
+      // Dialog einblenden
+      setOpenConfigDialog(true);
+    } else if (
+      option === IMAGE ||
+      option === DELETE ||
+      option === DEVICEINFO ||
+      option === TOPOLOGY ||
+      option == EXEC ||
+      option == RELOAD
+    ) {
+      // Dialog einblenden
+      setOpenOtherDialog(true);
+    } else {
+      setOpenConfigDialog(false);
+      setOpenOtherDialog(false);
+      setClickedOption(null);
+    }
+  };
+
+  console.log(deviceObj);
+
+  return (
+    <>
+      {/* Icon mit drei Punkten ... handleOpenMenu wird ausgeführt und das Menü an den drei Punkten geöffnet (setAnchorEl) geöffnet */}
+      <IconButton id="long-button" onClick={handleOpenMenu}>
+        <MoreVertIcon />
+      </IconButton>
+
+      {/* Dies ist das Modal Fenster welches eingeblendet wird wenn "Default
+      Config" ausgewählt wird */}
+      <DefaultConfigDialog
+        open={open_config_dialog}
+        onYes={handleYes}
+        onCancel={handleCloseModal}
+        clicked_option={clicked_option}
+        device_id={deviceObj?.id}
+      />
+      <OtherDialog
+        open={open_other_dialog}
+        onYes={handleYes}
+        onCancel={handleCloseModal}
+        clicked_option={clicked_option}
+        device_id={deviceObj?.id}
+      />
+      <Menu
+        id="long-menu"
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleCloseMenu}
+        slotProps={{
+          paper: {
+            style: {
+              maxHeight: ITEM_HEIGHT * 6,
+              width: "27ch",
+            },
+          },
+          list: {
+            "aria-labelledby": "long-button",
+          },
+        }}
+      >
+        {options.map((option, index) => (
+          <MenuItem
+            key={option.label}
+            onClick={() => handleCloseMenu(option.value)}
+            divider={option.divider}
+            disabled={
+              deviceObj?.exists_in_netbox == false &&
+              option.needs_netbox === true
+            }
+          >
+            {option.label}
+          </MenuItem>
+        ))}
+      </Menu>
+
+      {/* const MutationSnackbar = ({
+  open,
+  mutation_result,
+  success_message,
+  error_message,
+  severity,
+  onClose, */}
+
+      <MutationSnackbar
+        open={snackBarWorkOpen}
+        mutation_result={result_updateWork}
+        success_message=""
+        error_message={
+          result_updateWork.error?.data?.detail?.message ?? "Unknown error!"
+        }
+        severity="error"
+        onClose={handleCloseSnackbar}
+      />
+    </>
+  );
+}
+
+export default LongMenu;
