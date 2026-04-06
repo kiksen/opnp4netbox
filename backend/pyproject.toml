@@ -1,0 +1,51 @@
+[project]
+name = "opnp4nb"
+version = "0.1.0"
+description = "opnp-4-netbox"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "cachetools>=7.0.5",
+    "fastapi[standard]>=0.135.3",
+    "jmespath>=1.1.0",
+    "lxml>=6.0.2",
+    "netboxcustom",
+    "passlib[bcrypt]>=1.7.4",
+    "pydantic-settings>=2.13.1",
+    "pyjwt[crypto]>=2.12.1",
+    "pynetbox>=7.6.1",
+    "rfc5424-logging-handler>=1.4.3",
+    "rich>=14.3.3",
+    "sqlalchemy>=2.0.48",
+    "xmltodict>=1.0.4",
+]
+
+[tool.uv.sources]
+netboxcustom = { git = "https://github.com/kiksen/netboxcustom.git" }
+
+# [tool.uv.scripts]  # not supported by current uv version
+# dev = "fastapi dev opnp4nb/main.py --host 0.0.0.0"
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "msal>=1.35.1",
+    "pyperclip>=1.11.0",
+    "pytest>=9.0.2",
+    "pytest-order>=1.3.0",
+    "ruff>=0.15.9",
+    "types-jinja2>=2.11.9",
+    "types-jmespath>=1.1.0.20260124",
+    "types-passlib>=1.7.7.20260211",
+    "types-requests>=2.33.0.20260402",
+    "types-xmltodict>=1.0.1.20260113",
+    "xlml>=0.1.2",
+]

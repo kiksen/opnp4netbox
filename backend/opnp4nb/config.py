@@ -1,0 +1,172 @@
+# Most of this taken from Redowan Delowar's post on configurations with Pydantic
+# https://rednafi.github.io/digressions/python/2020/06/03/python-configs.html
+import logging
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, computed_field
+from pydantic_settings import BaseSettings
+from rich import print
+from sqlalchemy import URL, make_url
+
+GLOBAL_BASE_DIR = Path(__file__).resolve().parent
+
+
+def validate_database_url(database_url: str) -> None:
+    """
+    Check if database is sqlite and makes sure the path is there.
+    This helps not to have a sparate database_dir variable or something else.
+    This works with other databases as well and skipps postgress or mysql etc...
+    """
+    url: URL = make_url(database_url)
+
+    if url.drivername.startswith("sqlite"):
+        db_path = Path(str(url.database))
+
+        if not db_path.exists():
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            print(f"Created database directory: {db_path.parent}")
+
+
+class Logging(BaseModel):
+    console_level: int = logging.INFO
+
+    # logging to files, both pnp and app
+    to_file: bool = True
+
+    FILEPATH: Path = GLOBAL_BASE_DIR / "logs"
+
+    gen_filename: str = "app.log"
+    gen_full_path: Path = GLOBAL_BASE_DIR / FILEPATH / gen_filename
+
+    gen_level: int = logging.DEBUG
+    gen_backup_count: int = 5
+    gen_size: int = 1024 * 1024
+
+    pnp_filename: str = "pnp.log"
+    pnp_full_path: Path = GLOBAL_BASE_DIR / FILEPATH / pnp_filename
+
+    pnp_level: int = logging.DEBUG
+    pnp_backup_count: int = 5
+    pnp_size: int = 1024 * 1024
+
+    syslog_enable: bool = False
+    syslog_server: str = "10.1.1.1"
+    syslog_port: int = 514
+    syslog_level: int = logging.DEBUG
+
+
+class EntraTokenSettings(BaseModel):
+    APP_ID: str = "app-id"
+    TENANT_ID: str = "tenant-id"
+    ALG: str = "RS256"
+
+    @computed_field
+    @property
+    def AUDIENCE(self) -> str:
+        return self.APP_ID
+
+    @computed_field
+    @property
+    def KEY_URL(self) -> str:
+        return f"https://login.microsoftonline.com/{self.TENANT_ID}/discovery/v2.0/keys?appid={self.APP_ID}"
+
+    @computed_field
+    @property
+    def ISS_V2(self) -> str:
+        return f"https://login.microsoftonline.com/{self.TENANT_ID}/v2.0"
+
+    @computed_field
+    @property
+    def ISS_V1(self) -> str:
+        return f"https://sts.windows.net/{self.TENANT_ID}/"
+
+
+class LocalTokenSettings(BaseModel):
+    ISS_LOCAL: str = "local_token"
+    AUDIENCE: str = "local"
+    SECRET: str = "local-token-secret"
+    ALG: str = "HS256"
+
+
+class Netbox(BaseModel):
+    ENDPOINT: str = "http://localhost:9000"
+    TOKEN: str = "netbox-secret-token"
+
+    # netbox custom fields attached to devices!
+    CF_FIRMWARE_VERSION: str = "firmware_version"
+    CF_FIRMWARE_FILENAME: str = "firmware_filename"
+
+    # Site Assignment parameters!
+    # used to determin the prefix of the device and later of the site!
+    PREFIX_API_FILTER: dict[str, Any] = {"role": "network-management"}
+
+    # if the IP lookup didn't work the default site will be used.
+    # This is the slug which needs to be found in the database!
+    DEFAULT_SITE: str = "dahn"
+
+    # Defaults for device creation (used in helper/netbox.py)
+    DEVICE_CREATION: dict[str, Any] = {"config_template_id": 6}
+    DEVICE_ROLE_SLUG: str = "access"
+
+
+class Cache(BaseModel):
+    USER_TTL: int = 120
+    USER_SIZE: int = 100
+
+
+class Settings(BaseSettings):
+    model_config = {
+        "env_file": f"{GLOBAL_BASE_DIR}/.env",
+        "env_nested_delimiter": "__",
+    }
+
+    @computed_field
+    @property
+    def BASE_DIR(self) -> Path:
+        return GLOBAL_BASE_DIR
+
+    DATABASE_URL: str = "sqlite:///opnp4nb-database.db"
+
+    REDIRECT_URL: str = "http://localhost:4173/"
+    API_URL: str = "http://localhost:8000"
+
+    STATIC_FILES_PATH: Path = GLOBAL_BASE_DIR / "static"
+    SPA_PATH: Path = GLOBAL_BASE_DIR / "spa/assets"
+
+    # Do you want to send a default configuration? Something you need just to log on?
+    # set enable to true
+    # if default_pnp_profile is found default config is send
+    DEFAULT_SEND_DEFAULT_CONFIG: bool = False
+    DEFAULT_PNP_PROFILE: str = "pnp-zero-touch"
+    DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
+
+    DEFAULT_CONFIG_FILE: str = "default.txt"
+    DEFAULT_CONFIG_FILE_FULL: Path = STATIC_FILES_PATH / DEFAULT_CONFIG_FILE
+
+    OPNP_URL: str = "http://192.168.178.69:8000/"
+    IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
+
+    ENTRA: EntraTokenSettings = EntraTokenSettings()
+    LOCAL_TOKEN: LocalTokenSettings = LocalTokenSettings()
+    NETBOX: Netbox = Netbox()
+    LOG: Logging = Logging()
+    CACHE: Cache = Cache()
+
+    XML_DUMP: bool = True
+    XML_PATH: Path = GLOBAL_BASE_DIR / "example_xml"
+
+
+config = Settings()
+
+##
+## make sure all pathes exist!
+##
+config.LOG.FILEPATH.mkdir(parents=True, exist_ok=True)
+config.STATIC_FILES_PATH.mkdir(parents=True, exist_ok=True)
+config.SPA_PATH.mkdir(parents=True, exist_ok=True)
+config.XML_PATH.mkdir(parents=True, exist_ok=True)
+
+validate_database_url(config.DATABASE_URL)
+
+print(config)

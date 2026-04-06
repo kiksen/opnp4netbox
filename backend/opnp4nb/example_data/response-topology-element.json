@@ -1,0 +1,89 @@
+[
+  {
+    "local": {
+      "interface": "GigabitEthernet1/0/43",
+      "shortInterface": "Gi1/0/43",
+      "macAddress": "3111.8421.1eab"
+    },
+    "remote": {
+      "interface": "GigabitEthernet0/10",
+      "macAddress": "0044.1d12.fb0a",
+      "deviceName": "SWITCH_1.local",
+      "platform": "cisco WS-C2960CX-8PC-L",
+      "version": "Cisco IOS Software, C2960CX Software (C2960CX-UNIVERSALK9-M), Version 15.2(6)E1, RELEASE SOFTWARE (fc4)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2018 by Cisco Systems, Inc.\nCompiled Tue 06-Mar-18 07:13 by prod_rel_team",
+      "udi": null
+    }
+  },
+  {
+    "local": {
+      "interface": "GigabitEthernet1/0/45",
+      "shortInterface": "Gi1/0/45",
+      "macAddress": "3462.8821.6ead"
+    },
+    "remote": {
+      "interface": "GigabitEthernet0",
+      "macAddress": "a00f.1c12.cccc",
+      "deviceName": "AP100",
+      "platform": "cisco C9115AXI-E",
+      "version": "Cisco AP Software, ap1g7-k9w8 Version: 17.12.5.206\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 2014-2015 by Cisco Systems, Inc.",
+      "udi": "PID:C9115AXI-E,VID:V06,SN:REMOVED_SECRET_9",
+      "model_type": "C9115AXI-E",
+      "hw_version": "V06",
+      "serial_number": "REMOVED_SECRET_9"
+    }
+  },
+  {
+    "local": {
+      "interface": "GigabitEthernet1/0/48",
+      "shortInterface": "Gi1/0/48",
+      "macAddress": "3462.8cc1.6cc0"
+    },
+    "remote": {
+      "interface": "GigabitEthernet1/0/24",
+      "macAddress": "98a2.cccc.fc18",
+      "deviceName": "SWITCH_2.local",
+      "platform": "cisco C9300L-24P-4G",
+      "version": "Cisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.9.5, RELEASE SOFTWARE (fc1)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Tue 30-Jan-24 15:48 by mcpre",
+      "udi": "PID:C9300L-24P-4G,VID:C0,SN:REMOVED_SECRET_30",
+      "model_type": "C9300L-24P-4G",
+      "hw_version": "C0",
+      "serial_number": "REMOVED_SECRET_30"
+    }
+  },
+  {
+    "local": {
+      "interface": "GigabitEthernet1/0/50",
+      "shortInterface": "Gi1/0/50",
+      "macAddress": "3462.8821.6eb2"
+    },
+    "remote": {
+      "interface": "TwentyFiveGigE2/0/11",
+      "macAddress": "1096.c6ee.13eb",
+      "deviceName": "SWITCH_3.local",
+      "platform": "cisco C9500-48Y4C",
+      "version": "Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Tue 23-Jul-24 09:40 by mcpre",
+      "udi": "PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_16",
+      "model_type": "C9500-48Y4C",
+      "hw_version": "V08",
+      "serial_number": "REMOVED_SECRET_16"
+    }
+  },
+  {
+    "local": {
+      "interface": "GigabitEthernet1/0/49",
+      "shortInterface": "Gi1/0/49",
+      "macAddress": "3462.8821.6eb1"
+    },
+    "remote": {
+      "interface": "TwentyFiveGigE1/0/11",
+      "macAddress": "ccca.dd61.654b",
+      "deviceName": "SWITCH_3.local",
+      "platform": "cisco C9500-48Y4C",
+      "version": "Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Tue 23-Jul-24 09:40 by mcpre",
+      "udi": "PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_15",
+      "model_type": "C9500-48Y4C",
+      "hw_version": "V08",
+      "serial_number": "REMOVED_SECRET_15"
+    }
+  }
+]

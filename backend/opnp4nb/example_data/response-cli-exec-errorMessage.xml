@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <response xmlns="urn:cisco:pnp:cli-exec" correlator="CiscoPnP-1.0-R22.80719-I129736-P407-T1734528027-1950" success="0">
+    <execLog>
+      <errorInfo>
+        <errorSeverity>ERROR</errorSeverity>
+        <errorCode>BAD_PARAMETER</errorCode>
+        <errorMessage>invalid cli command</errorMessage>
+      </errorInfo>
+    </execLog>
+  </response>
+</pnp>

@@ -1,0 +1,377 @@
+import uuid
+from datetime import datetime, timezone
+from typing import Any, List
+
+from rich import print as print
+from sqlalchemy import (  # Text,
+    JSON,
+    Boolean,
+    Column,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from .. import constants as C
+from . import pydantic_models as P
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Device(Base):
+    __tablename__ = "device"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    udi: Mapped[str] = mapped_column(String(250), nullable=False, unique=True)
+
+    # used to have unique file names for config transfers!
+    uuid: Mapped[str] = mapped_column(
+        String(64), nullable=False, default=lambda: str(uuid.uuid4())
+    )
+
+    # hostnames can be found in work-request or device info messages
+    hostname: Mapped[str] = mapped_column(String(50), nullable=True)
+    # site_slug: Mapped[str] = mapped_column(String(75), nullable=True, default=None)
+    ip_address: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="0.0.0.0"
+    )
+    serial_number: Mapped[str] = mapped_column(String(50), nullable=True)
+    model_type: Mapped[str] = mapped_column(String(50), nullable=True)
+
+    site_id: Mapped[int | None] = mapped_column(
+        ForeignKey("site.id", ondelete="CASCADE"), nullable=True
+    )
+    # site: Mapped["Site"] = relationship("site")
+    site: Mapped["Site"] = relationship(back_populates="devices")
+
+    exists_in_netbox: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    first_seen: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now
+    )
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now
+    )
+
+    # found in device-info responses
+    software_version: Mapped[str] = mapped_column(
+        String(25), nullable=True, default=None
+    )
+    pnp_profile_name: Mapped[str] = mapped_column(
+        String(25), nullable=True, default=None
+    )
+
+    # should change between different request and responses
+    correlator: Mapped[str] = mapped_column(String(250), nullable=True, unique=False)
+
+    work: Mapped[C.PnpWork] = mapped_column(
+        Enum(C.PnpWork, native_enum=False),
+        default=C.PnpWork.BACKOFF,
+        nullable=False,
+    )
+    work_status: Mapped[C.PnpWorkStatus] = mapped_column(
+        Enum(C.PnpWorkStatus, native_enum=False),
+        default=C.PnpWorkStatus.WAITING,
+        nullable=False,
+    )
+    last_work_response_urn: Mapped[str] = mapped_column(
+        String(50), nullable=True, default=None
+    )
+    last_work_response_str: Mapped[str] = mapped_column(
+        String(50), nullable=True, default=None
+    )
+
+    # war mal:         JSON, nullable=False, default=lambda: []
+
+    topology: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+
+    # Beziehung zu den Logs
+    logs: Mapped[list["DeviceLog"]] = relationship(
+        back_populates="device",
+        cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
+        passive_deletes=True,  # DB verwendet ON DELETE CASCADE
+    )
+
+    def __repr__(self) -> str:
+        return f"Device(Hostname={self.hostname}, site={self.site}, ip={self.ip_address} - {self.work}|{self.work_status} [{self.last_work_response_str}])"
+
+    def as_pydantic(self) -> P.Device:
+        return P.Device.model_validate(self)
+
+    def as_dict(self) -> dict[str, Any]:
+        return P.Device.model_validate(self).model_dump(mode="json")
+
+
+user_site = Table(
+    "user_site",
+    Base.metadata,
+    Column("user_id", Integer, ForeignKey("user.id"), primary_key=True),
+    Column("site_id", Integer, ForeignKey("site.id"), primary_key=True),
+)
+
+work_role = Table(
+    "work_role",
+    Base.metadata,
+    Column("work_id", Integer, ForeignKey("work.id"), primary_key=True),
+    Column("role_id", Integer, ForeignKey("role.id"), primary_key=True),
+)
+
+
+class User(Base):
+    __tablename__ = "user"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # Lambda function so every user gets its own uuid, otherwise uuid.uuid4 is only executes once when database_models is loaded
+    oid: Mapped[str] = mapped_column(
+        String(100), nullable=False, unique=True, default=lambda: str(uuid.uuid4())
+    )
+    name: Mapped[str] = mapped_column(String(75), nullable=False, unique=False)
+    preferred_username: Mapped[str] = mapped_column(
+        String(100), nullable=False, unique=True, index=True
+    )
+
+    password_hash: Mapped[str] = mapped_column(String(128), nullable=True, default=None)
+    user_type: Mapped[C.UserType] = mapped_column(
+        Enum(C.UserType, native_enum=False), default=C.UserType.local, nullable=False
+    )
+
+    role_id: Mapped[int] = mapped_column(ForeignKey("role.id"), nullable=False)
+    role: Mapped["Role"] = relationship("Role", back_populates="users")
+
+    # mit Komma getrennt crds,pas
+    include_tags: Mapped[str] = mapped_column(String(128), nullable=True, default=None)
+    exclude_tags: Mapped[str] = mapped_column(String(128), nullable=True, default=None)
+
+    first_seen: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now
+    )
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.now
+    )
+
+    # Beziehung zu site über Zwischentabelle
+    sites: Mapped[list["Site"]] = relationship(
+        secondary=user_site, back_populates="users", passive_deletes=True
+    )
+
+    # @validates("role")
+    # def validate_role(self, key, value):
+    #     if not value:
+    #         raise ValueError("Jeder User muss eine Rolle haben!")
+    #     return value
+    def as_pydantic(self) -> P.User:
+        return P.User.model_validate(self)
+
+    def as_dict(self) -> dict[str, Any]:
+        return P.User.model_validate(self).model_dump(mode="json")
+
+    def site_list(self) -> list[str]:
+        """
+        Return the list of sites as list of slug strings
+        """
+        return [s.slug for s in self.sites]
+
+    # def as_dict_old(self) -> dict:
+    #     d = {
+    #         "id": self.id,
+    #         "oid": self.oid,
+    #         "preferred_username": self.preferred_username,
+    #         "role": self.role.as_dict(),
+    #         "first_seen": self.first_seen,
+    #         "last_seen": self.last_seen,
+    #         "sites": [site.as_dict() for site in self.sites],
+    #     }
+
+    #     return d
+
+    def __repr__(self):
+        return f"<User({self.id}) {self.preferred_username} [R:{self.role.role.name}] [S:{self.sites}]')>"
+
+
+class Site(Base):
+    __tablename__ = "site"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(75), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(75), nullable=True, unique=False)
+    display: Mapped[str] = mapped_column(String(75), nullable=True, unique=False)
+    description: Mapped[str] = mapped_column(String(100), nullable=True)
+
+    # device: List[Mapped["Device"]] = relationship("Device", back_populates="site")
+    devices: Mapped[List["Device"]] = relationship(back_populates="site")
+
+    users: Mapped[list["User"]] = relationship(
+        secondary=user_site, back_populates="sites"
+    )
+
+    def __repr__(self):
+        return f"<site({self.id}) {self.slug}>"
+
+    def as_pydantic(self) -> P.Site:
+        return P.Site.model_validate(self)
+
+    def as_dict(self) -> dict[str, Any]:
+        return P.Site.model_validate(self).model_dump(mode="json")
+
+    # def as_dict(self) -> dict:
+    #     return {
+    #         "id": self.id,
+    #         "slug": self.slug,
+    #         "name": self.name,
+    #         "display": self.display,
+    #         "description": self.description,
+    #     }
+
+    # def as_pydantic(self) -> P.Site:
+    #     return P.Site().model_validate(self)
+
+
+class Role(Base):
+    __tablename__ = "role"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    role: Mapped[C.UserRoles] = mapped_column(
+        Enum(C.UserRoles, native_enum=False),
+        default=C.UserRoles.NoPermission,
+        nullable=False,
+        unique=True,
+    )
+    description: Mapped[str] = mapped_column(String(75), nullable=False, unique=False)
+
+    # Beziehung zu User über Zwischentabelle
+    works: Mapped[list["Work"]] = relationship(
+        secondary=work_role, back_populates="roles"
+    )
+
+    # Jede Rolle kann viele User haben
+    users: Mapped[List["User"]] = relationship("User", back_populates="role")
+
+    def __repr__(self):
+        return f"<Role: {self.role.value} {self.works}>"
+
+    def as_dict(self, works: bool = False) -> dict[str, Any]:
+        d: dict[str, Any] = {
+            "id": self.id,
+            "role": self.role.value,
+            "description": self.description,
+        }
+
+        if works:
+            d["works"] = [work.as_dict() for work in self.works]
+
+        return d
+
+
+class Work(Base):
+    __tablename__ = "work"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    work: Mapped[C.PnpWork] = mapped_column(
+        Enum(C.PnpWork, native_enum=False),
+        # default=C.PnpWork.BACKOFF,
+        nullable=False,
+        unique=True,
+    )
+    description: Mapped[str] = mapped_column(String(75), nullable=False, unique=False)
+
+    # Beziehung zu rolle über Zwischentabelle
+    roles: Mapped[list["Role"]] = relationship(
+        secondary=work_role, back_populates="works"
+    )
+
+    def __repr__(self):
+        return f"<Work:{self.work.value}>"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "work": self.work.value, "description": self.description}
+
+
+class SystemLog(Base):
+    """
+    Logs user actions like clicking a button or executing a task
+    """
+
+    __tablename__ = "system_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    preferred_username: Mapped[str] = mapped_column(
+        String(75), nullable=False, unique=False
+    )
+    message: Mapped[str] = mapped_column(String(255), nullable=True)
+    data: Mapped[JSON] = mapped_column(JSON, nullable=True, default=None)
+
+    def __repr__(self):
+        return f"<site(id={self.id}, {self.preferred_username} {self.message}')>"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "preferred_username": self.preferred_username,
+            "message": self.message,
+            "data": self.data,
+        }
+
+
+class DeviceLog(Base):
+    """
+    Logs user actions like clicking a button or executing a task
+    """
+
+    __tablename__ = "device_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # FK mit echter CASCADE-Option in der DB
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("device.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    device: Mapped["Device"] = relationship(back_populates="logs", passive_deletes=True)
+
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    preferred_username: Mapped[str] = mapped_column(
+        String(75), nullable=True, unique=False, default=""
+    )
+
+    level: Mapped[str] = mapped_column(
+        String(20), nullable=True, unique=False, default=""
+    )
+    message: Mapped[str] = mapped_column(
+        String(350), nullable=True, unique=False, default=""
+    )
+
+    def __repr__(self):
+        return (
+            f"({self.id}) {self.level}| {self.preferred_username} | {self.message}')>"
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "level": self.level,
+            "device_id": self.device_id,
+            "timestamp": self.timestamp,
+            "preferred_username": self.preferred_username,
+            "message": self.message,
+        }

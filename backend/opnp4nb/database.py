@@ -1,0 +1,279 @@
+from typing import Generator
+
+from rich import print as print
+from sqlalchemy import Engine, create_engine, delete, event, inspect
+from sqlalchemy.orm import Session, sessionmaker
+
+from . import constants as C
+from .config import config
+from .crud import base as B
+from .crud import device as dev
+from .crud import site as S
+from .crud import user as U
+from .crud.work_role import (
+    attach_work_to_role,
+    create_or_update_role,
+    create_or_update_work,
+)
+from .exceptions import AlreadyExistsError, ChangeError, UnreachbleError
+from .models import database_models as D
+from .models import pydantic_models as P
+
+# from fastapi import HTTPException
+
+
+#
+# Sql-Alchemy https://praciano.com.br/fastapi-and-async-sqlalchemy-20-with-pytest-done-right.html
+#
+
+print("Database starting up....")
+
+
+# engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
+engine = create_engine(config.DATABASE_URL)
+
+
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
+# https://medium.com/@suganthi2496/fastapi-with-sqlalchemy-building-scalable-apis-with-a-database-backend-7ccc9aa659a1
+LocalSession: sessionmaker[Session] = sessionmaker(
+    bind=engine, autocommit=False, expire_on_commit=False
+)
+
+
+def create_db_and_tables(
+    db: Session, engine: Engine, drop_tables: bool = False, verbose: bool = False
+):
+    """
+    Kann direkt von Tests gerufen werden oder über den wrapper create_Db_and_tables_prod ohne
+    """
+    if drop_tables:
+        print("Drop them baby!")
+
+        # delete all Logs to be able to delete devices without constraints
+        stmt = delete(D.DeviceLog)
+        db.execute(stmt)
+        db.commit()
+        # D.Base.metadata.reflect(bind=engine)
+        D.Base.metadata.drop_all(engine)
+
+    D.Base.metadata.create_all(engine)
+    print(f"SQL Session {db.bind.url}")
+
+    try:
+        S.sync_sites_with_netbox(db)
+    except UnreachbleError as e:
+        print(f"Netbox not reachable  {e}")
+
+    # crate Roles
+    admin_role = D.Role(role=C.UserRoles.Admin, description="Admin")
+    default_role = D.Role(role=C.UserRoles.DefaultConfig, description="Default config")
+    config_role = D.Role(role=C.UserRoles.NetboxConfig, description="Netbox config")
+    image_role = D.Role(role=C.UserRoles.Updater, description="Updater")
+    reloader_role = D.Role(role=C.UserRoles.Reloader, description="Reloader")
+    nopermission_role = D.Role(
+        role=C.UserRoles.NoPermission, description="No permission!"
+    )
+    all_roles = [
+        admin_role,
+        default_role,
+        config_role,
+        image_role,
+        reloader_role,
+        nopermission_role,
+    ]
+
+    # create Flows
+    # pause_work = D.Work(work=C.PnpWork.PAUSE, description="Pause. Nothing to do")
+    default_work = D.Work(
+        work=C.PnpWork.DEFAULT_CONFIG, description="Load default configuration"
+    )
+    netbox_work = D.Work(
+        work=C.PnpWork.NETBOX_CONFIG, description="Load default configuration"
+    )
+
+    image_work = D.Work(work=C.PnpWork.IMAGE, description="Load image")
+    reload_work = D.Work(work=C.PnpWork.RELOAD, description="Reload device")
+    info_work = D.Work(work=C.PnpWork.DEVICEINFO, description="Get device information")
+    exec_work = D.Work(work=C.PnpWork.EXEC, description="Run show commands")
+    topology_work = D.Work(work=C.PnpWork.TOPOLOGY, description="Get device topology")
+    # review if pause needs to be here.
+    all_works = [
+        # pause_work,
+        default_work,
+        netbox_work,
+        image_work,
+        reload_work,
+        info_work,
+        exec_work,
+        topology_work,
+    ]
+
+    for work in all_works:
+        create_or_update_work(db, work=work, verbose=verbose)
+
+    for role in all_roles:
+        create_or_update_role(db, role=role, verbose=verbose)
+
+    # attach all roles to role admin
+    print("------------------------------------------------------------------")
+    print(inspect(admin_role))
+    print(f"Attach all works to role {admin_role}")
+
+    for work in all_works:
+        attach_work_to_role(db, admin_role, work, verbose)
+
+    print("------------------------------------------------------------------")
+    print(f"Attach all works to role {default_role}")
+    attach_work_to_role(db, default_role, default_work, verbose)
+    attach_work_to_role(db, default_role, image_work, verbose)
+    attach_work_to_role(db, default_role, reload_work, verbose)
+    attach_work_to_role(db, default_role, info_work, verbose)
+    attach_work_to_role(db, default_role, exec_work, verbose)
+    attach_work_to_role(db, default_role, topology_work, verbose)
+    # attach_work_to_role(db, default_role, pause_work, verbose)
+
+    print("------------------------------------------------------------------")
+    print(f"Attach all works to role {config_role}")
+    attach_work_to_role(db, config_role, default_work, verbose)
+    attach_work_to_role(db, config_role, netbox_work, verbose)
+    attach_work_to_role(db, config_role, image_work, verbose)
+    attach_work_to_role(db, config_role, reload_work, verbose)
+    attach_work_to_role(db, config_role, info_work, verbose)
+    attach_work_to_role(db, config_role, exec_work, verbose)
+    attach_work_to_role(db, config_role, topology_work, verbose)
+
+    # attach_work_to_role(db, config_role, pause_work, verbose)
+
+    print("------------------------------------------------------------------")
+    print(f"Attach all works to role {image_role}")
+    attach_work_to_role(db, image_role, image_work, verbose)
+    attach_work_to_role(db, image_role, reload_work, verbose)
+    attach_work_to_role(db, image_role, info_work, verbose)
+    # attach_work_to_role(db, image_role, pause_work, verbose)
+
+    print("------------------------------------------------------------------")
+    print(f"Attach all works to role {reloader_role}")
+    attach_work_to_role(db, reloader_role, reload_work, verbose)
+    attach_work_to_role(db, reloader_role, info_work, verbose)
+    # attach_work_to_role(db, reloader_role, pause_work, verbose)
+
+    db.close()
+
+
+def create_test_user(db: Session, verbose: bool = False):
+    sites = ["dahn", "gulli", "bonn"]
+
+    for site in sites:
+        try:
+            S.create_site(db, D.Site(slug=site, name=site, description="nix"))
+        except AlreadyExistsError:
+            print(f"Site {site} already exists")
+
+    max = P.NewUser(
+        name="Max Adminmann",
+        preferred_username="Max.Adminmann@max.de",
+        password_clear="test",
+        role=C.UserRoles.Admin,
+    )
+    try:
+        maxd: D.User = U.create_local_user(db, max)
+    except AlreadyExistsError:
+        print(f"[blue]{max.preferred_username} already exists!")
+
+    maxd = B.get_userX(db, max.preferred_username, B.GetUserType.preferred_username, "")
+
+    try:
+        U.assign_user_to_site(db, maxd.id, "bonn")
+    except ChangeError:
+        pass
+
+    Harald = P.NewUser(
+        name="Harald User",
+        preferred_username="Harald.User@Hirsch.it",
+        password_clear="test",
+        role=C.UserRoles.NetboxConfig,
+    )
+
+    try:
+        Harald_db: D.User = U.create_local_user(db, Harald)
+    except AlreadyExistsError:
+        print(f"[blue]{Harald.preferred_username} already exists!")
+
+    Harald_db = B.get_userX(
+        db, Harald.preferred_username, B.GetUserType.preferred_username, ""
+    )
+
+    for site in sites:
+        try:
+            U.assign_user_to_site(db, Harald_db.id, site)
+        except ChangeError as e:
+            print(e)
+
+    # create 20 users
+    # for i in range(20):
+    #     looper = P.NewUser(
+    #         name=f"{i} Harald User",
+    #         preferred_username=f"{i}Harald.User@Hirsch.it",
+    #         password_clear="test",
+    #         role=C.UserRoles.NetboxConfig,
+    #     )
+
+    #     try:
+    #         U.create_local_user(db, looper)
+    #     except AlreadyExistsError as e:
+    #         print(f"[blue]{looper.preferred_username} already exists!")
+
+    device = D.Device(
+        udi="PID:WS-C3750X-24T-E,VID:V04,SN:REMOVED_SECRET_13",
+        serial_number="REMOVED_SECRET_13",
+        model_type="C3750X-24T-E",
+        ip_address="192.168.178.22",
+        correlator="CiscoPnP-1.0-1465-25A1212C",
+        work=C.PnpWork.BACKOFF,
+        work_status=C.PnpWorkStatus.WAITING,
+        hostname="Switch_alt",
+    )
+    device = dev.create_device_if_needed(db, device)
+    dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
+
+    device = D.Device(
+        udi="PID:C9200L-48P-4G,VID:V04,SN:REMOVED_SECRET_11",
+        serial_number="REMOVED_SECRET_40",
+        model_type="C9200L-48P-4G",
+        ip_address="192.168.178.45",
+        correlator="CiscoPnP-1.0-1465-25AJJNJ",
+        work=C.PnpWork.BACKOFF,
+        work_status=C.PnpWorkStatus.WAITING,
+        hostname="Switch_OG33",
+    )
+    device = dev.create_device_if_needed(db, device)
+    dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
+
+    device = D.Device(
+        udi="PID:C9300L-48P-4G,VID:V04,SN:REMOVED_SECRET_40",
+        serial_number="REMOVED_SECRET_40",
+        model_type="C9300L-48P-4G",
+        ip_address="192.168.178.44",
+        correlator="CiscoPnP-1.0-1465-25AJJNJ",
+        work=C.PnpWork.BACKOFF,
+        work_status=C.PnpWorkStatus.WAITING,
+        hostname="Switch_OG1",
+    )
+    device = dev.create_device_if_needed(db, device)
+    dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
+
+    print("[blue]Update site by siteSlug!")
+
+
+def get_db() -> Generator[Session, None, None]:
+    db = LocalSession()
+    try:
+        yield db
+    finally:
+        db.close()

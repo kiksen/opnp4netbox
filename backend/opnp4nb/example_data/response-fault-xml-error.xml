@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <response xmlns="urn:cisco:pnp:fault">
+    <fault>
+      <faultcode>XSVC:Server</faultcode>
+      <faultstring>An internal error caused processing to be aborted</faultstring>
+      <detail>
+        <XSVC-ERR:error xmlns:XSVC-ERR="urn:cisco:pnp:error">
+          <XSVC-ERR:details>XML_ERROR_INTERNAL</XSVC-ERR:details>
+        </XSVC-ERR:error>
+      </detail>
+    </fault>
+  </response>
+</pnp>

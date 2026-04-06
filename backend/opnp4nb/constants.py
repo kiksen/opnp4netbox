@@ -1,0 +1,61 @@
+import re
+from enum import Enum, StrEnum
+
+# RegEx
+RE_UDI = re.compile(
+    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>\w+),SN:(?P<serial_number>\w+)"
+)
+
+
+URN_DEVICEINFO: str = "urn:cisco:pnp:device-info"
+URN_IMAGE: str = "urn:cisco:pnp:image-install"
+URN_CONFIG: str = "urn:cisco:pnp:config-upgrade"
+URN_BYE: str = "urn:cisco:pnp:work-info"
+URN_FAULT: str = "urn:cisco:pnp:fault"
+URN_INFO: str = "urn:cisco:pnp:work-info"
+URN_EXEC: str = "urn:cisco:pnp:cli-exec"
+URN_CAPABILITY: str = "urn:cisco:pnp:capability"
+URN_BACKOFF: str = "urn:cisco:pnp:backoff"
+URN_RELOAD: str = "urn:cisco:pnp:reload"
+URN_TOPOLOGY: str = "urn:cisco:pnp:topology"
+
+
+class PnpPacketType(StrEnum):
+    REQUEST = "request"
+    RESPONSE = "response"
+    INFO = "info"
+
+
+class PnpWorkStatus(Enum):
+    # PAUSE = "not working"
+    WAITING = "WAITING"  # waiting to start"
+    WORKING = "WORKING"  # device is working"
+    # FINISHED = "work finished"
+
+
+class PnpWork(Enum):
+    DEVICEINFO = "DEVICEINFO"
+    IMAGE = "IMAGE"
+    NETBOX_CONFIG = "NETBOX_CONFIG"
+    DEFAULT_CONFIG = "DEFAULT_CONFIG"
+    BACKOFF = "BACKOFF"
+    BYE = "BYE"
+    EXEC = "EXEC"
+    RELOAD = "RELOAD"
+    TERMINATE = "TERMINATE"
+    FILETRANSFER = "FILETRANSFER"
+    TOPOLOGY = "TOPOLOGY"
+
+
+class UserRoles(Enum):
+    Admin = "Admin"
+    DefaultConfig = "DefaultConfig"
+    NetboxConfig = "NetboxConfig"
+    Updater = "Updater"
+    Reloader = "Reloader"
+    NoPermission = "NoPermission"
+
+
+class UserType(Enum):
+    local = "local"
+    entra = "entraId"

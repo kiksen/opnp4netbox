@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+  <request xmlns="urn:cisco:pnp:backoff" correlator="{{ correlator }}">
+    <backoff>
+      <reason>{{ message | default('backoff by opnp4nb') }}</reason>
+      <callbackAfter>
+        {% if hours is defined %}<hours>{{ hours }}</hours>{% endif %}
+        {% if minutes is defined %}<minutes>{{ minutes }}</minutes>{% endif %}
+        {% if seconds is defined %}<seconds>{{ seconds }}</seconds>{% endif %}
+      </callbackAfter>
+    </backoff>
+  </request>
+</pnp>

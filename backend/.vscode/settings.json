@@ -1,0 +1,11 @@
+{
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff"
+    },
+    "python.analysis.autoFormatStrings": true,
+    "python.analysis.diagnosticSeverityOverrides": {},
+    "editor.formatOnSave": true,
+    "files.eol": "\n",
+    "files.trimFinalNewlines": true,
+    "python.analysis.typeCheckingMode": "strict"
+}

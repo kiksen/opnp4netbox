@@ -1,0 +1,188 @@
+import pynetbox
+from fastapi import APIRouter, Depends, Request, Response
+from rich import print as print
+from sqlalchemy.orm import Session
+
+from .. import constants as C
+from ..crud import device as dev
+from ..crud.device import (
+    add_device,
+    exists_device,
+    update_device,
+    update_device_work_status,
+)
+from ..database import get_db
+from ..helper.files import dump_xml_to_file
+from ..helper.logging_config import logger
+from ..helper.netbox import determine_netbox_scope, get_nb
+from ..models.pnp_models import WorkRequestData, WorkResponseData
+from ..pnp.work_context import WorkContext
+from ..pnp.work_rendering import render_bye, render_device_info, render_work
+from ..pnp.work_response_handler import get_work_response_handler
+
+pnp = APIRouter(prefix="/pnp")
+
+
+@pnp.get("/", summary="Returns {'Hello': 'World'}")
+async def read_root():
+    return {"Hello": "World"}
+
+
+@pnp.post("/WORK-REQUEST", summary="Device asks for work via XML opnpPnp message!")
+async def post_work_request(
+    request: Request,
+    db: Session = Depends(get_db),
+    nb: pynetbox.api = Depends(get_nb),
+) -> Response:
+    """
+    This is not  a REST json message.
+
+    Check out Ciscos documentation!
+    """
+    body = await request.body()  # bytes
+    xml_str = body.decode("utf-8")
+    dump_xml_to_file(xml_str, "get-wr")
+    data = WorkRequestData(xml_str)
+
+    # we set the ip from outsite of data/WorkRequestDate, so we don't need to pass request to the constructor, which makes testing easier
+    data.set_ip_address(request)
+
+    # None or device!
+    device = exists_device(db, data, verbose=False)
+
+    #
+    # das device exitiert in der DB und in Netbox - Jetzt kann neue Arbeit verteilt werden!
+    # Muss ein device überhaupt existieren damit man work ausführen
+    # kann?
+    # Ja, es macht Sinn, zwar laufen CDP oder ähnliche Dinge ohne Netbox, aber die Logic wird sonst schwer
+    #
+    if device and device.exists_in_netbox:
+        #
+        # prüfen ob neue Arbeit vorliegt
+        #
+        # Status == Waiting.  Es ist möglich neue Arbeit ans Device zu schicken.
+        # Status == Working -> Das device ist gerade dabei einen Auftrag auszuführen
+        #
+        if device.work_status == C.PnpWorkStatus.WAITING:
+            #
+            # log only work which is not "BACKOFF" to not trash up our log db table
+            #
+            if device.work != C.PnpWork.BYE:
+                dev.add_log_device_id(
+                    db,
+                    device.id,
+                    f"Device picks up {device.work} (Work-Request)",
+                    preferred_username="pnp-service",
+                )
+                logger.info(
+                    f"PNP Request [{device} picks up {device.work} (Work-Request)"
+                )
+
+            #
+            # bye zeigt nie working an. nur waiting
+            #
+            if device.work != C.PnpWork.BYE:
+                dev.update_device_work_status(
+                    db, device, device.work, C.PnpWorkStatus.WORKING, data
+                )
+            else:
+                dev.update_device_work_status(
+                    db, device, device.work, C.PnpWorkStatus.WAITING, data
+                )
+
+            ctx = WorkContext[WorkRequestData](nb, db, data, device)
+            return render_work(ctx)
+
+    # Um einen neuen Arbeitsauftrag an das Device zu geben muss das Device in der DB und in Netbox vorhanden sein,
+    # da sonst keine Configs oder Firmware Infos vorliegen
+    # If device doesn't exist in database
+    if not device:
+        # add device to DB. Deshalb ist die IP in device danach vorhanden.
+        device = add_device(db, data.create_device())
+
+        ctx = WorkContext[WorkRequestData](nb, db, data, device)
+
+        # try to assign device to a site
+        determine_netbox_scope(ctx)
+
+        # after the device was created in the database we ask for the DEVICEINFO to create the device in netbox
+        dev.update_device_work_status(
+            db, device, C.PnpWork.DEVICEINFO, C.PnpWorkStatus.WAITING, data
+        )
+
+        return render_device_info(data)
+
+    # Status auf waiting setzen wenn bye
+    dev.update_device_work_status(
+        db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data
+    )
+
+    return render_bye(data)
+
+
+@pnp.post("/WORK-RESPONSE", summary="Device  sends a response if it did somework.")
+async def post_work_response(
+    request: Request, db: Session = Depends(get_db), nb: pynetbox.api = Depends(get_nb)
+) -> Response:
+    """
+    This it not a REST json messsage.
+
+    Check out Ciscos documentation!
+    """
+
+    body = await request.body()
+    xml_str = body.decode("utf-8")
+    dump_xml_to_file(xml_str)
+
+    data = WorkResponseData(xml_str)
+
+    # if data.response_urn == C.URN_TOPOLOGY:
+    #     with open("./opnp4nb/example_data/topology-example1.xml", "r") as f:
+    #         xml_str = f.read()
+    #         data = WorkResponseData(xml_str)
+    #         pass
+
+    # we set the ip from outsite of data/workResponseDate, so we don't need to pass request to the constructor, which makes testing easier
+    data.set_ip_address(request)
+
+    device = exists_device(db, data)
+
+    #
+    # Check if deice exists in database. It should be there
+    #
+    if not device:
+        logger.info(
+            f"PNP Response [{data.response_urn}|{data.response_result}] {data.serial_number} not found in database! This should not happend!"
+        )
+        return render_bye(data)
+        # return stg.work_response_factory.build(C.PnpWork.BYE, data.get_pnp_info)
+
+    # ok, device exists, create context
+    ctx = WorkContext[WorkResponseData](nb, db, data, device)
+
+    logger.info(
+        f"PNP Response: [{data.response_urn}|{data.response_result}] {data.hostname} {data.model_type} {data.serial_number} {data.ip_address}"
+    )
+
+    #
+    # This call determines the needed response_handler and
+    # does something with the response. like handle cdp data from 'exec' or handle logging if a device was configured
+    #
+    handler = get_work_response_handler(data.response_urn)
+
+    # call handler
+    if handler is not None:
+        handler(ctx)
+    #
+    # update device. This call also updates data like hostname if urn:device_info was returned
+    #
+    update_device(db, device, data, message=f"{data.response_urn}", verbose=True)
+
+    # device can pick up new work now!
+    # Status here is waiting, since the user needs to be able to set new work
+    update_device_work_status(
+        db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data, verbose=True
+    )
+
+    #
+    return render_bye(data)

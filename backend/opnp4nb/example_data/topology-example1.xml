@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='UTF-8'?>
+
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <response xmlns="urn:cisco:pnp:topology" correlator="CiscoPnP-1.0-R33.202430-I316-P467-T1097738352-317" success="1">
+    <topology>
+      <element>
+        <local>
+          <interface>GigabitEthernet1/0/43</interface>
+          <shortInterface>Gi1/0/43</shortInterface>
+          <macAddress>3111.8421.1eab</macAddress>·
+        </local>
+        <remote>
+          <interface>GigabitEthernet0/10</interface>
+          <macAddress>0044.1d12.fb0a</macAddress>
+          <deviceName>SWITCH_1.local</deviceName>
+          <platform>cisco WS-C2960CX-8PC-L</platform>
+          <version>Cisco IOS Software, C2960CX Software (C2960CX-UNIVERSALK9-M), Version 15.2(6)E1, RELEASE SOFTWARE (fc4)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2018 by Cisco Systems, Inc.
+Compiled Tue 06-Mar-18 07:13 by prod_rel_team</version>
+          <udi/>
+        </remote>
+      </element>
+      <element>
+        <local>
+          <interface>GigabitEthernet1/0/45</interface>
+          <shortInterface>Gi1/0/45</shortInterface>
+          <macAddress>3462.8821.6ead</macAddress>
+        </local>
+        <remote>
+          <interface>GigabitEthernet0</interface>
+          <macAddress>a00f.1c12.cccc</macAddress>
+          <deviceName>AP100</deviceName>
+          <platform>cisco C9115AXI-E</platform>
+          <version>Cisco AP Software, ap1g7-k9w8 Version: 17.12.5.206
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 2014-2015 by Cisco Systems, Inc.</version>
+          <udi>PID:C9115AXI-E,VID:V06,SN:REMOVED_SECRET_9</udi>
+        </remote>
+      </element>
+      <element>
+        <local>
+          <interface>GigabitEthernet1/0/48</interface>
+          <shortInterface>Gi1/0/48</shortInterface>
+          <macAddress>3462.8cc1.6cc0</macAddress>
+        </local>
+        <remote>
+          <interface>GigabitEthernet1/0/24</interface>
+          <macAddress>98a2.cccc.fc18</macAddress>
+          <deviceName>SWITCH_2.local</deviceName>
+          <platform>cisco C9300L-24P-4G</platform>
+          <version>Cisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.9.5, RELEASE SOFTWARE (fc1)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2024 by Cisco Systems, Inc.
+Compiled Tue 30-Jan-24 15:48 by mcpre</version>
+          <udi>PID:C9300L-24P-4G,VID:C0,SN:REMOVED_SECRET_30</udi>
+        </remote>
+      </element>
+      <element>
+        <local>
+          <interface>GigabitEthernet1/0/50</interface>
+          <shortInterface>Gi1/0/50</shortInterface>
+          <macAddress>3462.8821.6eb2</macAddress>
+        </local>
+        <remote>
+          <interface>TwentyFiveGigE2/0/11</interface>
+          <macAddress>1096.c6ee.13eb</macAddress>
+          <deviceName>SWITCH_3.local</deviceName>
+          <platform>cisco C9500-48Y4C</platform>
+          <version>Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2024 by Cisco Systems, Inc.
+Compiled Tue 23-Jul-24 09:40 by mcpre</version>
+          <udi>PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_16</udi>
+        </remote>
+      </element>
+      <element>
+        <local>
+          <interface>GigabitEthernet1/0/49</interface>
+          <shortInterface>Gi1/0/49</shortInterface>
+          <macAddress>3462.8821.6eb1</macAddress>
+        </local>
+        <remote>
+          <interface>TwentyFiveGigE1/0/11</interface>
+          <macAddress>ccca.dd61.654b</macAddress>
+          <deviceName>SWITCH_3.local</deviceName>
+          <platform>cisco C9500-48Y4C</platform>
+          <version>Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2024 by Cisco Systems, Inc.
+Compiled Tue 23-Jul-24 09:40 by mcpre</version>
+          <udi>PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_15</udi>
+        </remote>
+      </element>
+    </topology>
+  </response>
+</pnp>

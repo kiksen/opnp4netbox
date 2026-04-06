@@ -1,0 +1,9 @@
+{
+    "pnp": {
+        "@xmlns": "urn:cisco:pnp",
+        "@version": "1.0",
+        "@udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4",
+        "response": {"@correlator": "CiscoPnP-1.0-R35.201014-I122-P603-T247663059-122", "@success": "1", "@xmlns": "urn:cisco:pnp:backoff"}
+    }
+}
+}

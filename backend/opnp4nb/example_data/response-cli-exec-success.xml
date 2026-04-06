@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <response xmlns="urn:cisco:pnp:cli-exec" correlator="CiscoPnP-1.0-R22.80719-I129745-P407-T1734958478-1959" success="1">
+    <execLog>
+      <dialogueLog>
+        <sent>show cdp neighbors</sent>
+        <received>
+          <text>
+Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
+                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone, 
+                  D - Remote, C - CVTA, M - Two-port Mac Relay 
+Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
+Total cdp entries displayed : 0
+</text>
+        </received>
+      </dialogueLog>
+    </execLog>
+  </response>
+</pnp>

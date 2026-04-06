@@ -1,0 +1,37 @@
+   xml={
+        "pnp": {
+            "@xmlns": "urn:cisco:pnp",
+            "@version": "1.0",
+            "@udi": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_36",
+            "response": {
+                "@correlator": "CiscoPnP-1.0-R35.201014-I4-P451-T-1-5",
+                "@success": "0",
+                "@xmlns": "urn:cisco:pnp:config-upgrade",
+                "errorInfo": {
+                    "errorSeverity": "ERROR",
+                    "errorCode": "PnP Service Error 1416",
+                    "errorMessage": "Invalid source config file for config upgrade"
+                }
+            }
+        }
+    }
+
+
+WorkResponseData(
+    xml={
+        "pnp": {
+            "@xmlns": "urn:cisco:pnp",
+            "@version": "1.0",
+            "@udi": "PID:WS-C2960X-48FPS-L,VID:V01,SN:REMOVED_SECRET_27",
+            "response": {
+                "@correlator": "CiscoPnP-1.0-R33.200930-I4-P357-T1869542386-3",
+                "@success": "0",
+                "@xmlns": "urn:cisco:pnp:config-upgrade",
+                "errorInfo": {
+                    "errorSeverity": "ERROR",
+                    "errorCode": "PnP Service Error 1416",
+                    "errorMessage": "Invalid source config file for config upgrade"
+                }
+            }
+        }
+    }

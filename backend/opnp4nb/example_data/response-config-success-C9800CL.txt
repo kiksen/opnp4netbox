@@ -1,0 +1,21 @@
+xml={
+        "pnp": {
+            "@xmlns": "urn:cisco:pnp",
+            "@version": "1.0",
+            "@udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4",
+            "response": {
+                "@correlator": "CiscoPnP-1.0-R35.201014-I1886-P704-T166783984-1887",
+                "@success": "1",
+                "@xmlns": "urn:cisco:pnp:image-install",
+                "taskDetails": "PNP-IMAGE-INSTALL (49): status=[Image install OK], run-by=[profile=TEST, ip=192.168.178.33,
+port=5000], log-name=[/pnp-info/pnp-image-install-log] (log-size=0), image-installer-name=[wlc_install_image],
+must-use-installer=[Yes], must-ignore-image-checksum=[No], must-update-startup=[No], ok-to-modify-startup=[No],
+boot-marker-found=[No], boot-system-config=[], boot-path=[-], boot-var=[-],
+src-file=[ftp://test@192.168.178.33/C9800-CL-universalk9.17.09.06.SPA.bin] (name-len=63),
+dst-file=[bootflash:C9800-CL-universalk9.17.09.06.SPA.bin], dst-is-local=[Yes], dst-is-tar-file=[No], dst-filesize=[0],
+expected-filesize=[0], filesize-matched=[No], filesize-failure=[0], get-checksum=[No], verify-checksum=[No], file-checksum=[-],
+expected-checksum=[-], checksum-matched=[No], checksum-failure=[0], vrf=[-], src-intf=[-], orig-src-path=[-], orig-dst-path=[-],
+err=0 [-], (bits-per-sec=0, kbps=0, elapsed-time=0 sec)"
+            }
+        }
+    }

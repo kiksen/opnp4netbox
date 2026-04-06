@@ -1,0 +1,30 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "FastAPI (fastapi dev)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "fastapi",
+            "args": ["dev", "opnp4nb/main.py","--host","0.0.0.0"],
+            "cwd": "${workspaceFolder}",
+            "jinja": true
+        },
+        {
+            "name": "Web client",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "client_web_test.web-test-client",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": true
+        },
+        {
+            "name": "Database Client",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "client_db_test.db-test-client",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": true
+        }
+    ]
+}

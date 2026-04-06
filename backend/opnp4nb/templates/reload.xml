@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+  <request xmlns="urn:cisco:pnp:reload" correlator="{{ correlator }}">
+		<reload>
+			<reason>PnP Recovery</reason>
+			<delayIn>15</delayIn>
+			<user>opnp4nb</user>
+			<saveConfig>false</saveConfig>
+		</reload>
+  </request>
+</pnp>

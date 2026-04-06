@@ -1,0 +1,47 @@
+ data={
+        'pnp': {
+            '@xmlns': 'urn:cisco:pnp',
+            '@version': '1.0',
+            '@udi': 'PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4',
+            'response': {
+                '@correlator':'CiscoPnP-1.0-R35.201014-I109-P705-T15495537-110',
+                '@success': '1',
+                '@xmlns': 'urn:cisco:pnp:config-upgrade',
+                'serviceLog': '% Hostname "DEFAULT-CONFIG-M   " is not a legalLAT node name, Using "CISCO_B20209"PNP-BK-UTIL (1): status=[PnP Running Config Upgrade Service done via backup successfully.], run-by=[pid=705,pname=XEP_laptop, time=19:01:28 GMT Sun Dec 14 2025],
+src-file-path=[http://192.168.178.69:8000/download/default/e4d8ed0d-e72f-4a90-a5ed-1c4266849b98] (name-len=80),src-backup-path=[/pnp-info/pnp-tmp-config-backup] (backup-size=69),
+dest-backup-path=[-] (backup-size=0), dest-file-path=[system:/running-config],
+dst-filesize=[1], expected-filesize=[0], filesize-matched=[No],
+filesize-failure=[0], get-checksum=[No], verify-checksum=[No],
+file-checksum=[-], expected-checksum=[-], checksum-matched=[No],
+checksum-failure=[0], err=0 [PnP Running Config Upgrade Service done via backup
+successfully.], (elapsed-time=0 sec)'
+            }
+        }
+    },
+    udi='PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4',
+    serial_number='REMOVED_SECRET_4',
+    model_type='C9800-CL-K9',
+    ip_address='192.168.178.200',
+    correlator='CiscoPnP-1.0-R35.201014-I109-P705-T15495537-110',
+    hostname='',
+    response_urn='urn:cisco:pnp:config-upgrade',
+    response_result='success',
+    errorStr='',
+    error=False,
+    faultStr='',
+    fault=False,
+    service_log='% Hostname "DEFAULT-CONFIG-M   " is not a legal LAT node name,
+Using "CISCO_B20209"PNP-BK-UTIL (1): status=[PnP Running Config Upgrade Service
+done via backup successfully.], run-by=[pid=705, pname=XEP_laptop, time=19:01:28
+GMT Sun Dec 14 2025],
+src-file-path=[http://192.168.178.69:8000/download/default/e4d8ed0d-e72f-4a90-a5
+ed-1c4266849b98] (name-len=80),
+src-backup-path=[/pnp-info/pnp-tmp-config-backup] (backup-size=69),
+dest-backup-path=[-] (backup-size=0), dest-file-path=[system:/running-config],
+dst-filesize=[1], expected-filesize=[0], filesize-matched=[No],
+filesize-failure=[0], get-checksum=[No], verify-checksum=[No],
+file-checksum=[-], expected-checksum=[-], checksum-matched=[No],
+checksum-failure=[0], err=0 [PnP Running Config Upgrade Service done via backup
+successfully.], (elapsed-time=0 sec)',
+    success=True
+)

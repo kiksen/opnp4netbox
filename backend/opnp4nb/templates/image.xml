@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+	<request xmlns="urn:cisco:pnp:image-install" correlator="{{ correlator }}">
+		<image>
+			<copy>
+				<source>
+					<location>{{ source }}</location>
+                    <!-- 5660cb647e66fa22de8698a5acb7a8ed optional -->
+					{% if checksum is defined %}<checksum>{{ checksum }}</checksum>{% endif %}
+				</source>
+				<destination>
+					<location>{{ destination }}</location>
+				</destination>
+			</copy>
+		</image>
+		<reload>
+			<reason>{{ reason | default('no reason defined by opnp4nb') }}</reason>
+			<delayIn>15</delayIn>
+			<user>test</user>
+			<saveConfig>true</saveConfig>
+		</reload>
+	</request>
+</pnp>
