@@ -16,6 +16,11 @@ manager show
 Zeigt alle User als Rich-Tabelle (ID, Name, E-Mail, Typ, Rolle, Sites, Last Seen).
 
 ```
+manager sites
+```
+Zeigt alle Sites als Rich-Tabelle (ID, Slug, Name, Display, Description).
+
+```
 manager change <email> add|remove <site>
 ```
 Fügt einem User eine Site hinzu oder entfernt sie.
@@ -23,6 +28,7 @@ Fügt einem User eine Site hinzu oder entfernt sie.
 **Beispiele:**
 ```bash
 manager show
+manager sites
 manager change alice@example.com add site-berlin
 manager change alice@example.com remove site-berlin
 ```

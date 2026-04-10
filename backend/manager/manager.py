@@ -7,13 +7,13 @@ from opnp4nb.crud import user as U
 from opnp4nb.database import LocalSession
 from opnp4nb.exceptions import ChangeError, NotFoundError
 
-app = typer.Typer()
+app = typer.Typer(no_args_is_help=True)
 console = Console()
 
 
 @app.command()
 def show():
-    """Show all users as a Rich table."""
+    """Show all users as a table."""
     db = LocalSession()
     try:
         users = U.get_all_users(db)
@@ -46,8 +46,41 @@ def show():
 
 
 @app.command()
+def sites():
+    """Show all sites as a table."""
+    from opnp4nb.crud import site as S
+
+    db = LocalSession()
+    try:
+        all_sites = S.get_sites_all(db)
+    finally:
+        db.close()
+
+    table = Table(title="Sites")
+    table.add_column("ID", style="cyan")
+    table.add_column("Slug")
+    table.add_column("Name")
+    table.add_column("Display")
+    table.add_column("Description")
+
+    for s in all_sites:
+        table.add_row(
+            str(s.id),
+            s.slug,
+            s.name or "-",
+            s.display or "-",
+            s.description or "-",
+        )
+
+    console.print(table)
+
+
+@app.command()
 def change(email: str, action: str, site: str):
-    """Add or remove a site from a user. Action: add | remove"""
+    """Add or remove a site from a user. Action: add | remove.
+    e.g. manager change alice@foo.bar add Boston
+         manager change alice@foo.bar remove NewYork
+    """
     db = LocalSession()
     try:
         user = B.get_userX(db, email, B.GetUserType.preferred_username)

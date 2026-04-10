@@ -44,14 +44,6 @@ def db_session() -> Generator[Session, None, None]:
     session.close()
 
 
-# @asynccontextmanager
-# async def test_lifespan(app):
-#     print("TEST startup")
-#     app.state.testing = True
-#     yield
-#     print("TEST shutdown")
-
-
 @pytest.fixture(scope="session")
 def create_client(db_session: Session) -> Generator[TestClient, None, None]:
     """Erzeuge einmalig den FastAPI TestClient."""
@@ -99,7 +91,7 @@ def setup_logging() -> None:
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
-    logger = logging.getLogger("tests")
+    # logger = logging.getLogger("tests")
 
     # optional: yield, falls du nachher aufräumen willst
     # yield
