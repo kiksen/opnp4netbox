@@ -1,0 +1,43 @@
+<svg width="220" height="220" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3.5" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <linearGradient id="gradPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00FF88"/>
+      <stop offset="100%" stop-color="#00AAFF"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="220" height="220" rx="20" fill="#0A0E0A"/>
+
+  <circle cx="60" cy="60" r="6" fill="#00CC6A"/>
+  <circle cx="160" cy="60" r="6" fill="#00CC6A"/>
+  <circle cx="60" cy="160" r="6" fill="#00CC6A"/>
+  <circle cx="160" cy="160" r="6" fill="#00CC6A"/>
+
+  <line x1="60" y1="60" x2="110" y2="110" stroke="#1A2E1A" stroke-width="2"/>
+  <line x1="160" y1="60" x2="110" y2="110" stroke="#1A2E1A" stroke-width="2"/>
+  <line x1="60" y1="160" x2="110" y2="110" stroke="#1A2E1A" stroke-width="2"/>
+  <line x1="160" y1="160" x2="110" y2="110" stroke="#1A2E1A" stroke-width="2"/>
+
+  <g filter="url(#glow)">
+    <rect x="90" y="70" width="40" height="60" rx="6" fill="url(#gradPrimary)" />
+    <rect x="98" y="50" width="6" height="20" fill="#00FF88"/>
+    <rect x="116" y="50" width="6" height="20" fill="#00FF88"/>
+    <path d="M110 130 C110 150, 140 150, 140 180" stroke="#00FF88" stroke-width="4" fill="none"/>
+  </g>
+
+  <text x="110" y="200" text-anchor="middle"
+        font-family="Share Tech Mono, monospace"
+        font-size="14"
+        fill="#00CC6A"
+        letter-spacing="2">
+    OPNP-4-NETBOX
+  </text>
+</svg>

@@ -1,0 +1,10 @@
+.git
+**/node_modules
+frontend/dist
+backend/.venv
+backend/opnp4nb/database
+backend/opnp4nb/logs
+backend/opnp4nb/.env
+**/__pycache__
+**/*.pyc
+**/*.pyo
