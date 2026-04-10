@@ -2,6 +2,21 @@
 
 FastAPI-Backend, das OpenID-Connect-Tokens (Keycloak) validiert und User-Site-Zuordnungen in einer lokalen SQLite-Datenbank verwaltet.
 
+## Entwicklungs-Skripte
+
+Im `backend/`-Verzeichnis stehen drei Hilfsskripte bereit:
+
+```bash
+./run.sh        # Startet den FastAPI-Entwicklungsserver (0.0.0.0, alle Interfaces)
+./lint.sh       # Prüft den Code mit ruff check (Linting)
+./format.sh     # Formatiert den Code mit ruff format
+```
+
+Zusätzliche Argumente werden an den jeweiligen Befehl weitergereicht, z. B.:
+```bash
+./lint.sh --fix
+```
+
 ---
 
 ## Manager CLI
