@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "opnp4nb"
 version = "0.1.0"
@@ -18,8 +22,15 @@ dependencies = [
     "rfc5424-logging-handler>=1.4.3",
     "rich>=14.3.3",
     "sqlalchemy>=2.0.48",
+    "typer>=0.24.1",
     "xmltodict>=1.0.4",
 ]
+
+[project.scripts]
+manager = "manager.manager:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["opnp4nb", "manager"]
 
 [tool.uv.sources]
 netboxcustom = { git = "https://github.com/kiksen/netboxcustom.git" }

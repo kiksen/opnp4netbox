@@ -657,7 +657,7 @@ dependencies = [
 [[package]]
 name = "opnp4nb"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "argon2-cffi" },
     { name = "cachetools" },
@@ -672,6 +672,7 @@ dependencies = [
     { name = "rfc5424-logging-handler" },
     { name = "rich" },
     { name = "sqlalchemy" },
+    { name = "typer" },
     { name = "xmltodict" },
 ]
 
@@ -706,6 +707,7 @@ requires-dist = [
     { name = "rfc5424-logging-handler", specifier = ">=1.4.3" },
     { name = "rich", specifier = ">=14.3.3" },
     { name = "sqlalchemy", specifier = ">=2.0.48" },
+    { name = "typer", specifier = ">=0.24.1" },
     { name = "xmltodict", specifier = ">=1.0.4" },
 ]
 
