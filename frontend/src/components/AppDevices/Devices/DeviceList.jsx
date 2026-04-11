@@ -6,21 +6,9 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import Paper from "@mui/material/Paper";
-import Button from "@mui/material/Button";
-
-import FilterAltIcon from "@mui/icons-material/FilterAlt";
-import SearchIcon from "@mui/icons-material/Search";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import BlockIcon from "@mui/icons-material/Block";
-import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
-import KeyboardArrowLeftIcon from "@mui/icons-material/KeyboardArrowLeft";
-import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 
 import ShowDevice from "./ShowDevice.jsx";
-
+import { onlyXL } from "./ShowDevice.jsx";
 import { useEffect, useState } from "react";
 
 import { useGetDevicesQuery } from "../../../store/slices/apiSlice.jsx";
@@ -82,25 +70,27 @@ const DeviceList = () => {
     // }}
 
     return (
-      <Table
-        aria-labelledby="tableTitle"
-        stickyHeader
-        sx={{ tableLayout: "fixed", width: "100%" }}
-      >
-        <TableHead>
-          <TableRow>
-            <TableCell sx={{ width: "15%" }}>Hostname</TableCell>
-            <TableCell sx={{ width: "12%" }}>Serial</TableCell>
-            <TableCell sx={{ width: "12%" }}>IP address</TableCell>
-            <TableCell sx={{ width: "18%" }}>Model Type</TableCell>
-            <TableCell sx={{ width: "8%" }}>Version</TableCell>
-            <TableCell sx={{ width: "8%" }}>Netbox</TableCell>
-            <TableCell sx={{ width: "20%" }}>Workflow</TableCell>
-            <TableCell></TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>{device_liste}</TableBody>
-      </Table>
+      <TableContainer>
+        <Table
+          aria-labelledby="tableTitle"
+          stickyHeader
+          sx={{ tableLayout: "fixed", width: "100%" }}
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ width: "15%" }}>Hostname</TableCell>
+              <TableCell sx={{ width: "12%" }}>Serial</TableCell>
+              <TableCell sx={{ width: "12%" }}>IP address</TableCell>
+              <TableCell sx={{ width: "18%" }}>Model Type</TableCell>
+              <TableCell sx={{ width: "8%", ...onlyXL }}>Version</TableCell>
+              <TableCell sx={{ width: "8%" }}>Netbox</TableCell>
+              <TableCell sx={{ width: "20%" }}>Workflow</TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>{device_liste}</TableBody>
+        </Table>
+      </TableContainer>
     );
   }
 

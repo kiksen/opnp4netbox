@@ -16,6 +16,11 @@ import { useDispatch, useSelector } from "react-redux";
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
 import LongMenu from "./Menu.jsx";
 
+// used for the sx property to not show some columns of the device liste only on xl screens
+export const onlyXL = {
+  display: { xs: "none", xl: "table-cell" },
+};
+
 const ShowDevice = ({ device }) => {
   /* Shows one device table entry */
 
@@ -92,7 +97,10 @@ const ShowDevice = ({ device }) => {
         <TableCell className="devices_column">{device.ip_address}</TableCell>
         <TableCell className="devices_column">{device.model_type}</TableCell>
 
-        <TableCell className="devices_column device_column_software_version">
+        <TableCell
+          className="devices_column device_column_software_version"
+          sx={onlyXL}
+        >
           {device.software_version ? device.software_version : "0.0"}
         </TableCell>
         <TableCell>

@@ -1,6 +1,6 @@
 import Typography from "@mui/material/Typography";
 import { Routes, Route } from "react-router-dom";
-
+import Logo from "../../assets/logo-responsive.svg?react";
 import { useDispatch, useSelector } from "react-redux";
 //import { setToken } from "../../store/slices/appSlice.jsx";
 import MicrosoftEntraIDIcon from "../../assets/MicrosoftEntraID.svg";
@@ -53,24 +53,31 @@ function Login() {
     <Box
       sx={{
         display: "flex",
+        flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
         height: "100vh",
         bgcolor: "secondary",
       }}
     >
+      <Box sx={{ width: "25vw" }}>
+        <Logo style={{ width: "100%", height: "auto" }} />
+      </Box>
+
       <Button
+        sx={{ p: 3 }}
+        variant="contained"
         size="large"
         startIcon={
           <img
             src={MicrosoftEntraIDIcon}
             alt="Microsoft Entra ID"
-            style={{ width: 24, height: 24 }}
+            style={{ width: 25, height: 25 }}
           />
         }
         onClick={login}
       >
-        Login with Azure AD
+        Login with Entra ID
       </Button>
     </Box>
   );

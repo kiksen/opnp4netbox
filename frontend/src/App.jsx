@@ -11,15 +11,16 @@ import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "./msalConfig";
 import { useEffect } from "react";
 import Navbar from "./components/Navbar/navbar.jsx";
+import GitHubIcon from "./assets/GitHub_Invertocat_Black.svg?react";
 import Login from "./components/Login/login.jsx";
 import AppUsers from "./components/AppUsers/AppUsers.jsx";
 import AppLogs from "./components/AppLogs/AppLogs.jsx";
 import AppDevices from "./components/AppDevices/AppDevices.jsx";
 import AppSettings from "./components/AppSettings/AppSettings.jsx";
+
 function MainLayout() {
   //const [count, setCount] = useState(0)
   const theme = useTheme();
-  const count = useSelector((state) => state.app.selected_device_obj);
 
   const dispatch = useDispatch();
 
@@ -67,8 +68,25 @@ function MainLayout() {
           <Outlet />
         </Box>
         {/* Footer */}
-        <Box sx={{ bgcolor: "theme.palette.primary.main" }}>
-          <footer>// © 2025 Meine Firma // {count?.id}</footer>
+        <Box
+          component="footer"
+          sx={{
+            bgcolor: "primary.light",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            px: 4,
+            py: 1,
+          }}
+        >
+          <Typography>// Happy installing... //</Typography>
+          <a
+            href="https://github.com/kiksen/opnp4netbox"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <GitHubIcon style={{ width: "1.5em", height: "1.5em" }} />
+          </a>
         </Box>
         {/* Ende gesamter Bildschirm */}
       </Box>

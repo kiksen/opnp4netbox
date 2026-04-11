@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { useDispatch, useSelector } from "react-redux";
 //import { setToken } from "../../store/slices/appSlice.jsx";
+import Logo from "../../assets/logo-responsive.svg?react";
 
 import PeopleIcon from "@mui/icons-material/People";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -33,14 +34,19 @@ const Navbar = () => {
   return (
     <Box
       sx={{
-        p: 4,
+        p: 1,
         display: "flex",
         bgcolor: "primary.light",
         justifyContent: "space-between",
         alignItems: "center",
       }}
     >
-      <Typography level="h2">opnp4nb</Typography>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
+        <Box sx={{ width: "4vw" }}>
+          <Logo style={{ width: "100%", height: "auto" }} />
+        </Box>
+        <Typography level="h2">opnp-4-netbox</Typography>
+      </Box>
       <BottomNavigation
         showLabels
         value={value}
@@ -78,7 +84,15 @@ const Navbar = () => {
           icon={<SettingsIcon />}
         />
       </BottomNavigation>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          flex: 1,
+          justifyContent: "flex-end",
+        }}
+      >
         {accounts.length > 0 ? (
           <Typography level="h2">{accounts[0].username}</Typography>
         ) : (
