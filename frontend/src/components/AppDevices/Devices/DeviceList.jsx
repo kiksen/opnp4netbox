@@ -6,7 +6,7 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-
+import Paper from "@mui/material/Paper";
 import ShowDevice from "./ShowDevice.jsx";
 import { onlyXL } from "./ShowDevice.jsx";
 import { useEffect, useState } from "react";
@@ -70,12 +70,10 @@ const DeviceList = () => {
     // }}
 
     return (
-      <TableContainer>
-        <Table
-          aria-labelledby="tableTitle"
-          stickyHeader
-          sx={{ tableLayout: "fixed", width: "100%" }}
-        >
+      <TableContainer
+        sx={{ tableLayout: "fixed", width: "100%", hight: "100%" }}
+      >
+        <Table aria-labelledby="tableTitle" stickyHeader>
           <TableHead>
             <TableRow>
               <TableCell sx={{ width: "15%" }}>Hostname</TableCell>

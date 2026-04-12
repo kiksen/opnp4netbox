@@ -44,6 +44,7 @@ function AppDevices() {
           border: "1px solid",
           borderColor: theme.palette.divider,
           borderRadius: 2,
+          display: "flex",
           m: 2,
           p: 2,
         })}
