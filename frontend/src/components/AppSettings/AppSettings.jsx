@@ -9,7 +9,10 @@ import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { useEffect, useState } from "react";
 import { useGetInfoConfigQuery } from "../../store/slices/apiSlice";
 import ErrorMessage from "../Message/ErrorMessage.jsx";
-import { useUpdateSiteSyncMutation } from "../../store/slices/apiSlice.jsx";
+import {
+  useUpdateSiteSyncMutation,
+  useUpdateDeviceFixMutation,
+} from "../../store/slices/apiSlice.jsx";
 import CachedIcon from "@mui/icons-material/Cached";
 
 function AppSettings() {
@@ -18,8 +21,10 @@ function AppSettings() {
   const { data, error, isError, isSuccess, refetch } = useGetInfoConfigQuery();
 
   const [sync_message, setMessage] = useState("");
+  const [fixDevice_message, setFixDeviceMessage] = useState("");
 
   const [syncSites, syncSiteResult] = useUpdateSiteSyncMutation();
+  const [fixDevices, fixDevicesResult] = useUpdateDeviceFixMutation();
 
   useEffect(() => {
     if (syncSiteResult.isSuccess) {
@@ -37,6 +42,18 @@ function AppSettings() {
     syncSiteResult.reset();
   }, [syncSiteResult.isError, syncSiteResult.isSuccess]);
 
+  useEffect(() => {
+    if (fixDevicesResult.isSuccess) {
+      setFixDeviceMessage(`${fixDevicesResult?.data?.detail?.message}`, "blad");
+    }
+
+    if (fixDevicesResult.isError) {
+      setFixDeviceMessage(
+        `${fixDevicesResult?.error?.data?.detail} / ${fixDevicesResult.error.status}`,
+      );
+    }
+  }, [fixDevicesResult.isError, fixDevicesResult.isSuccess]);
+
   if (isError) {
     return <ErrorMessage error={error} />;
   }
@@ -45,29 +62,54 @@ function AppSettings() {
     syncSites();
   };
 
-  console.log(syncSiteResult?.error?.data?.detail);
-  console.log(sync_message);
+  const handleLostDevices = () => {
+    fixDevices();
+    console.log("Fix devices");
+  };
+
+  console.log(fixDevicesResult);
 
   return (
-    <>
-      {/* Spalte 1  -> hatte mal               justifyContent: "flex-start" */}
-      {/* <Box
+    <Box sx={{ flexDirection: "column", overflow: "auto" }}>
+      <Box
         variant="outlined"
-        sx={{
+        sx={(theme) => ({
+          flex: { xs: "1 1 auto", md: "2.5 1 0" },
           border: "1px solid",
           borderColor: theme.palette.divider,
           borderRadius: 2,
-          overflow: "auto",
-          flex: {
-            xs: "1 1 auto",
-            md: "0.5 1 0",
-          },
           m: 2,
           p: 2,
-        }}
+        })}
       >
-        Settings Baby!
-      </Box> */}
+        <Typography variant="h6">
+          Synchronizes all locations with NetBox.
+        </Typography>
+        <Button onClick={handleSyncSites} startIcon={<CachedIcon />}>
+          Start sync
+        </Button>
+        <Typography>{sync_message}</Typography>
+      </Box>
+
+      <Box
+        variant="outlined"
+        sx={(theme) => ({
+          flex: { xs: "1 1 auto", md: "2.5 1 0" },
+          border: "1px solid",
+          borderColor: theme.palette.divider,
+          borderRadius: 2,
+          m: 2,
+          p: 2,
+        })}
+      >
+        <Typography variant="h6">
+          Find lost devices and assign them to the default site.
+        </Typography>
+        <Button onClick={handleLostDevices} startIcon={<CachedIcon />}>
+          Start finding...
+        </Button>
+        <Typography>{fixDevice_message}</Typography>
+      </Box>
 
       <Box
         variant="outlined"
@@ -87,16 +129,8 @@ function AppSettings() {
             {isSuccess ? JSON.stringify(data, null, 4) : "no data found!"}
           </Typography>
         </Paper>
-
-        <Typography sx={{ pt: 2 }}>
-          Synchronizes all locations with NetBox.
-        </Typography>
-        <Button onClick={handleSyncSites} startIcon={<CachedIcon />}>
-          Start sync
-        </Button>
-        <Typography>{sync_message}</Typography>
       </Box>
-    </>
+    </Box>
   );
 }
 

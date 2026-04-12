@@ -75,7 +75,14 @@ export const pnpApi = createApi({
       query: (id) => `/device/id/${id}/logs`,
       providesTags: ["Logs"],
     }),
-
+    updateDeviceFix: build.mutation({
+      query: () => ({
+        url: `/device/fixlost`,
+        method: "PUT",
+        body: {},
+      }),
+      invalidatesTags: ["Devices"],
+    }),
     getDefaultConfig: build.query({
       query: () => `/download/default`,
     }),
@@ -143,6 +150,7 @@ export const {
   useGetDevicesQuery,
   useDeleteDeviceMutation,
   useUpdateDeviceWorkMutation,
+  useUpdateDeviceFixMutation,
   useGetDeviceLogsQuery,
   useGetDefaultConfigQuery,
   useGetNetboxConfigQuery,

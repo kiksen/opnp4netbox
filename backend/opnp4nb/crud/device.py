@@ -302,6 +302,9 @@ def delete_device(db: Session, device: D.Device) -> D.Device:
 
 
 def fix_lost_devices(db: Session) -> P.DetailReturn:
+    """
+    Iterate through all devices and check whether they are associated with a site in the database.
+    """
     fixed_device_list: list[str] = list()
 
     query = select(D.Site).where(D.Site.slug == config.NETBOX.DEFAULT_SITE)
@@ -322,7 +325,12 @@ def fix_lost_devices(db: Session) -> P.DetailReturn:
 
         pass
 
-    return P.return_message(f"Success! Fixed: {','.join(fixed_device_list)}")
+    if len(fixed_device_list) == 0:
+        message = "No devices wihtout a site assigned found!"
+    else:
+        message = f"Fixed: {len(fixed_device_list)} - {','.join(fixed_device_list)}"
+
+    return P.return_message(message)
 
 
 def log_set_work_factory(
