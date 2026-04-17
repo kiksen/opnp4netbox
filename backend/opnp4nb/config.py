@@ -168,8 +168,3 @@ class Settings(BaseSettings):
 
 
 config = Settings()
-
-
-validate_database_url(config.DATABASE_URL)
-create_directories(config)
-print(config)
