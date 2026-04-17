@@ -28,6 +28,16 @@ def validate_database_url(database_url: str) -> None:
             print(f"Created database directory: {db_path.parent}")
 
 
+def create_directories(config: Settings) -> None:
+    """
+    Make sure all pathes exist!
+    """
+    config.LOG.FILEPATH.mkdir(parents=True, exist_ok=True)
+    config.STATIC_FILES_PATH.mkdir(parents=True, exist_ok=True)
+    config.SPA_PATH.mkdir(parents=True, exist_ok=True)
+    config.XML_PATH.mkdir(parents=True, exist_ok=True)
+
+
 class Logging(BaseModel):
     console_level: int = logging.INFO
 
@@ -159,14 +169,7 @@ class Settings(BaseSettings):
 
 config = Settings()
 
-##
-## make sure all pathes exist!
-##
-config.LOG.FILEPATH.mkdir(parents=True, exist_ok=True)
-config.STATIC_FILES_PATH.mkdir(parents=True, exist_ok=True)
-config.SPA_PATH.mkdir(parents=True, exist_ok=True)
-config.XML_PATH.mkdir(parents=True, exist_ok=True)
 
 validate_database_url(config.DATABASE_URL)
-
+create_directories(config)
 print(config)
