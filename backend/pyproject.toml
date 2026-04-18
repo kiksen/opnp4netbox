@@ -50,6 +50,7 @@ ignore = ["E501"]
 
 [dependency-groups]
 dev = [
+    "git-filter-repo>=2.47.0",
     "httpx>=0.28.1",
     "msal>=1.35.1",
     "pyperclip>=1.11.0",

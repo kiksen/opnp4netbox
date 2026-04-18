@@ -4,7 +4,7 @@ from typing import Sequence
 from rich import print as print
 from sqlalchemy import delete, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from .. import constants as C
 from ..config import config
@@ -23,7 +23,13 @@ def exists_device(
     Checks if an device/device exists in the database!
     """
     # with Session() as session:
-    query = select(D.Device).where(D.Device.udi == data.udi)
+    # before joinedload
+    # query = select(D.Device).where(D.Device.udi == data.udi)
+    query = (
+        select(D.Device)
+        .where(D.Device.udi == data.udi)
+        .options(joinedload(D.Device.site))
+    )
     device = db.scalars(query).one_or_none()
     if verbose:
         if device:

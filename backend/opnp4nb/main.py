@@ -44,13 +44,14 @@ def create_app() -> FastAPI:
 
     print(config)
 
-    sentry_sdk.init(
-        dsn="https://20ae7c1761ca151197069caa6c64149b@o4511235402432512.ingest.de.sentry.io/4511235405643856",
-        # Add data like request headers and IP for users,
-        # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
-        send_default_pii=True,
-        traces_sample_rate=1.0,  # wichtig für Performance!
-    )
+    if config.SENTRY_DSN:
+        sentry_sdk.init(
+            dsn=config.SENTRY_DSN,
+            # Add data like request headers and IP for users,
+            # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
+            send_default_pii=True,
+            traces_sample_rate=1.0,  # wichtig für Performance!
+        )
 
     application = FastAPI(
         lifespan=lifespan,

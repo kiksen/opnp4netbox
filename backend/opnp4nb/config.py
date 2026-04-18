@@ -166,5 +166,8 @@ class Settings(BaseSettings):
     XML_DUMP: bool = True
     XML_PATH: Path = GLOBAL_BASE_DIR / "example_xml"
 
+    # if DSN is != "" sentry init will be executed
+    SENTRY_DSN: str = ""
+
 
 config = Settings()
