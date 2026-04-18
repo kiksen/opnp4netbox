@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 import requests
+import sentry_sdk
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,6 +41,15 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+
+    sentry_sdk.init(
+        dsn="https://20ae7c1761ca151197069caa6c64149b@o4511235402432512.ingest.de.sentry.io/4511235405643856",
+        # Add data like request headers and IP for users,
+        # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
+        send_default_pii=True,
+        traces_sample_rate=1.0,  # wichtig für Performance!
+    )
+
     application = FastAPI(
         lifespan=lifespan,
         title="opnp4nb - Open PNP for Netbox!",
@@ -121,6 +131,10 @@ def create_app() -> FastAPI:
     @application.get("/")
     def serve_index():
         return FileResponse(str(config.SPA_PATH / "index.html"))
+
+    @application.get("/sentry-debug")
+    async def trigger_error():
+        division_by_zero = 1 / 0
 
     application.include_router(login)
     application.include_router(device)
