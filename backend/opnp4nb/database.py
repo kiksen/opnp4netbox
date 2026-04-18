@@ -1,8 +1,9 @@
-from typing import AsyncGenerator, Generator
+from typing import AsyncGenerator
 
 from rich import print as print
-from sqlalchemy import Engine, create_engine, delete, event, inspect
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import Engine, create_engine, delete, inspect
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from sqlalchemy.orm import Session, sessionmaker,
 
 from . import constants as C
 from .config import config
@@ -30,7 +31,8 @@ print("Database starting up....")
 
 
 # engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
-engine = create_engine(config.DATABASE_URL)
+# sync engine = create_engine(config.DATABASE_URL)
+engine = create_async_engine(config.DATABASE_URL)
 
 # needed for sqlite to get delete contraints
 # @event.listens_for(engine, "connect")
@@ -41,8 +43,11 @@ engine = create_engine(config.DATABASE_URL)
 
 
 # https://medium.com/@suganthi2496/fastapi-with-sqlalchemy-building-scalable-apis-with-a-database-backend-7ccc9aa659a1
-LocalSession: sessionmaker[Session] = sessionmaker(
-    bind=engine, autocommit=False, expire_on_commit=False
+# LocalSession: sessionmaker[Session] = sessionmaker(
+#     bind=engine, autocommit=False, expire_on_commit=False
+# )
+asyncLocalSession: async_sessionmaker[AsyncSession] = async_sessionmaker(
+    bind=engine, class_=AsyncSession, autocommit=False, expire_on_commit=False
 )
 
 
@@ -271,9 +276,9 @@ def create_test_user(db: Session, verbose: bool = False):
     print("[blue]Update site by siteSlug!")
 
 
-def get_db() -> Generator[Session, None, None]:
-    db = LocalSession()
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    db = asyncLocalSession()
     try:
         yield db
     finally:
-        db.close()
+        await db.close()
