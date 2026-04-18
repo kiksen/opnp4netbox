@@ -2,6 +2,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
 from opnp4nb.database import LocalSession
@@ -93,6 +94,29 @@ def change(email: str, action: str, site: str):
         else:
             typer.echo(f"Unknown action '{action}'. Use 'add' or 'remove'.")
             raise typer.Exit(code=1)
+    except (NotFoundError, ChangeError) as e:
+        typer.echo(f"Error: {e.message}")
+        raise typer.Exit(code=1)
+    finally:
+        db.close()
+
+
+@app.command()
+def role(email: str, role: str):
+    """Set a user's role.
+    e.g. manager role alice@foo.bar Admin
+         manager role alice@foo.bar NoPermission
+    """
+    db = LocalSession()
+    try:
+        try:
+            role_enum = C.UserRoles[role]
+        except KeyError:
+            typer.echo(f"Unknown role '{role}'. Available: {[r.value for r in C.UserRoles]}")
+            raise typer.Exit(code=1)
+        user = B.get_userX(db, email, B.GetUserType.preferred_username)
+        U.set_user_role(db, user, role_enum)
+        typer.echo(f"Set role of {email} to '{role}'")
     except (NotFoundError, ChangeError) as e:
         typer.echo(f"Error: {e.message}")
         raise typer.Exit(code=1)

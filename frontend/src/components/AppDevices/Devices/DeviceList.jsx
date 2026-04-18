@@ -25,7 +25,7 @@ const DeviceList = () => {
   const { data, error, isError, isSuccess, isFetching, isLoading, refetch } =
     useGetDevicesQuery(siteObj?.slug, {
       skip: !siteObj,
-      pollingInterval: 3500,
+      pollingInterval: 5000,
       skipPollingIfUnfocused: true,
       refetchOnFocus: true,
       refetchOnReconnect: true,

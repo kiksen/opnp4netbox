@@ -47,6 +47,15 @@ class PnpWork(Enum):
     TOPOLOGY = "TOPOLOGY"
 
 
+# Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that
+PnpWorkWithoutNetbox = (
+    PnpWork.DEVICEINFO,
+    PnpWork.DEFAULT_CONFIG,
+    PnpWork.TERMINATE,
+    PnpWork.TOPOLOGY,
+)
+
+
 class UserRoles(Enum):
     Admin = "Admin"
     DefaultConfig = "DefaultConfig"

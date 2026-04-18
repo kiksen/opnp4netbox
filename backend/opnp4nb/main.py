@@ -42,6 +42,8 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
 
+    print(config)
+
     sentry_sdk.init(
         dsn="https://20ae7c1761ca151197069caa6c64149b@o4511235402432512.ingest.de.sentry.io/4511235405643856",
         # Add data like request headers and IP for users,

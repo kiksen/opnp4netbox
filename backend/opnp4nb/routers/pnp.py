@@ -52,11 +52,20 @@ async def post_work_request(
 
     #
     # das device exitiert in der DB und in Netbox - Jetzt kann neue Arbeit verteilt werden!
+    #
+    # Außer das device existiert in der DB und NICHT in Netbox (oder device.exists_in_netbox == false),
+    # dann darf DEVICE_INFO laufen, sonst wird das device niemals angelegt. Dieser Zustand kann entstehen wenn Netbox nicht erreichbar ist
+    #
     # Muss ein device überhaupt existieren damit man work ausführen
     # kann?
     # Ja, es macht Sinn, zwar laufen CDP oder ähnliche Dinge ohne Netbox, aber die Logic wird sonst schwer
     #
-    if device and device.exists_in_netbox:
+    if (device and device.exists_in_netbox) or (
+        device
+        and not device.exists_in_netbox
+        and device.work in C.PnpWorkWithoutNetbox
+        and device.work_status == C.PnpWorkStatus.WAITING
+    ):
         #
         # prüfen ob neue Arbeit vorliegt
         #
@@ -135,12 +144,6 @@ async def post_work_response(
     dump_xml_to_file(xml_str)
 
     data = WorkResponseData(xml_str)
-
-    # if data.response_urn == C.URN_TOPOLOGY:
-    #     with open("./opnp4nb/example_data/topology-example1.xml", "r") as f:
-    #         xml_str = f.read()
-    #         data = WorkResponseData(xml_str)
-    #         pass
 
     # we set the ip from outsite of data/workResponseDate, so we don't need to pass request to the constructor, which makes testing easier
     data.set_ip_address(request)
