@@ -2,8 +2,8 @@ from typing import AsyncGenerator
 
 from rich import print as print
 from sqlalchemy import Engine, create_engine, delete, inspect
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.orm import Session, sessionmaker,
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import Session
 
 from . import constants as C
 from .config import config

@@ -4,6 +4,7 @@ from typing import Sequence
 from rich import print as print
 from sqlalchemy import delete, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, joinedload
 
 from .. import constants as C
@@ -16,8 +17,8 @@ from ..models import pydantic_models as P
 from ..models.pnp_models import WorkBaseData, WorkRequestData, WorkResponseData
 
 
-def exists_device(
-    db: Session, data: WorkRequestData | WorkResponseData, verbose: bool = False
+async def exists_device(
+    db: AsyncSession, data: WorkRequestData | WorkResponseData, verbose: bool = False
 ) -> D.Device | None:
     """
     Checks if an device/device exists in the database!
@@ -30,7 +31,9 @@ def exists_device(
         .where(D.Device.udi == data.udi)
         .options(joinedload(D.Device.site))
     )
-    device = db.scalars(query).one_or_none()
+    result = await db.execute(query)
+    device = result.scalars().one_or_none()
+
     if verbose:
         if device:
             print(f"Exists_device: {device}")
@@ -41,13 +44,14 @@ def exists_device(
     return device
 
 
-def exists_device_byUDI(db: Session, udi_str: str) -> D.Device:
+async def exists_device_byUDI(db: AsyncSession, udi_str: str) -> D.Device:
     """
     Checks if an device/device exists in the database!
     """
     # with Session() as session:
     query = select(D.Device).where(D.Device.udi == udi_str)
-    device = db.scalars(query).one_or_none()
+    result = await db.execute(query)
+    device = result.scalars().one_or_none()
 
     if not device:
         raise NotFoundError(f"Device {udi_str} not found in database!")

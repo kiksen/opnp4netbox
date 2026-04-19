@@ -47,7 +47,7 @@ class Device(Base):
         ForeignKey("site.id", ondelete="CASCADE"), nullable=True
     )
     # site: Mapped["Site"] = relationship("site")
-    site: Mapped["Site"] = relationship(back_populates="devices")
+    site: Mapped["Site"] = relationship(back_populates="devices", lazy="joined")
 
     exists_in_netbox: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
@@ -98,6 +98,7 @@ class Device(Base):
         back_populates="device",
         cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
         passive_deletes=True,  # DB verwendet ON DELETE CASCADE
+        lazy="selectin",
     )
 
     def __repr__(self) -> str:
@@ -145,7 +146,7 @@ class User(Base):
     )
 
     role_id: Mapped[int] = mapped_column(ForeignKey("role.id"), nullable=False)
-    role: Mapped["Role"] = relationship("Role", back_populates="users")
+    role: Mapped["Role"] = relationship("Role", back_populates="users", lazy="joined")
 
     # mit Komma getrennt crds,pas
     include_tags: Mapped[str] = mapped_column(String(128), nullable=True, default=None)
@@ -160,7 +161,10 @@ class User(Base):
 
     # Beziehung zu site über Zwischentabelle
     sites: Mapped[list["Site"]] = relationship(
-        secondary=user_site, back_populates="users", passive_deletes=True
+        secondary=user_site,
+        back_populates="users",
+        passive_deletes=True,
+        lazy="selectin",
     )
 
     # @validates("role")
@@ -207,10 +211,12 @@ class Site(Base):
     description: Mapped[str] = mapped_column(String(100), nullable=True)
 
     # device: List[Mapped["Device"]] = relationship("Device", back_populates="site")
-    devices: Mapped[List["Device"]] = relationship(back_populates="site")
+    devices: Mapped[List["Device"]] = relationship(
+        back_populates="site", lazy="selectin"
+    )
 
     users: Mapped[list["User"]] = relationship(
-        secondary=user_site, back_populates="sites"
+        secondary=user_site, back_populates="sites", lazy="selectin"
     )
 
     def __repr__(self):
@@ -249,11 +255,13 @@ class Role(Base):
 
     # Beziehung zu User über Zwischentabelle
     works: Mapped[list["Work"]] = relationship(
-        secondary=work_role, back_populates="roles"
+        secondary=work_role, back_populates="roles", lazy="selectin"
     )
 
     # Jede Rolle kann viele User haben
-    users: Mapped[List["User"]] = relationship("User", back_populates="role")
+    users: Mapped[List["User"]] = relationship(
+        "User", back_populates="role", lazy="selectin"
+    )
 
     def __repr__(self):
         return f"<Role: {self.role.value} {self.works}>"
@@ -285,7 +293,7 @@ class Work(Base):
 
     # Beziehung zu rolle über Zwischentabelle
     roles: Mapped[list["Role"]] = relationship(
-        secondary=work_role, back_populates="works"
+        secondary=work_role, back_populates="works", lazy="selectin"
     )
 
     def __repr__(self):
@@ -342,7 +350,9 @@ class DeviceLog(Base):
         ForeignKey("device.id", ondelete="CASCADE"),
         nullable=False,
     )
-    device: Mapped["Device"] = relationship(back_populates="logs", passive_deletes=True)
+    device: Mapped["Device"] = relationship(
+        back_populates="logs", passive_deletes=True, lazy="joined"
+    )
 
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

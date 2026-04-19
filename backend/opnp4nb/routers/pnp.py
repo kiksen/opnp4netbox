@@ -1,6 +1,7 @@
 import pynetbox
 from fastapi import APIRouter, Depends, Request, Response
 from rich import print as print
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from .. import constants as C
@@ -31,7 +32,7 @@ async def read_root():
 @pnp.post("/WORK-REQUEST", summary="Device asks for work via XML opnpPnp message!")
 async def post_work_request(
     request: Request,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     nb: pynetbox.api = Depends(get_nb),
 ) -> Response:
     """
@@ -131,7 +132,9 @@ async def post_work_request(
 
 @pnp.post("/WORK-RESPONSE", summary="Device  sends a response if it did somework.")
 async def post_work_response(
-    request: Request, db: Session = Depends(get_db), nb: pynetbox.api = Depends(get_nb)
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    nb: pynetbox.api = Depends(get_nb),
 ) -> Response:
     """
     This it not a REST json messsage.
