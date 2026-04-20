@@ -5,7 +5,7 @@ from rich import print as print
 from sqlalchemy import delete, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, noload
 
 from .. import constants as C
 from ..config import config
@@ -26,10 +26,11 @@ async def exists_device(
     # with Session() as session:
     # before joinedload
     # query = select(D.Device).where(D.Device.udi == data.udi)
+
+    # noload -> logs werden nicht gebraucht, only two sql querys statt vier!
+    # Logs werden nur von einem Endpunkt gelese und dort über device_id angesprochen
     query = (
-        select(D.Device)
-        .where(D.Device.udi == data.udi)
-        .options(joinedload(D.Device.site))
+        select(D.Device).where(D.Device.udi == data.udi).options(noload(D.Device.logs))
     )
     result = await db.execute(query)
     device = result.scalars().one_or_none()
@@ -39,8 +40,7 @@ async def exists_device(
             print(f"Exists_device: {device}")
         else:
             print(f"[exists_device] Device not found! '{data.udi}'")
-    # if not device:
-    #     raise NotFoundError(f"Device {data.uuid} not found in database!")
+
     return device
 
 
@@ -49,7 +49,12 @@ async def exists_device_byUDI(db: AsyncSession, udi_str: str) -> D.Device:
     Checks if an device/device exists in the database!
     """
     # with Session() as session:
-    query = select(D.Device).where(D.Device.udi == udi_str)
+
+    # noload -> logs werden nicht gebraucht, only two sql querys statt vier!
+    # Logs werden nur von einem Endpunkt gelese und dort über device_id angesprochen
+    query = (
+        select(D.Device).where(D.Device.udi == udi_str).options(noload(D.Device.logs))
+    )
     result = await db.execute(query)
     device = result.scalars().one_or_none()
 
