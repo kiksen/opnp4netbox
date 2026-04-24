@@ -3,7 +3,7 @@ from typing import Any, Iterator
 import netboxcustom as nbc
 import pynetbox
 import requests
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import config
 from ..crud import device as dev
@@ -26,16 +26,12 @@ def get_nb() -> Iterator[pynetbox.api]:
 
 def load_netbox_config(nb: pynetbox.api, hostname: str, serial: str) -> P.DeviceConfig:
 
-    # check if user can load device
-    # if device.site not in user.sites:
-    #     raise PermissionError(f"'{device.site.slug}' not in {user.site_list()}")
-
     config_str = nbc.get_rendered_config_bySerial(nb, serial)
 
     return P.DeviceConfig(name=hostname, filename="", config=config_str.split("\n"))
 
 
-def exists_device_in_netbox(nb: pynetbox.api, db: Session, device: D.Device) -> bool:
+async def exists_device_in_netbox(nb: pynetbox.api, db: AsyncSession, device: D.Device) -> bool:
     """
     Checks if a device exists in netbox. Used if device_info is received
     Return True/False
@@ -51,19 +47,19 @@ def exists_device_in_netbox(nb: pynetbox.api, db: Session, device: D.Device) -> 
 
     except nbc.NetboxCustomNotFoundError:
         message = f"Serial {device.serial_number} not found in netbox."
-        dev.add_log_device_id(db, device.id, message)
+        await dev.add_log_device_id(db, device.id, message)
         logger.info(message)
 
     except nbc.NetboxCustomLookupError as e:
         message = f"Lookup error for serial {device.serial_number}! {e}"
-        dev.add_log_device_id(db, device.id, message)
+        await dev.add_log_device_id(db, device.id, message)
         logger.info(message)
 
     except requests.exceptions.RequestException as e:
         logger.warning(
             f"PNP Response: [{device.serial_number}] error checking device netbox {e}"
         )
-        dev.add_log_device_id(
+        await dev.add_log_device_id(
             db,
             device.id,
             f"PNP can't lookup device {e}",
@@ -73,8 +69,8 @@ def exists_device_in_netbox(nb: pynetbox.api, db: Session, device: D.Device) -> 
     return False
 
 
-def create_device_in_netbox(
-    nb: pynetbox.api, db: Session, device: D.Device, stack_list: list[dict[str, Any]]
+async def create_device_in_netbox(
+    nb: pynetbox.api, db: AsyncSession, device: D.Device, stack_list: list[dict[str, Any]]
 ) -> None:
     """
     Docstring for create_device_in_netbox
@@ -88,7 +84,7 @@ def create_device_in_netbox(
     if device.site_id is None:
         log_msg = f"Device {device.serial_number} has not site assigned! Try find lost devicves! Can't create device in netbox"
         logger.warning(log_msg)
-        system_log.add_log(db, log_msg)
+        await system_log.add_log(db, log_msg)
         return
 
     try:
@@ -100,7 +96,7 @@ def create_device_in_netbox(
             device_create_args=config.NETBOX.DEVICE_CREATION,
             create_vc=True,
         )
-        dev.add_log_device_id(
+        await dev.add_log_device_id(
             db,
             device.id,
             f"{device.hostname}/{device.serial_number} was created in netbox.",
@@ -116,7 +112,7 @@ def create_device_in_netbox(
         logger.warning(
             f"PNP Response: [{device.serial_number}] error creating device in netbox {e}"
         )
-        dev.add_log_device_id(
+        await dev.add_log_device_id(
             db,
             device.id,
             f"PNP Response: [{device.serial_number}] error creating device in netbox {e}",
@@ -127,19 +123,15 @@ def create_device_in_netbox(
         logger.warning(
             f"PNP Response: [{device.serial_number}] error creating device in netbox {e}"
         )
-        dev.add_log_device_id(
+        await dev.add_log_device_id(
             db,
             device.id,
             f"PNP can't create device in netbox {e}",
             preferred_username="pnp-service",
         )
-        # except Exception as e:
-        #     logger.warning(
-        #         f"PNP Response: [{device.serial_number}] error creating device in netbox {e}"
-        #     )
 
 
-def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
+async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
     """
     determine_netbox_scope uses the current device IP to determin the scope of the device. currenly only the "site" is supported,
     but future scopes should support all other scope type as well.
@@ -161,18 +153,18 @@ def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
     except nbc.NetboxCustomLookupError as e:
         message = f"PNP Error when looking up site {e.message}"
         logger.info(message)
-        dev.add_log_device_id(
+        await dev.add_log_device_id(
             ctx.db,
             ctx.device.id,
             f"Can't lookup site in netbox! Try to assign it to {config.NETBOX.DEFAULT_SITE}",
         )
-        system_log.add_log(ctx.db, message)
+        await system_log.add_log(ctx.db, message)
         site_slug = ""
 
     except requests.exceptions.RequestException as e:
         message = f"Error when accessing netbox {e} for device {ctx.device.hostname} / {ctx.device.serial_number}, try to assign it to {config.NETBOX.DEFAULT_SITE}"
         logger.info(message)
-        system_log.add_log(ctx.db, message)
+        await system_log.add_log(ctx.db, message)
         site_slug = ""
     #
     # Site slug nicht gefunden und default_site ist gesetzt
@@ -192,5 +184,5 @@ def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         site_slug = config.NETBOX.DEFAULT_SITE
 
     # hier das Device dem Slug zuordnen
-    ctx.device = dev.update_device_site_by_siteSlug2(ctx.db, ctx.device, site_slug)
+    ctx.device = await dev.update_device_site_by_siteSlug2(ctx.db, ctx.device, site_slug)
     logger.warning(f"PNP Response: assinging {ctx.device.serial_number} to {site_slug}")

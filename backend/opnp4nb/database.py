@@ -1,8 +1,13 @@
 from typing import AsyncGenerator
 
 from rich import print as print
-from sqlalchemy import Engine, create_engine, delete, inspect
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy import delete, inspect
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import Session
 
 from . import constants as C
@@ -51,8 +56,11 @@ asyncLocalSession: async_sessionmaker[AsyncSession] = async_sessionmaker(
 )
 
 
-def create_db_and_tables(
-    db: Session, engine: Engine, drop_tables: bool = False, verbose: bool = False
+async def create_db_and_tables(
+    db: AsyncSession,
+    engine: AsyncEngine,
+    drop_tables: bool = False,
+    verbose: bool = False,
 ):
     """
     Kann direkt von Tests gerufen werden oder über den wrapper create_Db_and_tables_prod ohne
@@ -62,16 +70,21 @@ def create_db_and_tables(
 
         # delete all Logs to be able to delete devices without constraints
         stmt = delete(D.DeviceLog)
-        db.execute(stmt)
-        db.commit()
+        await db.execute(stmt)
+        await db.commit()
         # D.Base.metadata.reflect(bind=engine)
-        D.Base.metadata.drop_all(engine)
+        # D.Base.metadata.drop_all(engine)
+        async with engine.begin() as conn:
+            await conn.run_sync(D.Base.metadata.drop_all)
 
-    D.Base.metadata.create_all(engine)
+    async with engine.begin() as conn:
+        # D.Base.metadata.create_all(engine)
+        await conn.run_sync(D.Base.metadata.create_all)
+
     print(f"SQL Session {db.bind.url}")
 
     try:
-        S.sync_sites_with_netbox(db)
+        await S.sync_sites_with_netbox(db)
     except UnreachbleError as e:
         print(f"Netbox not reachable  {e}")
 
@@ -120,10 +133,10 @@ def create_db_and_tables(
     ]
 
     for work in all_works:
-        create_or_update_work(db, work=work, verbose=verbose)
+        await create_or_update_work(db, work=work, verbose=verbose)
 
     for role in all_roles:
-        create_or_update_role(db, role=role, verbose=verbose)
+        await create_or_update_role(db, role=role, verbose=verbose)
 
     # attach all roles to role admin
     print("------------------------------------------------------------------")
@@ -131,52 +144,52 @@ def create_db_and_tables(
     print(f"Attach all works to role {admin_role}")
 
     for work in all_works:
-        attach_work_to_role(db, admin_role, work, verbose)
+        await attach_work_to_role(db, admin_role, work, verbose)
 
     print("------------------------------------------------------------------")
     print(f"Attach all works to role {default_role}")
-    attach_work_to_role(db, default_role, default_work, verbose)
-    attach_work_to_role(db, default_role, image_work, verbose)
-    attach_work_to_role(db, default_role, reload_work, verbose)
-    attach_work_to_role(db, default_role, info_work, verbose)
-    attach_work_to_role(db, default_role, exec_work, verbose)
-    attach_work_to_role(db, default_role, topology_work, verbose)
+    await attach_work_to_role(db, default_role, default_work, verbose)
+    await attach_work_to_role(db, default_role, image_work, verbose)
+    await attach_work_to_role(db, default_role, reload_work, verbose)
+    await attach_work_to_role(db, default_role, info_work, verbose)
+    await attach_work_to_role(db, default_role, exec_work, verbose)
+    await attach_work_to_role(db, default_role, topology_work, verbose)
     # attach_work_to_role(db, default_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
     print(f"Attach all works to role {config_role}")
-    attach_work_to_role(db, config_role, default_work, verbose)
-    attach_work_to_role(db, config_role, netbox_work, verbose)
-    attach_work_to_role(db, config_role, image_work, verbose)
-    attach_work_to_role(db, config_role, reload_work, verbose)
-    attach_work_to_role(db, config_role, info_work, verbose)
-    attach_work_to_role(db, config_role, exec_work, verbose)
-    attach_work_to_role(db, config_role, topology_work, verbose)
+    await attach_work_to_role(db, config_role, default_work, verbose)
+    await attach_work_to_role(db, config_role, netbox_work, verbose)
+    await attach_work_to_role(db, config_role, image_work, verbose)
+    await attach_work_to_role(db, config_role, reload_work, verbose)
+    await attach_work_to_role(db, config_role, info_work, verbose)
+    await attach_work_to_role(db, config_role, exec_work, verbose)
+    await attach_work_to_role(db, config_role, topology_work, verbose)
 
     # attach_work_to_role(db, config_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
     print(f"Attach all works to role {image_role}")
-    attach_work_to_role(db, image_role, image_work, verbose)
-    attach_work_to_role(db, image_role, reload_work, verbose)
-    attach_work_to_role(db, image_role, info_work, verbose)
+    await attach_work_to_role(db, image_role, image_work, verbose)
+    await attach_work_to_role(db, image_role, reload_work, verbose)
+    await attach_work_to_role(db, image_role, info_work, verbose)
     # attach_work_to_role(db, image_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
     print(f"Attach all works to role {reloader_role}")
-    attach_work_to_role(db, reloader_role, reload_work, verbose)
-    attach_work_to_role(db, reloader_role, info_work, verbose)
+    await attach_work_to_role(db, reloader_role, reload_work, verbose)
+    await attach_work_to_role(db, reloader_role, info_work, verbose)
     # attach_work_to_role(db, reloader_role, pause_work, verbose)
 
-    db.close()
+    await db.close()
 
 
-def create_test_user(db: Session, verbose: bool = False):
+async def create_test_user(db: AsyncSession, verbose: bool = False):
     sites = ["dahn", "gulli", "bonn"]
 
     for site in sites:
         try:
-            S.create_site(db, D.Site(slug=site, name=site, description="nix"))
+            await S.create_site(db, D.Site(slug=site, name=site, description="nix"))
         except AlreadyExistsError:
             print(f"Site {site} already exists")
 
@@ -187,14 +200,16 @@ def create_test_user(db: Session, verbose: bool = False):
         role=C.UserRoles.Admin,
     )
     try:
-        maxd: D.User = U.create_local_user(db, max)
+        maxd: D.User = await U.create_local_user(db, max)
     except AlreadyExistsError:
         print(f"[blue]{max.preferred_username} already exists!")
 
-    maxd = B.get_userX(db, max.preferred_username, B.GetUserType.preferred_username, "")
+    maxd = await B.get_userX(
+        db, max.preferred_username, B.GetUserType.preferred_username, ""
+    )
 
     try:
-        U.assign_user_to_site(db, maxd.id, "bonn")
+        await U.assign_user_to_site(db, maxd.id, "bonn")
     except ChangeError:
         pass
 
@@ -206,17 +221,17 @@ def create_test_user(db: Session, verbose: bool = False):
     )
 
     try:
-        Harald_db: D.User = U.create_local_user(db, Harald)
+        Harald_db: D.User = await U.create_local_user(db, Harald)
     except AlreadyExistsError:
         print(f"[blue]{Harald.preferred_username} already exists!")
 
-    Harald_db = B.get_userX(
+    Harald_db = await B.get_userX(
         db, Harald.preferred_username, B.GetUserType.preferred_username, ""
     )
 
     for site in sites:
         try:
-            U.assign_user_to_site(db, Harald_db.id, site)
+            await U.assign_user_to_site(db, Harald_db.id, site)
         except ChangeError as e:
             print(e)
 
@@ -244,8 +259,8 @@ def create_test_user(db: Session, verbose: bool = False):
         work_status=C.PnpWorkStatus.WAITING,
         hostname="Switch_alt",
     )
-    device = dev.create_device_if_needed(db, device)
-    dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
+    device = await dev.create_device_if_needed(db, device)
+    await dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
 
     device = D.Device(
         udi="PID:C9200L-48P-4G,VID:V04,SN:REMOVED_SECRET_11",
@@ -257,8 +272,8 @@ def create_test_user(db: Session, verbose: bool = False):
         work_status=C.PnpWorkStatus.WAITING,
         hostname="Switch_OG33",
     )
-    device = dev.create_device_if_needed(db, device)
-    dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
+    device = await dev.create_device_if_needed(db, device)
+    await dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
 
     device = D.Device(
         udi="PID:C9300L-48P-4G,VID:V04,SN:REMOVED_SECRET_40",
@@ -270,8 +285,8 @@ def create_test_user(db: Session, verbose: bool = False):
         work_status=C.PnpWorkStatus.WAITING,
         hostname="Switch_OG1",
     )
-    device = dev.create_device_if_needed(db, device)
-    dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
+    device = await dev.create_device_if_needed(db, device)
+    await dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
 
     print("[blue]Update site by siteSlug!")
 
@@ -282,3 +297,11 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield db
     finally:
         await db.close()
+
+
+async def get_db2() -> AsyncGenerator[AsyncSession, None]:
+    async with asyncLocalSession() as db:
+        try:
+            yield db
+        finally:
+            await db.close()

@@ -2,7 +2,6 @@ import pynetbox
 from fastapi import APIRouter, Depends, Request, Response
 from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from .. import constants as C
 from ..crud import device as dev
@@ -49,7 +48,7 @@ async def post_work_request(
     data.set_ip_address(request)
 
     # None or device!
-    device = exists_device(db, data, verbose=False)
+    device = await exists_device(db, data, verbose=False)
 
     #
     # das device exitiert in der DB und in Netbox - Jetzt kann neue Arbeit verteilt werden!
@@ -78,7 +77,7 @@ async def post_work_request(
             # log only work which is not "BACKOFF" to not trash up our log db table
             #
             if device.work != C.PnpWork.BYE:
-                dev.add_log_device_id(
+                await dev.add_log_device_id(
                     db,
                     device.id,
                     f"Device picks up {device.work} (Work-Request)",
@@ -92,11 +91,11 @@ async def post_work_request(
             # bye zeigt nie working an. nur waiting
             #
             if device.work != C.PnpWork.BYE:
-                dev.update_device_work_status(
+                await update_device_work_status(
                     db, device, device.work, C.PnpWorkStatus.WORKING, data
                 )
             else:
-                dev.update_device_work_status(
+                await update_device_work_status(
                     db, device, device.work, C.PnpWorkStatus.WAITING, data
                 )
 
@@ -108,22 +107,22 @@ async def post_work_request(
     # If device doesn't exist in database
     if not device:
         # add device to DB. Deshalb ist die IP in device danach vorhanden.
-        device = add_device(db, data.create_device())
+        device = await add_device(db, data.create_device())
 
         ctx = WorkContext[WorkRequestData](nb, db, data, device)
 
         # try to assign device to a site
-        determine_netbox_scope(ctx)
+        await determine_netbox_scope(ctx)
 
         # after the device was created in the database we ask for the DEVICEINFO to create the device in netbox
-        dev.update_device_work_status(
+        await update_device_work_status(
             db, device, C.PnpWork.DEVICEINFO, C.PnpWorkStatus.WAITING, data
         )
 
         return render_device_info(data)
 
     # Status auf waiting setzen wenn bye
-    dev.update_device_work_status(
+    await update_device_work_status(
         db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data
     )
 
@@ -151,7 +150,7 @@ async def post_work_response(
     # we set the ip from outsite of data/workResponseDate, so we don't need to pass request to the constructor, which makes testing easier
     data.set_ip_address(request)
 
-    device = exists_device(db, data)
+    device = await exists_device(db, data)
 
     #
     # Check if deice exists in database. It should be there
@@ -161,7 +160,6 @@ async def post_work_response(
             f"PNP Response [{data.response_urn}|{data.response_result}] {data.serial_number} not found in database! This should not happend!"
         )
         return render_bye(data)
-        # return stg.work_response_factory.build(C.PnpWork.BYE, data.get_pnp_info)
 
     # ok, device exists, create context
     ctx = WorkContext[WorkResponseData](nb, db, data, device)
@@ -178,15 +176,15 @@ async def post_work_response(
 
     # call handler
     if handler is not None:
-        handler(ctx)
+        await handler(ctx)
     #
     # update device. This call also updates data like hostname if urn:device_info was returned
     #
-    update_device(db, device, data, message=f"{data.response_urn}", verbose=True)
+    await update_device(db, device, data, message=f"{data.response_urn}", verbose=True)
 
     # device can pick up new work now!
     # Status here is waiting, since the user needs to be able to set new work
-    update_device_work_status(
+    await update_device_work_status(
         db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data, verbose=True
     )
 

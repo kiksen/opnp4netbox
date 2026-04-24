@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
@@ -16,30 +16,30 @@ site = APIRouter(prefix="/site")
 
 # request: Request,
 @site.get("/", response_model=list[P.Site])
-def read_sites(
-    db: Annotated[Session, Depends(get_db)],
+async def read_sites(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Site]:
 
     # all Roles are allowd to get their sites
 
-    return S.get_sites_for_user(db, user.oid)
+    return await S.get_sites_for_user(db, user.oid)
 
 
 @site.get("/all")
-def read_sites_all(
-    db: Annotated[Session, Depends(get_db)],
+async def read_sites_all(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Site]:
 
     B.require_role(db, user, C.UserRoles.Admin, detailed_message="get_all_sites")
 
-    return S.get_sites_all(db)
+    return await S.get_sites_all(db)
 
 
 @site.put("/sync", summary="Sync sites from database with netbox instance.")
-def sync_sites_netbox(
-    db: Annotated[Session, Depends(get_db)],
+async def sync_sites_netbox(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Site]:
 
@@ -47,6 +47,6 @@ def sync_sites_netbox(
         db, user, C.UserRoles.Admin, detailed_message="sync sites with netbox"
     )
 
-    S.sync_sites_with_netbox(db)
+    await S.sync_sites_with_netbox(db)
 
-    return S.get_sites_all(db)
+    return await S.get_sites_all(db)

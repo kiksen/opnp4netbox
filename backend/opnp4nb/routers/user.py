@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
@@ -17,8 +17,8 @@ user = APIRouter(prefix="/user")
 
 # get all users
 @user.get("/", response_model=list[P.User])
-def read_all_users(
-    db: Annotated[Session, Depends(get_db)],
+async def read_all_users(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.User]:
     user = B.require_role(
@@ -28,25 +28,25 @@ def read_all_users(
         detailed_message="get_all_users",
     )
 
-    liste = U.get_all_users(db, verbose=True)
+    liste = await U.get_all_users(db, verbose=True)
 
     return liste
 
 
 @user.get("/me")
-def get_me(
-    db: Annotated[Session, Depends(get_db)],
+async def get_me(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> P.User:
 
-    me = U.get_me(db, user.oid, verbose=True)
+    me = await U.get_me(db, user.oid, verbose=True)
 
     return me
 
 
 @user.get("/id/{id}")
-def read_user_id(
-    db: Annotated[Session, Depends(get_db)],
+async def read_user_id(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
 ) -> P.User:
@@ -58,7 +58,7 @@ def read_user_id(
         detailed_message=f"read_user_id /user/{id}",
     )
 
-    return_user: D.User = B.get_userX(
+    return_user: D.User = await B.get_userX(
         db, id, B.GetUserType.id, detailed_message=f"read_user_id /user/{id}"
     )
 
@@ -66,8 +66,8 @@ def read_user_id(
 
 
 @user.post("/")
-def create_user(
-    db: Annotated[Session, Depends(get_db)],
+async def create_user(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     new_user: P.NewUser,
 ) -> P.DetailReturn:
@@ -80,9 +80,9 @@ def create_user(
         verbose=False,
     )
 
-    db_new_user = U.create_local_user(db, new_user)
+    db_new_user = await U.create_local_user(db, new_user)
 
-    system_log.add_user_log(
+    await system_log.add_user_log(
         db,
         user,
         f"created local user {db_new_user.preferred_username}",
@@ -93,8 +93,8 @@ def create_user(
 
 
 @user.delete("/id/{id}")
-def remove_user(
-    db: Annotated[Session, Depends(get_db)],
+async def remove_user(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
 ) -> P.DetailReturn:
@@ -106,14 +106,13 @@ def remove_user(
         detailed_message="delete a user",
     )
 
-    # delete_user = B.get_user_byId(db, id, detailed_message=f"User id {id} not found!")
-    delete_user = B.get_userX(
+    delete_user = await B.get_userX(
         db, id, B.GetUserType.id, detailed_message=f"User id {id} not found!"
     )
 
-    message = U.delete_user(db, user, delete_user, verbose=False)
+    message = await U.delete_user(db, user, delete_user, verbose=False)
 
-    system_log.add_user_log(
+    await system_log.add_user_log(
         db,
         user,
         f"{delete_user.preferred_username} was deleted!",
@@ -123,8 +122,8 @@ def remove_user(
 
 
 @user.delete("/id/{id}/site/{site_slug}")
-def delete_user_site(
-    db: Annotated[Session, Depends(get_db)],
+async def delete_user_site(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
     site_slug: str,
@@ -138,12 +137,11 @@ def delete_user_site(
         verbose=False,
     )
 
-    result = U.remove_site_from_user(db, id, site_slug)
+    result = await U.remove_site_from_user(db, id, site_slug)
 
-    # changed_user = B.get_user_byId(db, id)
-    changed_user = B.get_userX(db, id, B.GetUserType.id)
+    changed_user = await B.get_userX(db, id, B.GetUserType.id)
 
-    system_log.add_user_log(
+    await system_log.add_user_log(
         db,
         user,
         f"{changed_user.preferred_username} was removed from {site_slug}",
@@ -154,8 +152,8 @@ def delete_user_site(
 
 
 @user.put("/id/{id}/role/{role}")
-def put_user_role(
-    db: Annotated[Session, Depends(get_db)],
+async def put_user_role(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
     role: C.UserRoles,
@@ -169,15 +167,14 @@ def put_user_role(
         verbose=False,
     )
 
-    # user_to_change = B.get_user_byId(db, id)
-    user_to_change = B.get_userX(db, id, B.GetUserType.id)
+    user_to_change = await B.get_userX(db, id, B.GetUserType.id)
 
     # last role - just for logging, beacuse the db object changes automatically
     last_role = user_to_change.role.role.value
 
-    result = U.set_user_role_safe(db, user_to_change, user, role)
+    result = await U.set_user_role_safe(db, user_to_change, user, role)
 
-    system_log.add_user_log(
+    await system_log.add_user_log(
         db,
         user,
         f"{user_to_change.preferred_username} role was changed from '{last_role}' to '{role.value}'",
@@ -188,8 +185,8 @@ def put_user_role(
 
 
 @user.put("/id/{id}/site/{site_slug}")
-def put_user_site(
-    db: Annotated[Session, Depends(get_db)],
+async def put_user_site(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
     site_slug: str,
@@ -203,12 +200,11 @@ def put_user_site(
         verbose=False,
     )
 
-    result = U.assign_user_to_site(db, id, site_slug)
+    result = await U.assign_user_to_site(db, id, site_slug)
 
-    # changed_user = B.get_user_byId(db, id)
-    changed_user = B.get_userX(db, id, B.GetUserType.id)
+    changed_user = await B.get_userX(db, id, B.GetUserType.id)
 
-    system_log.add_user_log(
+    await system_log.add_user_log(
         db,
         user,
         f"{changed_user.preferred_username} was added to {site_slug}",
@@ -223,8 +219,8 @@ def put_user_site(
     summary="Returns a list of all user roles",
     description="Is used to return all available roles to a client.",
 )
-def get_user_roles(
-    db: Annotated[Session, Depends(get_db)],
+async def get_user_roles(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[C.UserRoles]:
 

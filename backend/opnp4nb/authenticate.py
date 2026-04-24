@@ -5,7 +5,7 @@ from jwt import PyJWK, PyJWKClient
 from jwt.exceptions import PyJWTError
 from pydantic import ValidationError
 from rich import print as print
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import constants as C
 from .config import config
@@ -86,9 +86,6 @@ def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
     Load signing keys from Entra-AD. PyJWKCLient can be global!
     """
     try:
-        # print("[yellow]Microsoft Token v2  :)")
-        # start jwks_client to load entra ID keys
-
         entra_signing_key = entra_jwks_client.get_signing_key_from_jwt(token_str)
 
     except jwt.PyJWKClientConnectionError as e:
@@ -99,17 +96,14 @@ def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
     return entra_signing_key
 
 
-def authenticate_user(
-    request: Request, authorization: str = Header(), db: Session = Depends(get_db)
+async def authenticate_user(
+    request: Request, authorization: str = Header(), db: AsyncSession = Depends(get_db)
 ):
 
     verbose = True
-    # token_type: C.UserType
     token_str = get_token_string(authorization)
 
     decoded_token = decode_token(token_str)
-
-    # print(decode_token)
 
     if decoded_token.iss == config.ENTRA.ISS_V1:
         raise WrongValueError(
@@ -140,7 +134,7 @@ def authenticate_user(
     # evtl. gibt es keinen User, entweder weil der Entra User noch nicht angelegt ist oder
     # wenn jemand das Secret für lokale Token geklaut hat und ein Token für einen nicht vorhanden User erzeugt hat..
 
-    user = B.get_user_or_none(
+    user = await B.get_user_or_none(
         db,
         valid_token.oid,
         B.GetUserType.oid,
@@ -160,10 +154,10 @@ def authenticate_user(
         )
         if verbose:
             print(f"[blue]Creating new etnra user[/blue] {new_user.preferred_username}")
-        user = U.create_entra_user(db, new_user, verbose=verbose)
+        user = await U.create_entra_user(db, new_user, verbose=verbose)
 
     if user:
-        U.update_lastseen(db, user, verbose=verbose)
+        await U.update_lastseen(db, user, verbose=verbose)
 
     # save token to sate object!
     request.state.token = valid_token

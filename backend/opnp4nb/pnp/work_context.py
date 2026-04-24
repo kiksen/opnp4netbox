@@ -1,7 +1,7 @@
 from typing import Generic, TypeVar
 
 import pynetbox
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import database_models as D
 
@@ -10,7 +10,7 @@ TWorkData = TypeVar("TWorkData")
 
 class WorkContext(Generic[TWorkData]):
     def __init__(
-        self, nb: pynetbox.api, db: Session, data: TWorkData, device: D.Device
+        self, nb: pynetbox.api, db: AsyncSession, data: TWorkData, device: D.Device
     ):
         self.nb = nb
         self.db = db

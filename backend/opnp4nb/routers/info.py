@@ -4,7 +4,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
@@ -25,15 +25,14 @@ info = APIRouter(prefix="/info")
     description="Show all information. dict as response_model to prevent secrets from leaking.",
     response_model=dict,
 )
-def get_information(
-    db: Annotated[Session, Depends(get_db)],
+async def get_information(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> dict[str, Any]:
 
     user = B.require_role(db, user, required_roles=[C.UserRoles.Admin])
 
     result = config.model_dump()
-    # result = config
 
     # Remove Tokens
     result["NETBOX"]["TOKEN"] = f"{config.NETBOX.TOKEN[0:3]}*******************"
@@ -55,23 +54,23 @@ def get_information(
     "/system/logs",
     summary="Get last 20 logs",
 )
-def read_last_system_logs(
-    db: Annotated[Session, Depends(get_db)],
+async def read_last_system_logs(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     limit: int = Query(default=20, ge=20, le=1000),
 ) -> list[P.SystemLog]:
 
     B.require_role(db, user, [C.UserRoles.Admin])
 
-    return system_log.get_system_logs(db, limit)
+    return await system_log.get_system_logs(db, limit)
 
 
 @info.get(
     "/system/logfiles",
     summary=f"Get all *.log files from {config.LOG.FILEPATH}",
 )
-def read_app_log_files(
-    db: Annotated[Session, Depends(get_db)],
+async def read_app_log_files(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.FileListEntry]:
 
@@ -84,8 +83,8 @@ def read_app_log_files(
     "/system/logfiles/download",
     summary="Download a specific log file",
 )
-def download_log_file(
-    db: Annotated[Session, Depends(get_db)],
+async def download_log_file(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     filename: str = Query(..., description="Log filename (e.g. app.log)"),
 ) -> FileResponse:

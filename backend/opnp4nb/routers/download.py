@@ -6,7 +6,7 @@ import netboxcustom as nbc
 import pynetbox
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
@@ -29,8 +29,8 @@ download = APIRouter(prefix="/download")
     summary=f"Download default config file '{config.DEFAULT_CONFIG_FILE}'",
     description="Used by API client to display the file to the user.",
 )
-def get_default_config_list(
-    db: Annotated[Session, Depends(get_db)],
+async def get_default_config_list(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> P.DeviceConfig:
 
@@ -52,37 +52,25 @@ def get_default_config_list(
     summary="Download endpoint for a pnp deivce. Only used by a device!",
     description="Only used by device!",
 )
-def get_default_config(
-    db: Annotated[Session, Depends(get_db)],
+async def get_default_config(
+    db: Annotated[AsyncSession, Depends(get_db)],
     uuid_str: str,
 ):
     uuid_str = str(UUID(uuid_str))
 
     try:
-        device = dev.exists_device_byUUID(db, uuid_str)
+        device = await dev.exists_device_byUUID(db, uuid_str)
     except NotFoundError as e:
         return Response(
             f"{e.message}",
             media_type="text/plain",
-            # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
-
-    # bollox -> der Codeblock wird nie erreicht!
-
-    # if not device:
-    #     return Response(
-    #         "Device not found!",
-    #         media_type="text/plain",
-    #         # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
-    #         headers={"Content-Disposition": f"filename={uuid_str}"},
-    #     )
 
     if device.work not in (C.PnpWork.DEFAULT_CONFIG, C.PnpWork.NETBOX_CONFIG):
         return Response(
             "You are not allowed to download this configuration!",
             media_type="text/plain",
-            # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
@@ -94,13 +82,6 @@ def get_default_config(
         content_disposition_type=f"'filename=\"{uuid_str}\"'",
     )
 
-    # return Response(
-    #     config_text,
-    #     media_type="text/plain",
-    #     # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
-    #     headers={"Content-Disposition": f'filename="{uuid_str}"'},
-    # )
-
 
 #
 # https://anyio.readthedocs.io/en/stable/fileio.html#asynchronous-path-operations
@@ -111,8 +92,8 @@ def get_default_config(
     "/config/id/{id}",
     description="Download a netbox rendered configuration. ID is the database device id. Not the netbox id!",
 )
-def get_config_id(
-    db: Annotated[Session, Depends(get_db)],
+async def get_config_id(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     nb: Annotated[pynetbox.api, Depends(get_nb)],
     id: int,
@@ -120,7 +101,7 @@ def get_config_id(
 
     B.require_role(db, user, [C.UserRoles.Admin, C.UserRoles.NetboxConfig])
 
-    device: D.Device = B.get_device(
+    device: D.Device = await B.get_device(
         db, device_id=id, detailed_message="/netbox/config/<id>"
     )
 
@@ -134,8 +115,8 @@ def get_config_id(
     summary="Used by pnp device to download a netbox rendered configuration.",
     description="only used during pnp process",
 )
-def get_netbox_config(
-    db: Annotated[Session, Depends(get_db)],
+async def get_netbox_config(
+    db: Annotated[AsyncSession, Depends(get_db)],
     nb: Annotated[pynetbox.api, Depends(get_nb)],
     uuid_str: str,
 ):
@@ -143,12 +124,11 @@ def get_netbox_config(
     uuid_str = str(UUID(uuid_str))
 
     try:
-        device = dev.exists_device_byUUID(db, uuid_str)
+        device = await dev.exists_device_byUUID(db, uuid_str)
     except NotFoundError as e:
         return Response(
             f"{e.message}",
             media_type="text/plain",
-            # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
@@ -156,7 +136,6 @@ def get_netbox_config(
         return Response(
             "You are not allowed to download this configuration!",
             media_type="text/plain",
-            # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
@@ -167,7 +146,6 @@ def get_netbox_config(
     return Response(
         config_text,
         media_type="text/plain",
-        # headers={"Content-Disposition": 'attachment; filename="example.txt"'},
         headers={"Content-Disposition": f"filename={uuid_str}"},
     )
 
@@ -179,11 +157,6 @@ def get_netbox_config(
     description="Sends a binary files for test downloads!",
 )
 async def download_file():
-    # def iterfile():
-    #     with open("./static/image.bin", "rb") as f:
-    #         while chunk := f.read(1024 * 1024):  # 1 MB
-    #             yield chunk
-
     async def iterfile():
         async with await anyio.open_file("./static/image.bin", "rb") as f:
             while buffer := await f.read(1024 * 1024):  # 1MB
@@ -199,8 +172,8 @@ async def download_file():
 
 
 @download.get("/sites", summary="Synchronizes all locations with NetBox.")
-def get_netbox_liste_list(
-    db: Annotated[Session, Depends(get_db)],
+async def get_netbox_liste_list(
+    db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     request: Request,
 ) -> P.DetailReturn:
@@ -212,4 +185,4 @@ def get_netbox_liste_list(
         detailed_message="You need to be Admin to update the netbox site list!",
     )
 
-    return S.sync_sites_with_netbox(db)
+    return await S.sync_sites_with_netbox(db)

@@ -11,7 +11,7 @@ from netboxcustom.netboxcustom import NetboxCustomBase
 from rich import print as print
 
 from .config import config, create_directories, validate_database_url
-from .database import LocalSession, create_db_and_tables, engine
+from .database import asyncLocalSession, create_db_and_tables, engine
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
 from .routers.device import device
@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
     validate_database_url(config.DATABASE_URL)
     create_directories(config)
     setup_logging()
-    create_db_and_tables(LocalSession(), engine, drop_tables=False)
+    await create_db_and_tables(asyncLocalSession(), engine, drop_tables=False)
 
     # do the mount in lifespan to ensure the SPA_DIRECTORY is there
     app.mount(

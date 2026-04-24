@@ -3,7 +3,7 @@ import pynetbox
 import requests
 from rich import print as print
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..config import config
@@ -13,8 +13,8 @@ from ..models import database_models as D
 from ..models import pydantic_models as P
 
 
-def get_sites_for_user(
-    db: Session, user_oid: str, verbose: bool = False
+async def get_sites_for_user(
+    db: AsyncSession, user_oid: str, verbose: bool = False
 ) -> list[P.Site]:
     """
     Read all sites from database for a specific user.
@@ -23,7 +23,7 @@ def get_sites_for_user(
     Return array of dicts (id, slug).
     """
 
-    user: D.User = B.get_userX(
+    user: D.User = await B.get_userX(
         db, user_oid, B.GetUserType.oid, detailed_message="get_sites"
     )
 
@@ -32,7 +32,8 @@ def get_sites_for_user(
     if user.role.role == C.UserRoles.Admin:
         # get all sites
         query = select(D.Site)
-        sites = db.scalars(query).all()
+        result = await db.scalars(query)
+        sites = result.all()
 
         retList = [P.Site.model_validate(site) for site in sites]
     else:
@@ -45,14 +46,16 @@ def get_sites_for_user(
     return retList
 
 
-def get_sites_all(db: Session, verbose: bool = False) -> list[P.Site]:
+async def get_sites_all(db: AsyncSession, verbose: bool = False) -> list[P.Site]:
     """
     Read all sites from database
     """
 
     # get all sites
     query = select(D.Site)
-    sites = db.scalars(query).all()
+
+    result = await db.scalars(query)
+    sites = result.all()
 
     retList = [P.Site.model_validate(site) for site in sites]
 
@@ -62,12 +65,13 @@ def get_sites_all(db: Session, verbose: bool = False) -> list[P.Site]:
     return retList
 
 
-def exists_site(db: Session, site_slug: str) -> D.Site | None:
+async def exists_site(db: AsyncSession, site_slug: str) -> D.Site | None:
     """
     Returns the site or None
     """
     query = select(D.Site).where(D.Site.slug == site_slug)
-    exists_site = db.scalars(query).one_or_none()
+    result = await db.scalars(query)
+    exists_site = result.one_or_none()
 
     if exists_site:
         return exists_site
@@ -75,15 +79,15 @@ def exists_site(db: Session, site_slug: str) -> D.Site | None:
     return None
 
 
-def create_site(db: Session, site: D.Site) -> P.DetailReturn:
+async def create_site(db: AsyncSession, site: D.Site) -> P.DetailReturn:
     """
     Write all sites from netbox to database.
     Used by CLI
     """
 
-    if not exists_site(db, site.slug):
+    if not await exists_site(db, site.slug):
         db.add(site)
-        db.commit()
+        await db.commit()
     else:
         raise AlreadyExistsError(f"Site {site.slug} already exists!")
 
@@ -98,7 +102,7 @@ def create_site(db: Session, site: D.Site) -> P.DetailReturn:
     )
 
 
-def sync_sites_with_netbox(db: Session) -> P.DetailReturn:
+async def sync_sites_with_netbox(db: AsyncSession) -> P.DetailReturn:
     """
     Write all sites from netbox to database.
     Used by CLI
@@ -115,7 +119,8 @@ def sync_sites_with_netbox(db: Session) -> P.DetailReturn:
     # create or update all sites at our database
     for nb_site in nb_site_list:
         query = select(D.Site).where(D.Site.slug == nb_site["slug"])
-        site = db.scalars(query).one_or_none()
+        result = await db.scalars(query)
+        site = result.one_or_none()
 
         if not site:
             site = D.Site()
@@ -131,11 +136,12 @@ def sync_sites_with_netbox(db: Session) -> P.DetailReturn:
             site.description = nb_site.get("description", "")
 
             print(f"updated {site}")
-        db.commit()
+        await db.commit()
 
     # load all sites from DB and delete the ones which are not in netbox
     stmt = select(D.Site)
-    sites = db.scalars(stmt).all()
+    result = await db.scalars(stmt)
+    sites = result.all()
 
     for site in sites:
         # if found_site == None, the site at the database is not part of netbox anymore
@@ -146,10 +152,10 @@ def sync_sites_with_netbox(db: Session) -> P.DetailReturn:
 
         if not found_site:
             query_devices = delete(D.Device).where(D.Device.site_id == site.id)
-            db.execute(query_devices)
+            await db.execute(query_devices)
 
-            db.delete(site)
-            db.commit()
+            await db.delete(site)
+            await db.commit()
 
         pass
 

@@ -4,7 +4,8 @@ import enum
 # import uuid
 from rich import print as print
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import noload, selectinload
 
 # from ..config import config
 from .. import constants as C
@@ -18,8 +19,8 @@ class GetUserType(enum.Enum):
     preferred_username = "preferred_username"
 
 
-def get_site(
-    db: Session, site_slug: str, detailed_message: str = "", verbose: bool = False
+async def get_site(
+    db: AsyncSession, site_slug: str, detailed_message: str = "", verbose: bool = False
 ) -> D.Site:
     """
     Checks if an entry/device exists in the database!
@@ -27,7 +28,8 @@ def get_site(
     """
 
     query = select(D.Site).where(D.Site.slug == site_slug)
-    site = db.scalars(query).one_or_none()
+    result = await db.execute(query)
+    site = result.scalars().one_or_none()
 
     if not site:
         raise NotFoundError(message=f"{site_slug} not found!", model="Site")
@@ -38,8 +40,8 @@ def get_site(
     return site
 
 
-def get_user_or_none(
-    db: Session,
+async def get_user_or_none(
+    db: AsyncSession,
     where_str: str | int,
     id_type: GetUserType,
 ) -> D.User | None:
@@ -47,25 +49,37 @@ def get_user_or_none(
     Checks if an entry/device exists in the database!
     Used by authenticate
     """
+    eager_loads = [
+        selectinload(D.User.role).selectinload(D.Role.works),
+        selectinload(D.User.sites),
+    ]
+
     if id_type == GetUserType.id:
-        statement = select(D.User).where(D.User.id == where_str)
+        statement = (
+            select(D.User).where(D.User.id == where_str).options(*eager_loads)
+        )
     elif id_type == GetUserType.oid:
-        statement = select(D.User).where(D.User.oid == where_str)
+        statement = (
+            select(D.User).where(D.User.oid == where_str).options(*eager_loads)
+        )
     elif id_type == GetUserType.preferred_username:
-        statement = select(D.User).where(
-            func.lower(D.User.preferred_username) == func.lower(where_str)
+        statement = (
+            select(D.User)
+            .where(func.lower(D.User.preferred_username) == func.lower(where_str))
+            .options(*eager_loads)
         )
     else:
         raise ValueError("Wrong GetUserType")
 
-    user = db.scalars(statement).one_or_none()
+    result = await db.execute(statement)
+    user = result.scalars().one_or_none()
 
     return user
 
 
 # T = TypeVar("T", int, str)
-def get_userX(
-    db: Session,
+async def get_userX(
+    db: AsyncSession,
     where_str: str | int,
     id_type: GetUserType,
     detailed_message: str = "",
@@ -75,7 +89,7 @@ def get_userX(
     Checks if an entry/device exists in the database!
     Used by authenticate
     """
-    user = get_user_or_none(db, where_str, id_type)
+    user = await get_user_or_none(db, where_str, id_type)
 
     if not user:
         raise NotFoundError(
@@ -90,15 +104,23 @@ def get_userX(
     return user
 
 
-def get_user_byId(
-    db: Session, user_id: int, detailed_message: str = "", verbose: bool = False
+async def get_user_byId(
+    db: AsyncSession, user_id: int, detailed_message: str = "", verbose: bool = False
 ) -> D.User:
     """
     Checks if an entry/device exists in the database!
     user_id is the 'id' if the db record
     """
-    statement = select(D.User).where(D.User.id == user_id)
-    user = db.scalars(statement).one_or_none()
+    statement = (
+        select(D.User)
+        .where(D.User.id == user_id)
+        .options(
+            selectinload(D.User.role).selectinload(D.Role.works),
+            selectinload(D.User.sites),
+        )
+    )
+    result = await db.execute(statement)
+    user = result.scalars().one_or_none()
 
     if not user:
         raise NotFoundError(model="User", message=detailed_message)
@@ -109,14 +131,19 @@ def get_user_byId(
     return user
 
 
-def get_device(
-    db: Session, device_id: int, detailed_message: str = "", verbose: bool = False
+async def get_device(
+    db: AsyncSession, device_id: int, detailed_message: str = "", verbose: bool = False
 ) -> D.Device:
     """
     Loads a device by using its database id
     """
-    statement = select(D.Device).where(D.Device.id == device_id)
-    device = db.scalars(statement).one_or_none()
+    statement = (
+        select(D.Device)
+        .where(D.Device.id == device_id)
+        .options(selectinload(D.Device.site), noload(D.Device.logs))
+    )
+    result = await db.execute(statement)
+    device = result.scalars().one_or_none()
 
     if not device:
         raise NotFoundError(
@@ -131,14 +158,19 @@ def get_device(
     return device
 
 
-def get_device_byUDI(
-    db: Session, device_udi: str, detailed_message: str = "", verbose: bool = False
+async def get_device_byUDI(
+    db: AsyncSession, device_udi: str, detailed_message: str = "", verbose: bool = False
 ) -> D.Device:
     """
     Checks if a device exists in the database!
     """
-    query = select(D.Device).where(D.Device.udi == device_udi)
-    device = db.scalars(query).one_or_none()
+    query = (
+        select(D.Device)
+        .where(D.Device.udi == device_udi)
+        .options(selectinload(D.Device.site), noload(D.Device.logs))
+    )
+    result = await db.execute(query)
+    device = result.scalars().one_or_none()
 
     if not device:
         raise NotFoundError(
@@ -152,12 +184,13 @@ def get_device_byUDI(
     return device
 
 
-def get_work(
-    db: Session, work: C.PnpWork, detailed_message: str = "", verbose: bool = False
+async def get_work(
+    db: AsyncSession, work: C.PnpWork, detailed_message: str = "", verbose: bool = False
 ) -> D.Work:
 
     query = select(D.Work).where(D.Work.work == work)
-    work_obj = db.scalars(query).one_or_none()
+    result = await db.execute(query)
+    work_obj = result.scalars().one_or_none()
 
     if not work_obj:
         raise NotFoundError(
@@ -171,12 +204,17 @@ def get_work(
     return work_obj
 
 
-def get_role(
-    db: Session, role: C.UserRoles, detailed_message: str = "", verbose: bool = False
+async def get_role(
+    db: AsyncSession, role: C.UserRoles, detailed_message: str = "", verbose: bool = False
 ) -> D.Role:
 
-    query = select(D.Role).where(D.Role.role == role)
-    role_obj = db.scalars(query).one_or_none()
+    query = (
+        select(D.Role)
+        .where(D.Role.role == role)
+        .options(selectinload(D.Role.works))
+    )
+    result = await db.execute(query)
+    role_obj = result.scalars().one_or_none()
 
     if not role_obj:
         raise NotFoundError(
@@ -191,7 +229,7 @@ def get_role(
 
 
 def require_role(
-    db: Session,
+    db: AsyncSession,
     user: D.User,
     required_roles: C.UserRoles | list[C.UserRoles],
     detailed_message: str = "",

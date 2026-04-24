@@ -2,14 +2,14 @@ from typing import Any
 
 from rich import print as print
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import database_models as D
 from ..models import pydantic_models as P
 
 
-def add_log(
-    db: Session, message: str, data: dict[Any, Any] | None = None
+async def add_log(
+    db: AsyncSession, message: str, data: dict[Any, Any] | None = None
 ) -> D.SystemLog:
     """
     Docstring for add_user_log - will be called if a user is deleted or changed
@@ -30,13 +30,13 @@ def add_log(
     )
 
     db.add(log_entry)
-    db.commit()
+    await db.commit()
 
     return log_entry
 
 
-def add_user_log(
-    db: Session, user: D.User, message: str, data: dict[str, Any] | None = None
+async def add_user_log(
+    db: AsyncSession, user: D.User, message: str, data: dict[str, Any] | None = None
 ) -> D.SystemLog:
     """
     Docstring for add_user_log - will be called if a user is deleted or changed
@@ -59,17 +59,18 @@ def add_user_log(
     )
 
     db.add(log_entry)
-    db.commit()
+    await db.commit()
 
     return log_entry
 
 
-def get_system_logs(db: Session, limit: int = 20) -> list[P.SystemLog]:
+async def get_system_logs(db: AsyncSession, limit: int = 20) -> list[P.SystemLog]:
     query = (
         select(D.SystemLog)
         .order_by(D.SystemLog.timestamp.desc(), D.SystemLog.id.desc())
         .limit(limit)
     )
-    log_list = db.scalars(query).all()
+    result = await db.execute(query)
+    log_list = result.scalars().all()
 
     return [P.SystemLog.model_validate(log_entry) for log_entry in log_list]
