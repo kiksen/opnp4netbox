@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from rich import print as print
@@ -8,7 +9,6 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import Session
 
 from . import constants as C
 from .config import config
@@ -292,16 +292,19 @@ async def create_test_user(db: AsyncSession, verbose: bool = False):
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    db = asyncLocalSession()
-    try:
-        yield db
-    finally:
-        await db.close()
-
-
-async def get_db2() -> AsyncGenerator[AsyncSession, None]:
+    """
+    Used from fastAPI, no asyncconextmanager needed
+    """
     async with asyncLocalSession() as db:
-        try:
-            yield db
-        finally:
-            await db.close()
+        yield db
+
+
+@asynccontextmanager
+async def get_db_cli() -> AsyncGenerator[AsyncSession, None]:
+    """
+    This is ued to get a db object outsite of FastAPI
+    """
+    async with asyncLocalSession() as db:
+        yield db
+    # remove all pool sessions as long event loop is running
+    await engine.dispose()

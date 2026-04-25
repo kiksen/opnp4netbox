@@ -88,6 +88,18 @@ wheels = [
 ]
 
 [[package]]
+name = "async-typer"
+version = "0.1.10"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typer" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/25/5f/04c052bf7f8633f7fd3dd67cd8f3542a2aff432fa1e5b14b737465b44e0f/async_typer-0.1.10.tar.gz", hash = "sha256:69a857a2b66a8604e4bac3b5c44a6384b35da9f5314c7847da561e874b2bad39", size = 2093, upload-time = "2025-08-27T14:22:04.073Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b7/97/1d78783a1a568537f5d29c236dfc3e1723fbc651d3c94005ac5724aa26ca/async_typer-0.1.10-py3-none-any.whl", hash = "sha256:25aadaf6e54c1d47a9c2d6a2bbb0832a2a2fe700be4bb52f38843514d724b380", size = 2598, upload-time = "2025-08-27T14:22:02.964Z" },
+]
+
+[[package]]
 name = "bcrypt"
 version = "5.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -711,6 +723,7 @@ source = { editable = "." }
 dependencies = [
     { name = "aiomysql" },
     { name = "argon2-cffi" },
+    { name = "async-typer" },
     { name = "cachetools" },
     { name = "fastapi", extra = ["standard"] },
     { name = "jmespath" },
@@ -750,6 +763,7 @@ dev = [
 requires-dist = [
     { name = "aiomysql", specifier = ">=0.3.2" },
     { name = "argon2-cffi", specifier = ">=25.1.0" },
+    { name = "async-typer", specifier = ">=0.1.10" },
     { name = "cachetools", specifier = ">=7.0.5" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.135.3" },
     { name = "jmespath", specifier = ">=1.1.0" },

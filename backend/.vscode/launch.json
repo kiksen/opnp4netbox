@@ -11,6 +11,16 @@
             "jinja": true
         },
         {
+            "name": "manager.py",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "manager.manager",
+            "args": ["show"],
+            "cwd": "${workspaceFolder}",
+            "jinja": true
+        },
+
+        {
             "name": "Web client",
             "type": "debugpy",
             "request": "launch",
