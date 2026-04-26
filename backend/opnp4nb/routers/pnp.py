@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pynetbox
 from fastapi import APIRouter, Depends, Request, Response
 from rich import print as print
@@ -39,6 +41,8 @@ async def post_work_request(
 
     Check out Ciscos documentation!
     """
+    # print(datetime.now())
+
     body = await request.body()  # bytes
     xml_str = body.decode("utf-8")
     dump_xml_to_file(xml_str, "get-wr")
@@ -189,4 +193,6 @@ async def post_work_response(
     )
 
     #
+    return render_bye(data)
+    return render_bye(data)
     return render_bye(data)

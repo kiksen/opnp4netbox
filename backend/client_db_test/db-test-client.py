@@ -5,6 +5,7 @@ from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from opnp4nb.config import config
+from opnp4nb.crud.base import GetUserType, get_user_or_none
 from opnp4nb.crud.device import exists_device_byUDI
 
 # from opnp4nb import database as dev
@@ -24,12 +25,12 @@ async def main():
     )
     async with async_session() as db:
         # db = async_session()
-        d = await exists_device_byUDI(db, "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28")
+        # d = await exists_device_byUDI(db, "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28")
+        user = await get_user_or_none(
+            db, "kiksen@gmx.de", GetUserType.preferred_username
+        )
 
-    print(d)
-    print(d.site)
-
-    print(d.logs)
+        print(user)
 
 
 if __name__ == "__main__":
