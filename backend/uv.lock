@@ -705,8 +705,8 @@ wheels = [
 
 [[package]]
 name = "netboxcustom"
-version = "0.1.0"
-source = { git = "https://github.com/kiksen/netboxcustom.git#76d07a69b71400118f1f95f014b5a42ce0fdfc42" }
+version = "0.1.1"
+source = { git = "https://github.com/kiksen/netboxcustom.git#b7590ca72a9ad4086d0ae0fca09c92a3ef40daba" }
 dependencies = [
     { name = "httpx" },
     { name = "jmespath" },
@@ -726,6 +726,7 @@ dependencies = [
     { name = "async-typer" },
     { name = "cachetools" },
     { name = "fastapi", extra = ["standard"] },
+    { name = "httpx" },
     { name = "jmespath" },
     { name = "lxml" },
     { name = "mysql" },
@@ -766,6 +767,7 @@ requires-dist = [
     { name = "async-typer", specifier = ">=0.1.10" },
     { name = "cachetools", specifier = ">=7.0.5" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.135.3" },
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "jmespath", specifier = ">=1.1.0" },
     { name = "lxml", specifier = ">=6.0.2" },
     { name = "mysql", specifier = ">=0.0.3" },

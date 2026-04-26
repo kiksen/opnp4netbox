@@ -14,6 +14,7 @@ dependencies = [
     "async-typer>=0.1.10",
     "cachetools>=7.0.5",
     "fastapi[standard]>=0.135.3",
+    "httpx>=0.28.1",
     "jmespath>=1.1.0",
     "lxml>=6.0.2",
     "mysql>=0.0.3",

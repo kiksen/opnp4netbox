@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from netboxcustom.netboxcustom import NetboxCustomBase
+from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from rich import print as print
 
 from .config import config, create_directories, validate_database_url
@@ -37,7 +38,9 @@ async def lifespan(app: FastAPI):
         name="assets",
     )
 
-    yield
+    async with NetboxAsyncClient(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+        app.state.nb = nb
+        yield
 
 
 def create_app() -> FastAPI:

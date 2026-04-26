@@ -1,5 +1,7 @@
 import asyncio
 
+from netboxcustom.netboxcustom_async import NetboxAsyncClient
+
 # from pydantic import BaseModel
 from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -7,11 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from opnp4nb.config import config
 from opnp4nb.crud.base import GetUserType, get_user_or_none
 from opnp4nb.crud.device import exists_device_byUDI
+from opnp4nb.netbox.netbox_adapter import NetBoxAdapter
 
 # from opnp4nb import database as dev
 
 
-async def main():
+async def databaseZeug():
     engine = create_async_engine(
         config.DATABASE_URL,
         echo=True,
@@ -30,20 +33,24 @@ async def main():
             db, "kiksen@gmx.de", GetUserType.preferred_username
         )
 
-        print(user)
+
+async def main():
+    device_info_list = [
+        {
+            "name": "switch",
+            "device_type": "C9200L-24P-4G",
+            "serial": "hallo",
+            "slot": 1,  # optional, Pflicht bei Stacks
+        }
+    ]
+
+    async with NetboxAsyncClient(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+        device = await nb.createDevices(device_info_list, "bonn", "access")
+        pass
+    # cisco_config = await ad.get_device_config("REMOVED_SECRET_28")
+    print(device)
+    pass
 
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-# nb = pynetbox.api(config.NETBOX_ENDPOINT, config.NETBOX_TOKEN)
-# engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
-# SessionLocal = sessionmaker(bind=engine, autocommit=False, expire_on_commit=False)
-# db = SessionLocal()
-
-# with open("./opnp4nb/example_data/topology-example1.xml", "r") as f:
-#     text = f.read()
-# pass
-# pnp.WorkResponseData(text)
-# pnp.WorkResponseData(text)
-# pnp.WorkResponseData(text)

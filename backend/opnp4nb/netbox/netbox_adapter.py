@@ -1,0 +1,119 @@
+from typing import Any
+
+from netboxcustom.netboxcustom import (
+    NetboxCustomCreateDeviceError,
+    NetboxCustomFieldMissing,
+    NetboxCustomLookupError,
+    NetboxCustomNotFoundError,
+)
+from netboxcustom.netboxcustom_async import NetboxAsyncClient
+
+from ..ports.inventory_port import (
+    InventoryCreateError,
+    InventoryFieldMissingError,
+    InventoryLookupError,
+    InventoryNotFoundError,
+    InventoryPort,
+)
+
+
+class NetBoxAdapter(InventoryPort):
+    """Thin wrapper over NetboxAsyncClient implementing InventoryPort."""
+
+    def __init__(self, nb: NetboxAsyncClient) -> None:
+        self._nb = nb
+
+    # ------------------------------------------------------------------
+    # Sites
+    # ------------------------------------------------------------------
+
+    async def get_sites(self) -> list[dict[str, Any]]:
+        try:
+            return await self._nb.get_site_list()
+        except NetboxCustomNotFoundError as e:
+            raise InventoryNotFoundError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise InventoryLookupError(str(e)) from e
+
+    # ------------------------------------------------------------------
+    # IP / Prefix → Site
+    # ------------------------------------------------------------------
+
+    async def find_site_for_ip(
+        self, ip: str, prefix_filter: dict[str, str] | None = None
+    ) -> str:
+        try:
+            return await self._nb.lookup_site_by_ip(ip, prefix_filter)
+        except NetboxCustomNotFoundError as e:
+            raise InventoryNotFoundError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise InventoryLookupError(str(e)) from e
+
+    # ------------------------------------------------------------------
+    # Device existence
+    # ------------------------------------------------------------------
+
+    async def device_exists(
+        self, serial: str, device_type: str | None = None
+    ) -> dict[str, Any]:
+        try:
+            return await self._nb.device_exists_bySerial(serial, device_type)
+        except NetboxCustomNotFoundError as e:
+            raise InventoryNotFoundError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise InventoryLookupError(str(e)) from e
+
+    # ------------------------------------------------------------------
+    # Device config (rendered)
+    # ------------------------------------------------------------------
+
+    async def get_device_config(self, serial: str) -> str:
+        try:
+            return await self._nb.get_rendered_config_bySerial(serial)
+        except NetboxCustomNotFoundError as e:
+            raise InventoryNotFoundError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise InventoryLookupError(str(e)) from e
+
+    # ------------------------------------------------------------------
+    # Device creation (incl. optional virtual-chassis / stack)
+    # ------------------------------------------------------------------
+
+    async def create_devices(
+        self,
+        device_info_list: list[dict[str, Any]],
+        site_slug: str,
+        role_slug: str,
+        device_create_args: dict[str, Any] | None = None,
+        create_vc: bool = False,
+    ) -> list[dict[str, Any]]:
+        try:
+            return await self._nb.createDevices(
+                device_info_list=device_info_list,
+                site_slug=site_slug,
+                role_slug=role_slug,
+                device_create_args=device_create_args,
+                create_vc=create_vc,
+            )
+        except NetboxCustomNotFoundError as e:
+            raise InventoryNotFoundError(str(e)) from e
+        except NetboxCustomCreateDeviceError as e:
+            raise InventoryCreateError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise InventoryLookupError(str(e)) from e
+
+    # ------------------------------------------------------------------
+    # Firmware lookup
+    # ------------------------------------------------------------------
+
+    async def find_firmware_for_model(
+        self, model_type: str, firmware_field: str = "firmware_filename"
+    ) -> dict[str, Any]:
+        try:
+            return await self._nb.lookup_firmware_by_model_type(model_type, firmware_field)
+        except NetboxCustomNotFoundError as e:
+            raise InventoryNotFoundError(str(e)) from e
+        except NetboxCustomFieldMissing as e:
+            raise InventoryFieldMissingError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise InventoryLookupError(str(e)) from e

@@ -291,14 +291,6 @@ async def create_test_user(db: AsyncSession, verbose: bool = False):
     print("[blue]Update site by siteSlug!")
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """
-    Used from fastAPI, no asyncconextmanager needed
-    """
-    async with asyncLocalSession() as db:
-        yield db
-
-
 @asynccontextmanager
 async def get_db_cli() -> AsyncGenerator[AsyncSession, None]:
     """
