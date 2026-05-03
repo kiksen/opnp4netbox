@@ -81,10 +81,10 @@ class Device(Base):
         nullable=False,
     )
     last_work_response_urn: Mapped[str] = mapped_column(
-        String(50), nullable=True, default=None
+        String(255), nullable=True, default=None
     )
     last_work_response_str: Mapped[str] = mapped_column(
-        String(50), nullable=True, default=None
+        String(255), nullable=True, default=None
     )
 
     # war mal:         JSON, nullable=False, default=lambda: []

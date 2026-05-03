@@ -6,7 +6,7 @@ from rich.table import Table
 from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
-from opnp4nb.database import get_db_cli
+from opnp4nb.database import create_db_and_tables, engine, get_db_cli
 from opnp4nb.exceptions import ChangeError, NotFoundError
 
 app = AsyncTyper(no_args_is_help=True)
@@ -115,6 +115,20 @@ async def role(email: str, role: str):
         except (NotFoundError, ChangeError) as e:
             typer.echo(f"Error: {e.message}")
             raise typer.Exit(code=1)
+
+
+@app.async_command()
+async def dropdatabase(
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt"),
+):
+    """Drop and recreate the entire database (all data will be lost!)."""
+    if not yes:
+        typer.confirm("This will delete ALL data. Continue?", abort=True)
+
+    async with get_db_cli() as db:
+        await create_db_and_tables(db, engine, drop_tables=True)
+
+    typer.echo("Database dropped and recreated.")
 
 
 def main():

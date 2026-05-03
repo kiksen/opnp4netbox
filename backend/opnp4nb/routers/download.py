@@ -138,7 +138,10 @@ async def get_netbox_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
-    config_text = nb.load_rendered_config("not needed here", device.serial_number)
+    device_config = await nb.load_rendered_config(
+        "not needed here", device.serial_number
+    )
+    config_text = "\n".join(device_config.config)
 
     return Response(
         config_text,
