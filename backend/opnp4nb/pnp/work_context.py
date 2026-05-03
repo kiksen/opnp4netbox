@@ -1,16 +1,18 @@
 from typing import Generic, TypeVar
 
-import pynetbox
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import database_models as D
+
+# from ..netbox.netbox_adapter import NetBoxAdapter
+from ..ports.inventory_port import InventoryPort
 
 TWorkData = TypeVar("TWorkData")
 
 
 class WorkContext(Generic[TWorkData]):
     def __init__(
-        self, nb: pynetbox.api, db: AsyncSession, data: TWorkData, device: D.Device
+        self, nb: InventoryPort, db: AsyncSession, data: TWorkData, device: D.Device
     ):
         self.nb = nb
         self.db = db

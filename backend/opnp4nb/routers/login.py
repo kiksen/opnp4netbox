@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..crud import user as U
-from ..database import get_db
+from ..dependencies import get_db
 from ..helper.logging_config import logger
 from ..models import pydantic_models as P
 

@@ -1,5 +1,3 @@
-import netboxcustom as nbc
-import pynetbox
 import requests
 from rich import print as print
 from sqlalchemy import delete, select
@@ -11,6 +9,8 @@ from ..crud import base as B
 from ..exceptions import AlreadyExistsError, UnreachbleError
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..netbox.netbox_adapter import AsyncNetboxCustom
+from ..ports.inventory_port import InventoryErrorBase
 
 
 async def get_sites_for_user(
@@ -107,14 +107,12 @@ async def sync_sites_with_netbox(db: AsyncSession) -> P.DetailReturn:
     Write all sites from netbox to database.
     Used by CLI
     """
-    nb = nbc.nb_login(config.NETBOX.ENDPOINT, NETBOX_TOKEN=config.NETBOX.TOKEN)
-    # Load all sites from netbox
-    try:
-        nb_site_list = nbc.get_site_list(nb)
-    except requests.exceptions.RequestException:
-        raise UnreachbleError("Netbox not reachable!")
-    except pynetbox.core.query.RequestError as e:
-        raise UnreachbleError(f"Netbox request failed: {e}")
+    async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+        # Load all sites from netbox
+        try:
+            nb_site_list = await nb.get_site_list()
+        except InventoryErrorBase:
+            raise UnreachbleError("Netbox not reachable!")
 
     # create or update all sites at our database
     for nb_site in nb_site_list:

@@ -1,6 +1,3 @@
-from datetime import datetime
-
-import pynetbox
 from fastapi import APIRouter, Depends, Request, Response
 from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,13 +10,14 @@ from ..crud.device import (
     update_device,
     update_device_work_status,
 )
-from ..database import get_db
+from ..dependencies import get_db, get_netbox_adapter
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
-from ..helper.netbox import determine_netbox_scope, get_nb
 from ..models.pnp_models import WorkRequestData, WorkResponseData
+from ..netbox.netbox_adapter import NetBoxAdapter
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import render_bye, render_device_info, render_work
+from ..pnp.work_request_handler import determine_netbox_scope
 from ..pnp.work_response_handler import get_work_response_handler
 
 pnp = APIRouter(prefix="/pnp")
@@ -34,7 +32,7 @@ async def read_root():
 async def post_work_request(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    nb: pynetbox.api = Depends(get_nb),
+    nb: NetBoxAdapter = Depends(get_netbox_adapter),
 ) -> Response:
     """
     This is not  a REST json message.
@@ -104,7 +102,7 @@ async def post_work_request(
                 )
 
             ctx = WorkContext[WorkRequestData](nb, db, data, device)
-            return render_work(ctx)
+            return await render_work(ctx)
 
     # Um einen neuen Arbeitsauftrag an das Device zu geben muss das Device in der DB und in Netbox vorhanden sein,
     # da sonst keine Configs oder Firmware Infos vorliegen
@@ -115,12 +113,11 @@ async def post_work_request(
 
         ctx = WorkContext[WorkRequestData](nb, db, data, device)
 
-        # try to assign device to a site
+        # determine_netbox_scope (was here)
         await determine_netbox_scope(ctx)
-
         # after the device was created in the database we ask for the DEVICEINFO to create the device in netbox
         await update_device_work_status(
-            db, device, C.PnpWork.DEVICEINFO, C.PnpWorkStatus.WAITING, data
+            ctx.db, ctx.device, C.PnpWork.DEVICEINFO, C.PnpWorkStatus.WAITING, ctx.data
         )
 
         return render_device_info(data)
@@ -137,7 +134,7 @@ async def post_work_request(
 async def post_work_response(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    nb: pynetbox.api = Depends(get_nb),
+    nb: NetBoxAdapter = Depends(get_netbox_adapter),
 ) -> Response:
     """
     This it not a REST json messsage.
@@ -193,6 +190,4 @@ async def post_work_response(
     )
 
     #
-    return render_bye(data)
-    return render_bye(data)
     return render_bye(data)

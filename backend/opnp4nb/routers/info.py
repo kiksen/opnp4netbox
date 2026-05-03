@@ -11,7 +11,7 @@ from ..authenticate import authenticate_user
 from ..config import config
 from ..crud import base as B
 from ..crud import system_log
-from ..database import get_db
+from ..dependencies import get_db
 from ..helper.files import get_log_directory_list
 from ..models import database_models as D
 from ..models import pydantic_models as P

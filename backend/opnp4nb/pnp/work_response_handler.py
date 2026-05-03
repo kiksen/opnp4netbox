@@ -1,13 +1,20 @@
-from typing import Callable
+from collections.abc import Awaitable, Callable
 
 from .. import constants as C
+from ..config import config
 from ..crud import device as dev
-from ..helper.netbox import create_device_in_netbox, exists_device_in_netbox
+from ..crud import system_log as system_log
+from ..helper.logging_config import logger
 from ..models.pnp_models import WorkResponseData
+from ..ports.inventory_port import (
+    InventoryCreateError,
+    InventoryLookupError,
+    InventoryNotFoundError,
+)
 from .work_context import WorkContext
 
 
-async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]):
+async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     #
     # Check if device exists in netbox!
     # The database is the source of truth if the device exists in netbox!
@@ -19,15 +26,68 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]):
         ctx.db, ctx.device.id, "Device delivered device information", "pnp-service"
     )
 
-    if not await exists_device_in_netbox(ctx.nb, ctx.db, ctx.device):
-        await create_device_in_netbox(ctx.nb, ctx.db, ctx.device, ctx.data.stack_list)
-    else:
+    try:
+        await ctx.nb.device_exists(ctx.device.serial_number)
+        ctx.device.exists_in_netbox = True
+
+    except InventoryNotFoundError:
+        message = f"Serial {ctx.device.serial_number} not found in netbox."
+        await dev.add_log_device_id(ctx.db, ctx.device.id, message)
+        logger.info(message)
+
+    except InventoryLookupError as e:
+        message = f"Lookup error for serial {ctx.device.serial_number}! {e}"
+        await dev.add_log_device_id(ctx.db, ctx.device.id, message)
+        logger.info(message)
+
+    except Exception as e:
+        logger.warning(
+            f"PNP Response: [{ctx.device.serial_number}] error checking device netbox {e}"
+        )
         await dev.add_log_device_id(
-            ctx.db, ctx.device.id, "Device already exists in netbox", "pnp-service"
+            ctx.db,
+            ctx.device.id,
+            f"PNP can't lookup device {e}",
+            preferred_username="pnp-service",
+        )
+
+        #
+        # data füllen
+        #
+    try:
+        await ctx.nb.create_devices(
+            ctx.data.stack_list,
+            ctx.device.site.slug,
+            config.NETBOX.DEVICE_ROLE_SLUG,
+            config.NETBOX.DEVICE_CREATION_DEFAULTS,
+        )
+
+        await dev.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            f"{ctx.device.hostname}/{ctx.device.serial_number} was created in netbox.",
+            preferred_username="pnp-service",
+        )
+        logger.info(
+            f"PNP Response: 'not exits_in_netbox' created in netbox: {ctx.device.hostname} {ctx.device.model_type} {ctx.device.serial_number} {ctx.device.ip_address}"
+        )
+        # Now device exists in netbox!
+        ctx.device.exists_in_netbox = True
+
+    except InventoryCreateError as e:
+        message = (
+            f"Could not craete new device(s) in netbox! {ctx.device.serial_number} {e}"
+        )
+        logger.warning(message)
+        await dev.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            message,
+            preferred_username="pnp-service",
         )
 
 
-async def handle_config(ctx: WorkContext[WorkResponseData]):
+async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
     """
     this method writes a log information to the device log
 
@@ -50,11 +110,11 @@ async def handle_config(ctx: WorkContext[WorkResponseData]):
         )
 
 
-async def handle_exec(ctx: WorkContext[WorkResponseData]):
+async def handle_exec(ctx: WorkContext[WorkResponseData]) -> None:
     pass
 
 
-async def handle_topology(ctx: WorkContext[WorkResponseData]):
+async def handle_topology(ctx: WorkContext[WorkResponseData]) -> None:
     if ctx.data.topology:
         ctx.device.topology = ctx.data.topology
         await ctx.db.commit()
@@ -67,19 +127,19 @@ async def handle_topology(ctx: WorkContext[WorkResponseData]):
     )
 
 
-async def handle_backoff(ctx: WorkContext[WorkResponseData]):
+async def handle_backoff(ctx: WorkContext[WorkResponseData]) -> None:
     pass
 
 
-async def handle_capability(ctx: WorkContext[WorkResponseData]):
+async def handle_capability(ctx: WorkContext[WorkResponseData]) -> None:
     pass
 
 
-async def handle_fault(ctx: WorkContext[WorkResponseData]):
+async def handle_fault(ctx: WorkContext[WorkResponseData]) -> None:
     pass
 
 
-async def handle_reload(ctx: WorkContext[WorkResponseData]):
+async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
     await dev.add_log_device_id(
         ctx.db,
         ctx.device.id,
@@ -103,7 +163,7 @@ URN_WORK_RESPONSE_HANDLERS = {
 
 def get_work_response_handler(
     urn: str,
-) -> Callable[[WorkContext[WorkResponseData]], None] | None:
+) -> Callable[[WorkContext[WorkResponseData]], Awaitable[None]] | None:
 
     # returns None if urn is not found
     return URN_WORK_RESPONSE_HANDLERS.get(urn)

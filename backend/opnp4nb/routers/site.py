@@ -7,7 +7,7 @@ from .. import constants as C
 from ..authenticate import authenticate_user
 from ..crud import base as B
 from ..crud import site as S
-from ..database import get_db
+from ..dependencies import get_db
 from ..models import database_models as D
 from ..models import pydantic_models as P
 

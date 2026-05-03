@@ -34,9 +34,7 @@ from .models import pydantic_models as P
 
 print("Database starting up....")
 
-
 # engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
-# sync engine = create_engine(config.DATABASE_URL)
 engine = create_async_engine(config.DATABASE_URL)
 
 # needed for sqlite to get delete contraints
@@ -47,10 +45,6 @@ engine = create_async_engine(config.DATABASE_URL)
 #     cursor.close()
 
 
-# https://medium.com/@suganthi2496/fastapi-with-sqlalchemy-building-scalable-apis-with-a-database-backend-7ccc9aa659a1
-# LocalSession: sessionmaker[Session] = sessionmaker(
-#     bind=engine, autocommit=False, expire_on_commit=False
-# )
 asyncLocalSession: async_sessionmaker[AsyncSession] = async_sessionmaker(
     bind=engine, class_=AsyncSession, autocommit=False, expire_on_commit=False
 )

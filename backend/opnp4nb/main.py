@@ -7,14 +7,17 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from netboxcustom.netboxcustom import NetboxCustomBase
-from netboxcustom.netboxcustom_async import NetboxAsyncClient
+from netboxcustom.netboxcustom_async import AsyncNetboxCustom
+
+# from netboxcustom.netboxcustom import NetboxCustomBase
+# from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from rich import print as print
 
 from .config import config, create_directories, validate_database_url
 from .database import asyncLocalSession, create_db_and_tables, engine
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
+from .ports.inventory_port import InventoryErrorBase
 from .routers.device import device
 from .routers.download import download
 from .routers.info import info
@@ -38,7 +41,7 @@ async def lifespan(app: FastAPI):
         name="assets",
     )
 
-    async with NetboxAsyncClient(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+    async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
         yield
 
@@ -100,9 +103,11 @@ def create_app() -> FastAPI:
             status_code=exc.status_code, content={"detail": exc.as_dict()}
         )
 
-    @application.exception_handler(NetboxCustomBase)
-    async def service_exception_handler_netbox(request: Request, exc: NetboxCustomBase):
-        print(f"NetboxCustomBase exception handler{exc}")
+    @application.exception_handler(InventoryErrorBase)
+    async def service_exception_handler_netbox(
+        request: Request, exc: InventoryErrorBase
+    ):
+        print(f"InventoryErrorBase exception handler{exc}")
         return JSONResponse(
             status_code=exc.status_code, content={"detail": exc.as_dict()}
         )
@@ -137,10 +142,6 @@ def create_app() -> FastAPI:
     @application.get("/")
     def serve_index():
         return FileResponse(str(config.SPA_PATH / "index.html"))
-
-    @application.get("/sentry-debug")
-    async def trigger_error():
-        division_by_zero = 1 / 0
 
     application.include_router(login)
     application.include_router(device)

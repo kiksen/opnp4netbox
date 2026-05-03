@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
-import netboxcustom as nbc
 from fastapi import Response
 from fastapi.templating import Jinja2Templates
 
@@ -56,7 +55,7 @@ class WorkBaseStrategy(ABC):
         self.ctx = ctx
 
     @abstractmethod
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
         """
         Die Workfactory ruft immer 'render' auf.
         """
@@ -64,18 +63,18 @@ class WorkBaseStrategy(ABC):
 
 
 class WorkDeviceInfoStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         return render_work_template(C.PnpWork.DEVICEINFO, self.jinja_data)
 
 
 class WorkTopologyStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
         return render_work_template(C.PnpWork.TOPOLOGY, self.jinja_data)
 
 
 class WorkRequestBackOffStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         self.jinja_data["seconds"] = 2
 
@@ -83,16 +82,20 @@ class WorkRequestBackOffStrategy(WorkBaseStrategy):
 
 
 class WorkByeStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         return render_work_template(C.PnpWork.BYE, self.jinja_data)
 
 
 class WorkImageStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
-        infos = nbc.lookup_firmware_by_model_type(
-            self.ctx.nb, self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
+        # infos = nbc.lookup_firmware_by_model_type(
+        #     self.ctx.nb, self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
+        # )
+
+        infos = await self.ctx.nb.find_firmware_for_model(
+            self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
         )
 
         sourceFilename: str = (
@@ -115,7 +118,7 @@ class WorkImageStrategy(WorkBaseStrategy):
 
 
 class WorkDefaultStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         self.jinja_data.update(
             {
@@ -128,7 +131,7 @@ class WorkDefaultStrategy(WorkBaseStrategy):
 
 
 class WorkNetboxStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         self.jinja_data.update(
             {
@@ -141,19 +144,19 @@ class WorkNetboxStrategy(WorkBaseStrategy):
 
 
 class WorkReloadStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         return render_work_template(C.PnpWork.RELOAD, self.jinja_data)
 
 
 class WorkTerminateStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         return render_work_template(C.PnpWork.TERMINATE, self.jinja_data)
 
 
 class WorkExecStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         self.jinja_data["command"] = "show cdp neighbors"
 
@@ -161,7 +164,7 @@ class WorkExecStrategy(WorkBaseStrategy):
 
 
 class WorkFiletransferStrategy(WorkBaseStrategy):
-    def render_response_object(self) -> Response:
+    async def render_response_object(self) -> Response:
 
         self.jinja_data["source"] = ""
         self.jinja_data["destination"] = ""
@@ -169,7 +172,7 @@ class WorkFiletransferStrategy(WorkBaseStrategy):
         return render_work_template(C.PnpWork.FILETRANSFER, self.jinja_data)
 
 
-def render_work(
+async def render_work(
     ctx: WorkContext[WorkRequestData] | WorkContext[WorkResponseData],
 ) -> Response:
 
@@ -187,7 +190,7 @@ def render_work(
         C.PnpWork.FILETRANSFER: WorkFiletransferStrategy,
         C.PnpWork.TOPOLOGY: WorkTopologyStrategy,
     }
-    return mapping[ctx.device.work](ctx).render_response_object()
+    return await mapping[ctx.device.work](ctx).render_response_object()
 
 
 def render_bye(data: WorkRequestData | WorkResponseData) -> Response:

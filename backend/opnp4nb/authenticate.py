@@ -11,7 +11,7 @@ from . import constants as C
 from .config import config
 from .crud import base as B
 from .crud import user as U
-from .database import get_db
+from .dependencies import get_db
 from .exceptions import NotFoundError, WrongValueError
 from .models import database_models as D
 from .models import pydantic_models as P

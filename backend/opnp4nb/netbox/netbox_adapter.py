@@ -1,13 +1,14 @@
 from typing import Any
 
-from netboxcustom.netboxcustom import (
+from netboxcustom.exceptions import (
     NetboxCustomCreateDeviceError,
     NetboxCustomFieldMissing,
     NetboxCustomLookupError,
     NetboxCustomNotFoundError,
 )
-from netboxcustom.netboxcustom_async import NetboxAsyncClient
+from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
+from ..models import pydantic_models as P
 from ..ports.inventory_port import (
     InventoryCreateError,
     InventoryFieldMissingError,
@@ -20,7 +21,7 @@ from ..ports.inventory_port import (
 class NetBoxAdapter(InventoryPort):
     """Thin wrapper over NetboxAsyncClient implementing InventoryPort."""
 
-    def __init__(self, nb: NetboxAsyncClient) -> None:
+    def __init__(self, nb: AsyncNetboxCustom) -> None:
         self._nb = nb
 
     # ------------------------------------------------------------------
@@ -110,10 +111,20 @@ class NetBoxAdapter(InventoryPort):
         self, model_type: str, firmware_field: str = "firmware_filename"
     ) -> dict[str, Any]:
         try:
-            return await self._nb.lookup_firmware_by_model_type(model_type, firmware_field)
+            return await self._nb.lookup_firmware_by_model_type(
+                model_type, firmware_field
+            )
         except NetboxCustomNotFoundError as e:
             raise InventoryNotFoundError(str(e)) from e
         except NetboxCustomFieldMissing as e:
             raise InventoryFieldMissingError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise InventoryLookupError(str(e)) from e
+
+    async def load_rendered_config(
+        self, hostname: str, serial_number: str
+    ) -> P.DeviceConfig:
+
+        config_str = await self._nb.get_rendered_config_bySerial(serial_number)
+
+        return P.DeviceConfig(name=hostname, filename="", config=config_str.split("\n"))

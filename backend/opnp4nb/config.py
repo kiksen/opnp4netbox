@@ -116,7 +116,7 @@ class Netbox(BaseModel):
     DEFAULT_SITE: str = "dahn"
 
     # Defaults for device creation (used in helper/netbox.py)
-    DEVICE_CREATION: dict[str, Any] = {"config_template_id": 6}
+    DEVICE_CREATION_DEFAULTS: dict[str, Any] = {"config_template_id": 6}
     DEVICE_ROLE_SLUG: str = "access"
 
 

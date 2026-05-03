@@ -2,24 +2,71 @@ import abc
 from typing import Any
 
 
-class InventoryError(Exception):
+class InventoryErrorBase(Exception):
     """Base exception for inventory operations (replaces NetboxCustomBase)."""
 
+    def __init__(self, message: str, **kwargs: dict[str, Any]):
 
-class InventoryNotFoundError(InventoryError):
+        self.message = message
+        self.status_code: int = 500
+        self.extra = kwargs
+        self.status = "1"  # soll String sein!
+
+    def __str__(self):
+        result = f"{self.message} ({self.status_code})"
+        if self.extra:
+            extra_str = " ["
+            for k, v in self.extra.items():
+                extra_str += f"{k}={v} "
+            extra_str = extra_str.rstrip()
+            extra_str += "]"
+            result += extra_str
+        return result
+
+    def as_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = {
+            "message": self.message,
+            "status_code": self.status_code,
+            "status": self.status,
+        }
+        result.update(self.extra)
+        return result
+
+
+class InventoryNotFoundError(InventoryErrorBase):
     """Object not found in inventory (replaces NetboxCustomNotFoundError)."""
 
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(f"{message}")
+        self.status_code = 404
 
-class InventoryLookupError(InventoryError):
+
+class InventoryLookupError(InventoryErrorBase):
     """Ambiguous or failed lookup (replaces NetboxCustomLookupError)."""
 
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(f"{message}")
+        self.status_code = 404
 
-class InventoryCreateError(InventoryError):
+
+class InventoryCreateError(InventoryErrorBase):
     """Failed to create object in inventory (replaces NetboxCustomCreateDeviceError)."""
 
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(f"{message}")
+        self.status_code = 404
 
-class InventoryFieldMissingError(InventoryError):
+
+class InventoryFieldMissingError(InventoryErrorBase):
     """Required field missing from inventory response."""
+
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(f"{message}")
+        self.status_code = 404
 
 
 class InventoryPort(abc.ABC):

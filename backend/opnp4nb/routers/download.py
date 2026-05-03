@@ -3,7 +3,6 @@ from uuid import UUID
 
 import anyio
 import netboxcustom as nbc
-import pynetbox
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,12 +13,12 @@ from ..config import config
 from ..crud import base as B
 from ..crud import device as dev
 from ..crud import site as S
-from ..database import get_db
+from ..dependencies import get_db, get_netbox_adapter
 from ..exceptions import NotFoundError
 from ..helper import files as fh
-from ..helper.netbox import get_nb, load_netbox_config
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..netbox.netbox_adapter import NetBoxAdapter
 
 download = APIRouter(prefix="/download")
 
@@ -95,7 +94,7 @@ async def get_default_config(
 async def get_config_id(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
-    nb: Annotated[pynetbox.api, Depends(get_nb)],
+    nb: Annotated[NetBoxAdapter, Depends(get_netbox_adapter)],
     id: int,
 ) -> P.DeviceConfig:
 
@@ -107,7 +106,7 @@ async def get_config_id(
 
     B.require_site(device.site, user)
 
-    return load_netbox_config(nb, device.hostname, device.serial_number)
+    return await nb.load_rendered_config(device.hostname, device.serial_number)
 
 
 @download.get(
@@ -117,7 +116,7 @@ async def get_config_id(
 )
 async def get_netbox_config(
     db: Annotated[AsyncSession, Depends(get_db)],
-    nb: Annotated[pynetbox.api, Depends(get_nb)],
+    nb: Annotated[NetBoxAdapter, Depends(get_netbox_adapter)],
     uuid_str: str,
 ):
 
@@ -139,9 +138,7 @@ async def get_netbox_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
-    config_text = nbc.get_rendered_config_bySerial(
-        nb, serial_number=device.serial_number
-    )
+    config_text = nb.load_rendered_config("not needed here", device.serial_number)
 
     return Response(
         config_text,
