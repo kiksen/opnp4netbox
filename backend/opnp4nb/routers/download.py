@@ -13,12 +13,12 @@ from ..config import config
 from ..crud import base as B
 from ..crud import device as dev
 from ..crud import site as S
-from ..dependencies import get_db, get_netbox_adapter
+from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import NotFoundError
 from ..helper import files as fh
 from ..models import database_models as D
 from ..models import pydantic_models as P
-from ..netbox.netbox_adapter import NetBoxAdapter
+from ..ports.inventory_port import InventoryPort
 
 download = APIRouter(prefix="/download")
 
@@ -94,7 +94,7 @@ async def get_default_config(
 async def get_config_id(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
-    nb: Annotated[NetBoxAdapter, Depends(get_netbox_adapter)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
     id: int,
 ) -> P.DeviceConfig:
 
@@ -106,7 +106,11 @@ async def get_config_id(
 
     B.require_site(device.site, user)
 
-    return await nb.load_rendered_config(device.hostname, device.serial_number)
+    config_text = await nb.get_device_config(device.serial_number)
+
+    return P.DeviceConfig(
+        name=device.hostname, filename="rendered-config", config=config_text.split("\n")
+    )
 
 
 @download.get(
@@ -116,7 +120,7 @@ async def get_config_id(
 )
 async def get_netbox_config(
     db: Annotated[AsyncSession, Depends(get_db)],
-    nb: Annotated[NetBoxAdapter, Depends(get_netbox_adapter)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
     uuid_str: str,
 ):
 
@@ -138,10 +142,7 @@ async def get_netbox_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
-    device_config = await nb.load_rendered_config(
-        "not needed here", device.serial_number
-    )
-    config_text = "\n".join(device_config.config)
+    config_text = await nb.get_device_config(device.serial_number)
 
     return Response(
         config_text,

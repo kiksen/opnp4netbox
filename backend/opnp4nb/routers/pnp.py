@@ -10,11 +10,11 @@ from ..crud.device import (
     update_device,
     update_device_work_status,
 )
-from ..dependencies import get_db, get_netbox_adapter
+from ..dependencies import get_db, get_inventory_adapter
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..models.pnp_models import WorkRequestData, WorkResponseData
-from ..netbox.netbox_adapter import NetBoxAdapter
+from ..ports.inventory_port import InventoryPort
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import render_bye, render_device_info, render_work
 from ..pnp.work_request_handler import determine_netbox_scope
@@ -32,7 +32,7 @@ async def read_root():
 async def post_work_request(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    nb: NetBoxAdapter = Depends(get_netbox_adapter),
+    nb: InventoryPort = Depends(get_inventory_adapter),
 ) -> Response:
     """
     This is not  a REST json message.
@@ -134,7 +134,7 @@ async def post_work_request(
 async def post_work_response(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    nb: NetBoxAdapter = Depends(get_netbox_adapter),
+    nb: InventoryPort = Depends(get_inventory_adapter),
 ) -> Response:
     """
     This it not a REST json messsage.

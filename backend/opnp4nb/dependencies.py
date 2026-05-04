@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .database import asyncLocalSession
 from .netbox.netbox_adapter import NetBoxAdapter
+from .ports.inventory_port import InventoryPort
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -15,5 +16,5 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield db
 
 
-def get_netbox_adapter(request: Request) -> NetBoxAdapter:
+def get_inventory_adapter(request: Request) -> InventoryPort:
     return NetBoxAdapter(request.app.state.nb)

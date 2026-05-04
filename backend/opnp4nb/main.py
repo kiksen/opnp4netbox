@@ -34,20 +34,12 @@ async def lifespan(app: FastAPI):
     setup_logging()
     await create_db_and_tables(asyncLocalSession(), engine, drop_tables=False)
 
-    # do the mount in lifespan to ensure the SPA_DIRECTORY is there
-    app.mount(
-        "/assets",
-        StaticFiles(directory=str(config.SPA_PATH)),
-        name="assets",
-    )
-
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
         yield
 
 
 def create_app() -> FastAPI:
-
     print(config)
 
     if config.SENTRY_DSN:
@@ -81,20 +73,6 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    @application.exception_handler(requests.exceptions.RequestException)
-    async def requests_connection_error_handler(
-        request: Request,
-        exc: requests.exceptions.RequestException,
-    ):
-        # logger.error(f"Unhandled Requests Exception: {exc}")
-        return JSONResponse(
-            status_code=500,
-            content={
-                "detail": "Internal server error",
-                "type": f"{exc}",
-            },
-        )
 
     @application.exception_handler(ServiceError)
     async def service_exception_handler_service(request: Request, exc: ServiceError):
@@ -150,6 +128,13 @@ def create_app() -> FastAPI:
     application.include_router(user)
     application.include_router(download)
     application.include_router(info)
+
+    # do the mount in lifespan to ensure the SPA_DIRECTORY is there
+    application.mount(
+        "/assets",
+        StaticFiles(directory=str(config.SPA_PATH)),
+        name="assets",
+    )
 
     return application
 

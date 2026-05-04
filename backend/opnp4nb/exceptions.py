@@ -82,6 +82,14 @@ class ChangeError(ServiceError):
         super().__init__(message, status_code, **kwargs)
 
 
+class CreateError(ServiceError):
+    def __init__(self, message: str = "", status_code: int = 400, **kwargs: Any):
+        """
+        It was not possible to create something.
+        """
+        super().__init__(message, status_code, **kwargs)
+
+
 class UnreachbleError(ServiceError):
     def __init__(self, message: str = "", status_code: int = 400, **kwargs: Any):
         """
