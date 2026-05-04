@@ -6,7 +6,7 @@ from ..crud import device as dev
 from ..crud import system_log as system_log
 from ..helper.logging_config import logger
 from ..models.pnp_models import WorkRequestData
-from ..ports.inventory_port import InventoryLookupError, InventoryNotFoundError
+from ..exceptions import NotFoundError
 from .work_context import WorkContext
 
 
@@ -29,7 +29,7 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         logger.info(
             f"PNP {site_slug} found. {ctx.device.serial_number} {ctx.device.hostname}"
         )
-    except (InventoryLookupError, InventoryNotFoundError) as e:
+    except NotFoundError as e:
         message = f"PNP Error when looking up site {e.message}"
         logger.info(message)
         await dev.add_log_device_id(

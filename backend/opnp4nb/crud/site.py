@@ -6,11 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import constants as C
 from ..config import config
 from ..crud import base as B
-from ..exceptions import AlreadyExistsError, UnreachbleError
+from ..exceptions import AlreadyExistsError, ServiceError, UnreachbleError
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..netbox.netbox_adapter import AsyncNetboxCustom
-from ..ports.inventory_port import InventoryErrorBase
 
 
 async def get_sites_for_user(
@@ -111,7 +110,7 @@ async def sync_sites_with_netbox(db: AsyncSession) -> P.DetailReturn:
         # Load all sites from netbox
         try:
             nb_site_list = await nb.get_site_list()
-        except InventoryErrorBase:
+        except ServiceError:
             raise UnreachbleError("Netbox not reachable!")
 
     # create or update all sites at our database

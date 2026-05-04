@@ -6,11 +6,7 @@ from ..crud import device as dev
 from ..crud import system_log as system_log
 from ..helper.logging_config import logger
 from ..models.pnp_models import WorkResponseData
-from ..ports.inventory_port import (
-    InventoryCreateError,
-    InventoryLookupError,
-    InventoryNotFoundError,
-)
+from ..exceptions import ChangeError, NotFoundError
 from .work_context import WorkContext
 
 
@@ -30,13 +26,8 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         await ctx.nb.device_exists(ctx.device.serial_number)
         ctx.device.exists_in_netbox = True
 
-    except InventoryNotFoundError:
-        message = f"Serial {ctx.device.serial_number} not found in netbox."
-        await dev.add_log_device_id(ctx.db, ctx.device.id, message)
-        logger.info(message)
-
-    except InventoryLookupError as e:
-        message = f"Lookup error for serial {ctx.device.serial_number}! {e}"
+    except NotFoundError as e:
+        message = f"Serial {ctx.device.serial_number} not found in netbox. {e}"
         await dev.add_log_device_id(ctx.db, ctx.device.id, message)
         logger.info(message)
 
@@ -74,7 +65,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         # Now device exists in netbox!
         ctx.device.exists_in_netbox = True
 
-    except InventoryCreateError as e:
+    except ChangeError as e:
         message = (
             f"Could not craete new device(s) in netbox! {ctx.device.serial_number} {e}"
         )

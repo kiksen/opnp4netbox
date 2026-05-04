@@ -8,14 +8,9 @@ from netboxcustom.exceptions import (
 )
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
+from ..exceptions import ChangeError, NotFoundError, WrongValueError
 from ..models import pydantic_models as P
-from ..ports.inventory_port import (
-    InventoryCreateError,
-    InventoryFieldMissingError,
-    InventoryLookupError,
-    InventoryNotFoundError,
-    InventoryPort,
-)
+from ..ports.inventory_port import InventoryPort
 
 
 class NetBoxAdapter(InventoryPort):
@@ -32,9 +27,9 @@ class NetBoxAdapter(InventoryPort):
         try:
             return await self._nb.get_site_list()
         except NetboxCustomNotFoundError as e:
-            raise InventoryNotFoundError(str(e)) from e
+            raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
-            raise InventoryLookupError(str(e)) from e
+            raise NotFoundError(str(e)) from e
 
     # ------------------------------------------------------------------
     # IP / Prefix → Site
@@ -46,9 +41,9 @@ class NetBoxAdapter(InventoryPort):
         try:
             return await self._nb.lookup_site_by_ip(ip, prefix_filter)
         except NetboxCustomNotFoundError as e:
-            raise InventoryNotFoundError(str(e)) from e
+            raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
-            raise InventoryLookupError(str(e)) from e
+            raise NotFoundError(str(e)) from e
 
     # ------------------------------------------------------------------
     # Device existence
@@ -60,9 +55,9 @@ class NetBoxAdapter(InventoryPort):
         try:
             return await self._nb.device_exists_bySerial(serial, device_type)
         except NetboxCustomNotFoundError as e:
-            raise InventoryNotFoundError(str(e)) from e
+            raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
-            raise InventoryLookupError(str(e)) from e
+            raise NotFoundError(str(e)) from e
 
     # ------------------------------------------------------------------
     # Device config (rendered)
@@ -72,9 +67,9 @@ class NetBoxAdapter(InventoryPort):
         try:
             return await self._nb.get_rendered_config_bySerial(serial)
         except NetboxCustomNotFoundError as e:
-            raise InventoryNotFoundError(str(e)) from e
+            raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
-            raise InventoryLookupError(str(e)) from e
+            raise NotFoundError(str(e)) from e
 
     # ------------------------------------------------------------------
     # Device creation (incl. optional virtual-chassis / stack)
@@ -97,11 +92,11 @@ class NetBoxAdapter(InventoryPort):
                 create_vc=create_vc,
             )
         except NetboxCustomNotFoundError as e:
-            raise InventoryNotFoundError(str(e)) from e
+            raise NotFoundError(str(e)) from e
         except NetboxCustomCreateDeviceError as e:
-            raise InventoryCreateError(str(e)) from e
+            raise ChangeError(str(e)) from e
         except NetboxCustomLookupError as e:
-            raise InventoryLookupError(str(e)) from e
+            raise NotFoundError(str(e)) from e
 
     # ------------------------------------------------------------------
     # Firmware lookup
@@ -115,11 +110,11 @@ class NetBoxAdapter(InventoryPort):
                 model_type, firmware_field
             )
         except NetboxCustomNotFoundError as e:
-            raise InventoryNotFoundError(str(e)) from e
+            raise NotFoundError(str(e)) from e
         except NetboxCustomFieldMissing as e:
-            raise InventoryFieldMissingError(str(e)) from e
+            raise WrongValueError(str(e)) from e
         except NetboxCustomLookupError as e:
-            raise InventoryLookupError(str(e)) from e
+            raise NotFoundError(str(e)) from e
 
     async def load_rendered_config(
         self, hostname: str, serial_number: str

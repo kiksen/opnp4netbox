@@ -17,7 +17,6 @@ from .config import config, create_directories, validate_database_url
 from .database import asyncLocalSession, create_db_and_tables, engine
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
-from .ports.inventory_port import InventoryErrorBase
 from .routers.device import device
 from .routers.download import download
 from .routers.info import info
@@ -77,15 +76,6 @@ def create_app() -> FastAPI:
     @application.exception_handler(ServiceError)
     async def service_exception_handler_service(request: Request, exc: ServiceError):
         print(f"ServiceError exception handler: {exc}")
-        return JSONResponse(
-            status_code=exc.status_code, content={"detail": exc.as_dict()}
-        )
-
-    @application.exception_handler(InventoryErrorBase)
-    async def service_exception_handler_netbox(
-        request: Request, exc: InventoryErrorBase
-    ):
-        print(f"InventoryErrorBase exception handler{exc}")
         return JSONResponse(
             status_code=exc.status_code, content={"detail": exc.as_dict()}
         )
