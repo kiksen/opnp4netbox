@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..crud import device_log as devlog
-from ..messages import MSG
 from ..crud.device import (
     add_device,
     exists_device,
@@ -14,6 +13,7 @@ from ..crud.device import (
 from ..dependencies import get_db, get_inventory_adapter
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models.pnp_models import WorkRequestData, WorkResponseData
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import render_bye, render_device_info, render_work
@@ -86,7 +86,9 @@ async def post_work_request(
                     f"Device picks up {device.work} (Work-Request)",
                     preferred_username="pnp-service",
                 )
-                logger.info(MSG.PNP.WORK_REQUEST.format(device=device, work=device.work))
+                logger.info(
+                    MSG.PNP.WORK_REQUEST.format(device=device, work=device.work)
+                )
 
             #
             # bye zeigt nie working an. nur waiting
@@ -152,17 +154,38 @@ async def post_work_response(
 
     device = await exists_device(db, data)
 
+    # hier prüfen ob die response zur letzten Arbeit passt (sonst fixen)
+    print("DATA   >", data.response_urn)
+    print("DEVICE >", device.last_work_response_urn)
+    print("DATA   >", data.correlator)
+    print("DEVICE >", device.correlator)
+
     #
     # Check if deice exists in database. It should be there
     #
     if not device:
-        logger.info(MSG.PNP.RESPONSE_NOT_FOUND.format(urn=data.response_urn, result=data.response_result, serial=data.serial_number))
+        logger.info(
+            MSG.PNP.RESPONSE_NOT_FOUND.format(
+                urn=data.response_urn,
+                result=data.response_result,
+                serial=data.serial_number,
+            )
+        )
         return render_bye(data)
 
     # ok, device exists, create context
     ctx = WorkContext[WorkResponseData](nb, db, data, device)
 
-    logger.info(MSG.PNP.RESPONSE_INFO.format(urn=data.response_urn, result=data.response_result, hostname=data.hostname, model=data.model_type, serial=data.serial_number, ip=data.ip_address))
+    logger.info(
+        MSG.PNP.RESPONSE_INFO.format(
+            urn=data.response_urn,
+            result=data.response_result,
+            hostname=data.hostname,
+            model=data.model_type,
+            serial=data.serial_number,
+            ip=data.ip_address,
+        )
+    )
 
     #
     # This call determines the needed response_handler and
