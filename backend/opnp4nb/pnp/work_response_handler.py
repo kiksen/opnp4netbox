@@ -4,9 +4,9 @@ from .. import constants as C
 from ..config import config
 from ..crud import device as dev
 from ..crud import system_log as system_log
+from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
 from ..models.pnp_models import WorkResponseData
-from ..exceptions import ChangeError, NotFoundError
 from .work_context import WorkContext
 
 
@@ -21,10 +21,18 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     await dev.add_log_device_id(
         ctx.db, ctx.device.id, "Device delivered device information", "pnp-service"
     )
+    device: dict[str, Any] | None = None
 
     try:
-        await ctx.nb.device_exists(ctx.device.serial_number)
+        device = await ctx.nb.device_exists(ctx.device.serial_number)
         ctx.device.exists_in_netbox = True
+
+        # Logentry is not needed
+        # await dev.add_log_device_id(
+        #     ctx.db,
+        #     ctx.device.id,
+        #     f"Device {ctx.device.hostname}/{ctx.device.serial_number} already exists!",
+        # )
 
     except NotFoundError as e:
         message = f"Serial {ctx.device.serial_number} not found in netbox. {e}"
@@ -41,6 +49,10 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
             f"PNP can't lookup device {e}",
             preferred_username="pnp-service",
         )
+
+    # if device exists, return
+    if device:
+        return
 
         #
         # data füllen
@@ -134,7 +146,7 @@ async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
     await dev.add_log_device_id(
         ctx.db,
         ctx.device.id,
-        "Device was reloaded successfully (Work-Response)",
+        "Device is now reloading!",
         preferred_username="pnp-service",
     )
 

@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
 
-import requests
 import sentry_sdk
 import uvicorn
 from fastapi import FastAPI, Request
@@ -14,6 +13,7 @@ from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 from rich import print as print
 
 from .config import config, create_directories, validate_database_url
+from .crud.site import sync_sites_with_netbox
 from .database import asyncLocalSession, create_db_and_tables, engine
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
@@ -32,6 +32,14 @@ async def lifespan(app: FastAPI):
     create_directories(config)
     setup_logging()
     await create_db_and_tables(asyncLocalSession(), engine, drop_tables=False)
+
+    try:
+        async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+            # Load all sites from netbox
+            nb_site_list = await nb.get_site_list()
+            await sync_sites_with_netbox(asyncLocalSession(), nb_site_list)
+    except Exception as e:
+        print(f"Could not synchronize sites from netbox width database: {e}")
 
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
@@ -57,6 +65,9 @@ def create_app() -> FastAPI:
         summary="",
     )
 
+    # CORS
+    origins = [config.API_URL, config.REDIRECT_URL]
+
     origins = [
         # "http://localhost.tiangolo.com",
         # "https://localhost.tiangolo.com",
@@ -71,6 +82,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        max_age=3600,  # Browser cached Preflight-Ergebnis für 1 Stunde
     )
 
     @application.exception_handler(ServiceError)
@@ -110,6 +122,13 @@ def create_app() -> FastAPI:
     @application.get("/")
     def serve_index():
         return FileResponse(str(config.SPA_PATH / "index.html"))
+
+    @application.get(
+        "/health",
+        description="Just 200 and ok as return value, can be used for health checks when used in a cloud container environment.",
+    )
+    def health():
+        return "ok"
 
     application.include_router(login)
     application.include_router(device)

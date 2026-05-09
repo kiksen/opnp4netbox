@@ -77,11 +77,6 @@ async def create_db_and_tables(
 
     print(f"SQL Session {db.bind.url}")
 
-    try:
-        await S.sync_sites_with_netbox(db)
-    except UnreachbleError as e:
-        print(f"Netbox not reachable  {e}")
-
     # crate Roles
     admin_role = D.Role(role=C.UserRoles.Admin, description="Admin")
     default_role = D.Role(role=C.UserRoles.DefaultConfig, description="Default config")

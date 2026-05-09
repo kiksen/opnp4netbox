@@ -1,4 +1,6 @@
-import requests
+from typing import Any
+
+import httpx
 from rich import print as print
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -101,17 +103,22 @@ async def create_site(db: AsyncSession, site: D.Site) -> P.DetailReturn:
     )
 
 
-async def sync_sites_with_netbox(db: AsyncSession) -> P.DetailReturn:
+async def sync_sites_with_netbox(
+    db: AsyncSession, nb_site_list: list[dict[str, Any]]
+) -> P.DetailReturn:
     """
     Write all sites from netbox to database.
     Used by CLI
     """
-    async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
-        # Load all sites from netbox
-        try:
-            nb_site_list = await nb.get_site_list()
-        except ServiceError:
-            raise UnreachbleError("Netbox not reachable!")
+    # try:
+    #     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+    #         # Load all sites from netbox
+    #         try:
+    #             nb_site_list = await nb.get_site_list()
+    #         except ServiceError:
+    #             raise UnreachbleError("Netbox not reachable!")
+    # except httpx.ConnectError as e:
+    #     raise UnreachbleError(str(e))
 
     # create or update all sites at our database
     for nb_site in nb_site_list:

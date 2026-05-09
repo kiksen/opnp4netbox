@@ -74,7 +74,9 @@ async def exists_device_byUUID(
     return device
 
 
-async def add_device(db: AsyncSession, device: D.Device, verbose: bool = False) -> D.Device:
+async def add_device(
+    db: AsyncSession, device: D.Device, verbose: bool = False
+) -> D.Device:
     """
     Adds an pnp/device device
     """
@@ -254,12 +256,16 @@ async def update_device_work_status_byUser(
     return P.return_message(result=result)
 
 
-async def get_devices_for_siteSlug(session: AsyncSession, site_slug: str) -> list[P.Device]:
+async def get_devices_for_siteSlug(
+    session: AsyncSession, site_slug: str
+) -> list[P.Device]:
     """
     Read all sites from database for a specific user.
     No permission checking done!
     """
-    site = await B.get_site(session, site_slug, detailed_message="get_device_for_siteSlug")
+    site = await B.get_site(
+        session, site_slug, detailed_message="get_device_for_siteSlug"
+    )
 
     query = (
         select(D.Device)
@@ -372,19 +378,19 @@ def log_set_work_factory(
         C.PnpWork.DEVICEINFO: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can get device-info job!",
+            message="Device can pick up device-info job!",
             preferred_username=preferred_username,
         ),
         C.PnpWork.EXEC: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can get execute job!",
+            message="Device can pick up execute command job!",
             preferred_username=preferred_username,
         ),
         C.PnpWork.TOPOLOGY: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can get topology job!",
+            message="Device can pick up topology job!",
             preferred_username=preferred_username,
         ),
     }
@@ -420,7 +426,9 @@ async def add_log_device_id(
     await add_log(db, log)
 
 
-async def get_last_logs(db: AsyncSession, device_id: int, limit: int = 20) -> list[P.DeviceLog]:
+async def get_last_logs(
+    db: AsyncSession, device_id: int, limit: int = 20
+) -> list[P.DeviceLog]:
     query = (
         select(D.DeviceLog)
         .where(D.DeviceLog.device_id == device_id)

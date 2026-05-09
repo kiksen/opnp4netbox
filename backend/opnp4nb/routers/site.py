@@ -7,9 +7,10 @@ from .. import constants as C
 from ..authenticate import authenticate_user
 from ..crud import base as B
 from ..crud import site as S
-from ..dependencies import get_db
+from ..dependencies import get_db, get_inventory_adapter
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..ports.inventory_port import InventoryPort
 
 site = APIRouter(prefix="/site")
 
@@ -40,6 +41,7 @@ async def read_sites_all(
 @site.put("/sync", summary="Sync sites from database with netbox instance.")
 async def sync_sites_netbox(
     db: Annotated[AsyncSession, Depends(get_db)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Site]:
 
@@ -47,6 +49,7 @@ async def sync_sites_netbox(
         db, user, C.UserRoles.Admin, detailed_message="sync sites with netbox"
     )
 
-    await S.sync_sites_with_netbox(db)
+    nb_site_list = await nb.get_sites()
+    await S.sync_sites_with_netbox(db, nb_site_list)
 
     return await S.get_sites_all(db)
