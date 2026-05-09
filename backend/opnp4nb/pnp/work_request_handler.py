@@ -2,6 +2,7 @@ from typing import Callable
 
 from .. import constants as C
 from ..config import config
+from ..messages import MSG
 from ..crud import device as dev
 from ..crud import system_log as system_log
 from ..helper.logging_config import logger
@@ -26,11 +27,9 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         site_slug = await ctx.nb.find_site_for_ip(
             ctx.device.ip_address, config.NETBOX.PREFIX_API_FILTER
         )
-        logger.info(
-            f"PNP {site_slug} found. {ctx.device.serial_number} {ctx.device.hostname}"
-        )
+        logger.info(MSG.PNP.SITE_FOUND.format(site_slug=site_slug, serial=ctx.device.serial_number, hostname=ctx.device.hostname))
     except NotFoundError as e:
-        message = f"PNP Error when looking up site {e.message}"
+        message = MSG.PNP.SITE_LOOKUP_ERROR.format(message=e.message)
         logger.info(message)
         await dev.add_log_device_id(
             ctx.db,
@@ -41,7 +40,7 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         site_slug = ""
 
     except Exception as e:
-        message = f"Error when accessing netbox {e} for device {ctx.device.hostname} / {ctx.device.serial_number}, try to assign it to {config.NETBOX.DEFAULT_SITE}"
+        message = MSG.PNP.NETBOX_ACCESS_ERROR.format(error=e, hostname=ctx.device.hostname, serial=ctx.device.serial_number, default_site=config.NETBOX.DEFAULT_SITE)
         logger.info(message)
         await system_log.add_log(ctx.db, message)
         site_slug = ""
@@ -49,21 +48,15 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
     # Site slug nicht gefunden und default_site ist gesetzt
     #
     if not site_slug and not config.NETBOX.DEFAULT_SITE:
-        logger.warning(
-            "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE found!"
-        )
+        logger.warning(MSG.PNP.NO_SITE_SLUG)
 
-        raise ValueError(
-            "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE configured."
-        )
+        raise ValueError(MSG.PNP.NO_SITE_CONFIGURED)
     elif not site_slug and config.NETBOX.DEFAULT_SITE:
-        logger.warning(
-            f"PNP Request: Site_slug could not be found via IP address. Setting {config.NETBOX.DEFAULT_SITE} as default slug!"
-        )
+        logger.warning(MSG.PNP.SITE_SLUG_FALLBACK.format(default_site=config.NETBOX.DEFAULT_SITE))
         site_slug = config.NETBOX.DEFAULT_SITE
 
     # hier das Device dem Slug zuordnen
     ctx.device = await dev.update_device_site_by_siteSlug2(
         ctx.db, ctx.device, site_slug
     )
-    logger.warning(f"PNP Response: assinging {ctx.device.serial_number} to {site_slug}")
+    logger.warning(MSG.PNP.ASSIGNING_SITE.format(serial=ctx.device.serial_number, site_slug=site_slug))

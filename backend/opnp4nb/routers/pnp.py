@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..crud import device_log as devlog
+from ..messages import MSG
 from ..crud.device import (
     add_device,
     exists_device,
@@ -85,9 +86,7 @@ async def post_work_request(
                     f"Device picks up {device.work} (Work-Request)",
                     preferred_username="pnp-service",
                 )
-                logger.info(
-                    f"PNP Request [{device} picks up {device.work} (Work-Request)"
-                )
+                logger.info(MSG.PNP.WORK_REQUEST.format(device=device, work=device.work))
 
             #
             # bye zeigt nie working an. nur waiting
@@ -157,17 +156,13 @@ async def post_work_response(
     # Check if deice exists in database. It should be there
     #
     if not device:
-        logger.info(
-            f"PNP Response [{data.response_urn}|{data.response_result}] {data.serial_number} not found in database! This should not happend!"
-        )
+        logger.info(MSG.PNP.RESPONSE_NOT_FOUND.format(urn=data.response_urn, result=data.response_result, serial=data.serial_number))
         return render_bye(data)
 
     # ok, device exists, create context
     ctx = WorkContext[WorkResponseData](nb, db, data, device)
 
-    logger.info(
-        f"PNP Response: [{data.response_urn}|{data.response_result}] {data.hostname} {data.model_type} {data.serial_number} {data.ip_address}"
-    )
+    logger.info(MSG.PNP.RESPONSE_INFO.format(urn=data.response_urn, result=data.response_result, hostname=data.hostname, model=data.model_type, serial=data.serial_number, ip=data.ip_address))
 
     #
     # This call determines the needed response_handler and

@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..crud import user as U
 from ..dependencies import get_db
+from ..messages import MSG
 from ..helper.logging_config import logger
 from ..models import pydantic_models as P
 
@@ -22,6 +23,6 @@ async def put_login_local_user(
 
     login_token = await U.login_user(db, login_user)
 
-    logger.info(f"{login_user.preferred_username} logged in!")
+    logger.info(MSG.USER.LOGGED_IN.format(username=login_user.preferred_username))
 
     return login_token

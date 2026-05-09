@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import constants as C
 from .config import config
+from .messages import MSG
 from .crud import base as B
 from .crud import user as U
 from .dependencies import get_db
@@ -27,7 +28,7 @@ def get_token_string(authorization: str) -> str:
     if authorization.startswith("Bearer "):
         token = authorization.removeprefix("Bearer ")
     else:
-        raise NotFoundError("Bearer token not found!")
+        raise NotFoundError(MSG.AUTH.BEARER_NOT_FOUND)
 
     return token
 
@@ -45,10 +46,10 @@ def decode_token(token_str: str) -> P.JWTTokenBase:
         py_token = P.JWTTokenBase(**decoded_token)
 
     except PyJWTError as e:
-        raise WrongValueError(f"unverified header -> JWT header validation {e}!")
+        raise WrongValueError(MSG.AUTH.UNVERIFIED_HEADER.format(error=e))
 
     except ValidationError as e:
-        raise WrongValueError(f"unverified header -> JWT header validation {e}!")
+        raise WrongValueError(MSG.AUTH.UNVERIFIED_HEADER.format(error=e))
 
     return py_token
 
@@ -72,10 +73,10 @@ def verify_signature(
         decoded_token = P.JWTTokenBase(**decoded_token)
 
         if verbose:
-            print(f"Verified valid token ! {decoded_token}")
+            print(MSG.AUTH.TOKEN_VALID.format(decoded_token=decoded_token))
 
     except PyJWTError as e:
-        print(f"JWT error [red]{e}")
+        print(MSG.AUTH.JWT_ERROR.format(error=e))
         raise WrongValueError(f"{e}")
 
     return decoded_token
@@ -89,9 +90,7 @@ def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
         entra_signing_key = entra_jwks_client.get_signing_key_from_jwt(token_str)
 
     except jwt.PyJWKClientConnectionError as e:
-        raise NotFoundError(
-            f"Trying to download keys from {config.ENTRA.KEY_URL} - {e}"
-        )
+        raise NotFoundError(MSG.AUTH.KEY_DOWNLOAD_ERROR.format(key_url=config.ENTRA.KEY_URL, error=e))
 
     return entra_signing_key
 
@@ -106,9 +105,7 @@ async def authenticate_user(
     decoded_token = decode_token(token_str)
 
     if decoded_token.iss == config.ENTRA.ISS_V1:
-        raise WrongValueError(
-            "You got an entra v1 token (graph api), but you need an v2 identity token or a local token!"
-        )
+        raise WrongValueError(MSG.AUTH.ENTRA_V1_TOKEN)
 
     elif decoded_token.iss == config.ENTRA.ISS_V2:
         secret = load_entra_signing_key(token_str, verbose=verbose)
@@ -128,7 +125,7 @@ async def authenticate_user(
         # check if user exists, even if token is valid ?
 
     else:
-        raise WrongValueError("Authentication failed. Wrong JWT token!")
+        raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 
     # ab hier ist ein gültiger Token vorhanden!
     # evtl. gibt es keinen User, entweder weil der Entra User noch nicht angelegt ist oder
@@ -142,7 +139,7 @@ async def authenticate_user(
 
     # we should never have a valid local token without a user!
     if token_type == C.UserType.local and not user:
-        raise WrongValueError("This should never happend! Change your local secret!")
+        raise WrongValueError(MSG.AUTH.LOCAL_SECRET_ERROR)
 
     # we have a valid entra token but no user yet
     if token_type == C.UserType.entra and not user:
@@ -153,7 +150,7 @@ async def authenticate_user(
             user_type=token_type,
         )
         if verbose:
-            print(f"[blue]Creating new etnra user[/blue] {new_user.preferred_username}")
+            print(MSG.AUTH.CREATING_ENTRA_USER.format(username=new_user.preferred_username))
         user = await U.create_entra_user(db, new_user, verbose=verbose)
 
     if user:

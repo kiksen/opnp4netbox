@@ -10,6 +10,7 @@ from sqlalchemy.orm import noload, selectinload
 # from ..config import config
 from .. import constants as C
 from ..exceptions import NotFoundError, PermissionDeniedError
+from ..messages import MSG
 from ..models import database_models as D
 
 
@@ -32,10 +33,10 @@ async def get_site(
     site = result.scalars().one_or_none()
 
     if not site:
-        raise NotFoundError(message=f"{site_slug} not found!", model="Site")
+        raise NotFoundError(message=MSG.BASE.SITE_NOT_FOUND.format(slug=site_slug), model="Site")
 
     if verbose:
-        print(f"get_sites [{detailed_message}]: {site}")
+        print(MSG.BASE.GET_SITES.format(detail=detailed_message, site=site))
 
     return site
 
@@ -69,7 +70,7 @@ async def get_user_or_none(
             .options(*eager_loads)
         )
     else:
-        raise ValueError("Wrong GetUserType")
+        raise ValueError(MSG.BASE.WRONG_GET_USER_TYPE)
 
     result = await db.execute(statement)
     user = result.scalars().one_or_none()
@@ -94,12 +95,12 @@ async def get_userX(
     if not user:
         raise NotFoundError(
             model="User",
-            message=f"User '{where_str}' not found!",
+            message=MSG.BASE.USER_NOT_FOUND.format(where=where_str),
             detailed_message=f"{detailed_message}/{id_type.name}",
         )
 
     if verbose:
-        print(f"get_user [{detailed_message}]: {user}")
+        print(MSG.BASE.GET_USER.format(detail=detailed_message, user=user))
 
     return user
 
@@ -126,7 +127,7 @@ async def get_user_byId(
         raise NotFoundError(model="User", message=detailed_message)
 
     if verbose:
-        print(f"get_user_byId [{detailed_message}]: {user}")
+        print(MSG.BASE.GET_USER_BY_ID.format(detail=detailed_message, user=user))
 
     return user
 
@@ -148,12 +149,12 @@ async def get_device(
     if not device:
         raise NotFoundError(
             model="Device",
-            message=f"Device with ID {device_id} not found!",
+            message=MSG.BASE.DEVICE_NOT_FOUND_BY_ID.format(device_id=device_id),
             detailed_message=detailed_message,
         )
 
     if verbose:
-        print(f"get_device [{detailed_message}]: {device}")
+        print(MSG.BASE.GET_DEVICE.format(detail=detailed_message, device=device))
 
     return device
 
@@ -175,12 +176,12 @@ async def get_device_byUDI(
     if not device:
         raise NotFoundError(
             model="Device",
-            message=f"Device {device_udi}",
+            message=MSG.BASE.DEVICE_NOT_FOUND_BY_UDI.format(udi=device_udi),
             detailed_message=detailed_message,
         )
 
     if verbose:
-        print(f"Get by UDI {device}")
+        print(MSG.BASE.GET_BY_UDI.format(device=device))
     return device
 
 
@@ -195,12 +196,12 @@ async def get_work(
     if not work_obj:
         raise NotFoundError(
             model="Work",
-            message=f"Work {work.value} not found",
+            message=MSG.BASE.WORK_NOT_FOUND.format(work=work.value),
             detailed_message=detailed_message,
         )
 
     if verbose:
-        print(f"Get work by work {work_obj}")
+        print(MSG.BASE.GET_WORK.format(work=work_obj))
     return work_obj
 
 
@@ -218,13 +219,13 @@ async def get_role(
 
     if not role_obj:
         raise NotFoundError(
-            message=f"Role {role.value} not found",
+            message=MSG.BASE.ROLE_NOT_FOUND.format(role=role.value),
             detailed_message=detailed_message,
             model="Role",
         )
 
     if verbose:
-        print(f"Get role {role_obj}")
+        print(MSG.BASE.GET_ROLE.format(role=role_obj))
     return role_obj
 
 
@@ -248,9 +249,7 @@ def require_role(
     if user.role.role not in required_roles:
         role_str_list = [str(r.value) for r in required_roles]
 
-        raise PermissionDeniedError(
-            f"You need to be one of {role_str_list} to {detailed_message}. You are '{user.role.role.name}'"
-        )
+        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_ROLE.format(roles=role_str_list, detail=detailed_message, user_role=user.role.role.name))
 
     return user
 
@@ -275,7 +274,7 @@ def require_site_slug(site_slug: str, user: D.User):
 
     # check site
     if site_slug not in site_list:
-        raise PermissionDeniedError(f"User not authorized to crud site '{site_slug}'!")
+        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_SITE_SLUG.format(site_slug=site_slug))
 
 
 def require_site(site: D.Site, user: D.User):
@@ -296,11 +295,9 @@ def require_site(site: D.Site, user: D.User):
 
     # check site
     if site not in user.sites:
-        raise PermissionDeniedError(f"User not authorized to crud site '{site.slug}'!")
+        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_SITE.format(site=site.slug))
 
 
 def require_work(work: D.Work, user: D.User):
     if work not in user.role.works:
-        raise PermissionDeniedError(
-            f"{user.preferred_username} doesn't have {work.description}. Only {user.role.works}"
-        )
+        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_WORK.format(username=user.preferred_username, work=work.description, allowed_works=user.role.works))

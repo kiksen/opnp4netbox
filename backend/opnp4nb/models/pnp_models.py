@@ -12,6 +12,7 @@ from fastapi import Request
 from rich import print as print
 
 from .. import constants as C
+from ..messages import MSG
 from . import database_models as D
 
 
@@ -31,12 +32,12 @@ class WorkBaseData:
         self.udi = jmespath.search('pnp."@udi"', self.data)
 
         if not self.udi:
-            raise ValueError("UDI missing in PNP payload")
+            raise ValueError(MSG.MODELS.UDI_MISSING)
 
         udi_match = C.RE_UDI.search(self.udi)
 
         if not udi_match:
-            raise ValueError(f"Invalid UDI format: {self.udi}")
+            raise ValueError(MSG.MODELS.INVALID_UDI.format(udi=self.udi))
 
         if udi_match:
             self.serial_number = udi_match.group("serial_number")
@@ -150,7 +151,7 @@ class WorkResponseData(WorkBaseData):
             self.cdp = jmespath.search(
                 "pnp.response.execLog.dialogueLog.received.text", self.data
             )
-            print(f"CDP {self.cdp}")
+            print(MSG.MODELS.CDP_DEBUG.format(cdp=self.cdp))
         #
         # Topology information - always return a list, event  if  it is emtpy!
         #

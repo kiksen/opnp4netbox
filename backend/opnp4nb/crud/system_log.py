@@ -9,7 +9,10 @@ from ..models import pydantic_models as P
 
 
 async def add_log(
-    db: AsyncSession, message: str, data: dict[Any, Any] | None = None
+    db: AsyncSession,
+    message: str,
+    data: dict[Any, Any] | None = None,
+    preferred_username: str = "system",
 ) -> D.SystemLog:
     """
     Docstring for add_user_log - will be called if a user is deleted or changed
@@ -24,7 +27,7 @@ async def add_log(
         data = {}
 
     log_entry = D.SystemLog(
-        preferred_username="system",
+        preferred_username=preferred_username,
         message=message,
         data=data,
     )

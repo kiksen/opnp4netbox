@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 
@@ -25,43 +26,43 @@ def log_set_work_factory(
         C.PnpWork.DEFAULT_CONFIG: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can now pick up default config!",
+            message=MSG.DEVICE.LOG_DEFAULT_CONFIG,
             preferred_username=preferred_username,
         ),
         C.PnpWork.NETBOX_CONFIG: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can pick up netbox rendered config",
+            message=MSG.DEVICE.LOG_NETBOX_CONFIG,
             preferred_username=preferred_username,
         ),
         C.PnpWork.IMAGE: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can donwload image!",
+            message=MSG.DEVICE.LOG_IMAGE,
             preferred_username="pnp-service",
         ),
         C.PnpWork.RELOAD: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can pick up reload job!",
+            message=MSG.DEVICE.LOG_RELOAD,
             preferred_username=preferred_username,
         ),
         C.PnpWork.DEVICEINFO: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can pick up device-info job!",
+            message=MSG.DEVICE.LOG_DEVICE_INFO,
             preferred_username=preferred_username,
         ),
         C.PnpWork.EXEC: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can pick up execute command job!",
+            message=MSG.DEVICE.LOG_EXECUTE,
             preferred_username=preferred_username,
         ),
         C.PnpWork.TOPOLOGY: D.DeviceLog(
             device_id=device_id,
             level="Info",
-            message="Device can pick up topology job!",
+            message=MSG.DEVICE.LOG_TOPOLOGY,
             preferred_username=preferred_username,
         ),
     }

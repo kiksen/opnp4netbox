@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..config import config
+from ..messages import MSG
 from ..exceptions import AlreadyExistsError, ChangeError, PermissionDeniedError
 from ..helper.password import PasswordHash
 from ..models import database_models as D
@@ -75,7 +76,7 @@ async def create_entra_user(db: AsyncSession, new_user: D.User, verbose: bool = 
         await db.refresh(new_user)
 
         if verbose:
-            print(f"{new_user} created, but with no permissions. Hahaha!")
+            print(MSG.USER.CREATED_NO_PERMISSIONS.format(user=new_user))
         return new_user
 
     return existing_user
@@ -93,9 +94,7 @@ async def create_local_user(db: AsyncSession, new_user: P.NewUser) -> D.User:
     )
 
     if existing_user:
-        raise AlreadyExistsError(
-            f"User '{new_user.preferred_username}' already exists!"
-        )
+        raise AlreadyExistsError(MSG.USER.ALREADY_EXISTS.format(username=new_user.preferred_username))
 
     password_hash = PasswordHash.hash_password(new_user.password_clear)
 
@@ -134,7 +133,7 @@ async def login_user(db: AsyncSession, client_user: P.LoginUser) -> P.LoginToken
     )
 
     if not logged_in:
-        raise PermissionDeniedError("Wrong user or password!")
+        raise PermissionDeniedError(MSG.USER.WRONG_PASSWORD)
 
     token_model = P.JWTTokenBase(
         aud="local",
@@ -175,13 +174,13 @@ async def assign_user_to_site(
         user.sites.append(site)
         await db.commit()
         if verbose:
-            print(f"Added {site.name} to user.sites of {user.preferred_username}")
+            print(MSG.USER.SITE_ADDED.format(site=site.name, username=user.preferred_username))
     else:
         if verbose:
-            print(f"{site.name} already in user.sites")
+            print(MSG.USER.SITE_ALREADY_IN.format(site=site.name))
         raise ChangeError(
             model="User",
-            message=f"{site.name} was already attached to {user.preferred_username}!",
+            message=MSG.USER.SITE_ALREADY_ATTACHED.format(site=site.name, username=user.preferred_username),
         )
 
     # user.sites.append()
@@ -212,13 +211,13 @@ async def remove_site_from_user(
         user.sites.remove(site)
         await db.commit()
         if verbose:
-            print(f"Removed {site.name} from user.sites of {user.preferred_username}")
+            print(MSG.USER.SITE_REMOVED.format(site=site.name, username=user.preferred_username))
 
     else:
         if verbose:
-            print(f"{site.name} was not attached to user!")
+            print(MSG.USER.SITE_NOT_ATTACHED_PRINT.format(site=site.name))
         raise ChangeError(
-            message=f"{site.name} was not attached to {user.preferred_username}!",
+            message=MSG.USER.SITE_WAS_NOT_ATTACHED.format(site=site.name, username=user.preferred_username),
             model="User",
         )
 
@@ -251,7 +250,7 @@ async def set_user_role_safe(
     if user_to_change.role.role != new_role:
         # don't allow to change yourself!
         if user_to_change.id == me.id:
-            raise ChangeError("Sorry, you can't change your own user!")
+            raise ChangeError(MSG.USER.CANNOT_CHANGE_SELF)
 
         role = await B.get_role(db, new_role, detailed_message="set_user_role")
         user_to_change.role = role
@@ -269,7 +268,7 @@ async def delete_user(
     """
 
     if me.id == delete_user.id:
-        raise ChangeError("Sorry, you can't delete yourself!")
+        raise ChangeError(MSG.USER.CANNOT_DELETE_SELF)
 
     await db.delete(delete_user)
     await db.commit()

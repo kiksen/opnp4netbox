@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Sequence
 
 from rich import print as print
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload, selectinload
@@ -12,6 +12,7 @@ from ..config import config
 from ..crud import base as B
 from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..models.pnp_models import WorkBaseData, WorkRequestData, WorkResponseData
@@ -26,16 +27,18 @@ async def exists_device(
     # noload -> logs werden nicht gebraucht, only two sql querys statt vier!
     # Logs werden nur von einem Endpunkt gelese und dort über device_id angesprochen
     query = (
-        select(D.Device).where(D.Device.udi == data.udi).options(noload(D.Device.logs))
+        select(D.Device)
+        .where(D.Device.udi == data.udi)
+        .options(noload(D.Device.logs), noload(D.Device.site))
     )
     result = await db.execute(query)
     device = result.scalars().one_or_none()
 
     if verbose:
         if device:
-            print(f"Exists_device: {device}")
+            print(MSG.DEVICE.EXISTS_DEVICE.format(device=device))
         else:
-            print(f"[exists_device] Device not found! '{data.udi}'")
+            print(MSG.DEVICE.NOT_FOUND_UDI.format(udi=data.udi))
 
     return device
 
@@ -53,7 +56,7 @@ async def exists_device_byUDI(db: AsyncSession, udi_str: str) -> D.Device:
     device = result.scalars().one_or_none()
 
     if not device:
-        raise NotFoundError(f"Device {udi_str} not found in database!")
+        raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UDI.format(udi=udi_str))
     return device
 
 
@@ -69,7 +72,7 @@ async def exists_device_byUUID(
     device = result.scalars().one_or_none()
 
     if not device:
-        raise NotFoundError(f"device using {uuid_str} not found!")
+        raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UUID.format(uuid=uuid_str))
 
     return device
 
@@ -85,7 +88,9 @@ async def add_device(
 
     if verbose:
         print(
-            f"Lege neues Device an: {device.hostname} / {device.ip_address} / {device.udi}"
+            MSG.DEVICE.CREATE_DEVICE.format(
+                hostname=device.hostname, ip=device.ip_address, udi=device.udi
+            )
         )
 
     return device
@@ -139,14 +144,14 @@ async def update_device(
                 device.pnp_profile_name = data.pnp_profile_name
 
     if verbose:
-        print(f"{message}Aktualisieres Device: {device} ")
+        print(MSG.DEVICE.UPDATE_DEVICE.format(message=message, device=device))
 
     try:
         await session.commit()
     except OperationalError:
-        logger.warning("Database locked!")
+        logger.warning(MSG.DEVICE.DB_LOCKED)
     except PendingRollbackError:
-        logger.warning("PendingRollbackError: device was already gone. {data.udi}")
+        logger.warning(MSG.DEVICE.PENDING_ROLLBACK.format(udi=data.udi))
 
     return device
 
@@ -194,7 +199,7 @@ async def update_device_site_by_siteSlug2(
     )
 
     if verbose:
-        print(f"[blue]Device found! Updating site to {site}")
+        print(MSG.DEVICE.UPDATING_SITE.format(site=site))
     device.site = site
     await db.commit()
 
@@ -222,7 +227,7 @@ async def update_device_work_status(
     device.work = work
     device.work_status = status
     await db.commit()
-    await db.refresh(device)
+    # - not needed - will cause reload of *.sites *.role.works -> await db.refresh(device)
 
 
 async def update_device_work_status_byUser(
@@ -240,7 +245,9 @@ async def update_device_work_status_byUser(
 
     if device.work_status == C.PnpWorkStatus.WORKING:
         raise ChangeError(
-            f"Anther work is currently executed! {device.work}->{device.work_status}"
+            MSG.DEVICE.WORK_IN_PROGRESS.format(
+                work=device.work, status=device.work_status
+            )
         )
     else:
         device.work = work
@@ -248,7 +255,14 @@ async def update_device_work_status_byUser(
         await db.commit()
 
         logger.info(
-            f"User {user.preferred_username} sets {device.serial_number}/{device.model_type} from {before_work} to {device.work}/{device.work_status}"
+            MSG.DEVICE.WORK_SET.format(
+                username=user.preferred_username,
+                serial=device.serial_number,
+                model=device.model_type,
+                before=before_work,
+                work=device.work,
+                status=device.work_status,
+            )
         )
     # Result ist nur ein Teil der return_message. mode=json wird gebraucht um alle Objekte die datetime auch als "json/text" auszugeben.
     result = P.Device.model_validate(device).model_dump(mode="json")
@@ -292,11 +306,11 @@ async def get_all_devices(session: AsyncSession, user_oid: str) -> list[P.Device
 
 async def delete_device(db: AsyncSession, device: D.Device) -> D.Device:
     """
-    Delete a specific device.
-    Admin can delete every device.
+    Delete a specific device including all logs. (check device database model)
     """
-    stmt = delete(D.DeviceLog).where(D.DeviceLog.device_id == device.id)
-    await db.execute(stmt)
+
+    # stmt = delete(D.DeviceLog).where(D.DeviceLog.device_id == device.id)
+    # await db.execute(stmt)
     await db.delete(device)
     await db.commit()
 
@@ -314,7 +328,9 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
     default_site = result.scalars().one_or_none()
 
     if not default_site:
-        raise NotFoundError(f"{config.NETBOX.DEFAULT_SITE} not found! Fix this!")
+        raise NotFoundError(
+            MSG.DEVICE.DEFAULT_SITE_NOT_FOUND.format(site=config.NETBOX.DEFAULT_SITE)
+        )
 
     query = select(D.Device)
     result = await db.execute(query)
@@ -330,8 +346,10 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
         pass
 
     if len(fixed_device_list) == 0:
-        message = "No devices wihtout a site assigned found!"
+        message = MSG.DEVICE.FIX_DEVICES_NONE
     else:
-        message = f"Fixed: {len(fixed_device_list)} - {','.join(fixed_device_list)}"
+        message = MSG.DEVICE.FIX_DEVICES_FIXED.format(
+            count=len(fixed_device_list), devices=",".join(fixed_device_list)
+        )
 
     return P.return_message(message)

@@ -21,7 +21,7 @@ from .crud.work_role import (
     create_or_update_role,
     create_or_update_work,
 )
-from .exceptions import AlreadyExistsError, ChangeError, UnreachbleError
+from .exceptions import AlreadyExistsError, ChangeError
 from .models import database_models as D
 from .models import pydantic_models as P
 

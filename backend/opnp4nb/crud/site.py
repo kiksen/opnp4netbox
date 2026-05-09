@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..config import config
+from ..messages import MSG
 from ..crud import base as B
 from ..exceptions import AlreadyExistsError, ServiceError, UnreachbleError
 from ..models import database_models as D
@@ -90,14 +91,14 @@ async def create_site(db: AsyncSession, site: D.Site) -> P.DetailReturn:
         db.add(site)
         await db.commit()
     else:
-        raise AlreadyExistsError(f"Site {site.slug} already exists!")
+        raise AlreadyExistsError(MSG.SITE.ALREADY_EXISTS.format(slug=site.slug))
 
     # site = D.Site()
     # site.name = nb_site.get("name", "")
     # site.slug = nb_site.get("slug", "")
     # site.display = nb_site.get("display", "")
     # site.description = nb_site.get("description", "")
-    print("Create Site ", site.as_dict())
+    print(MSG.SITE.CREATE, site.as_dict())
     return P.return_message(
         f"Successfully created site {site.slug}", result=site.as_dict()
     )
@@ -139,7 +140,7 @@ async def sync_sites_with_netbox(
             site.display = nb_site.get("display", "")
             site.description = nb_site.get("description", "")
 
-            print(f"updated {site}")
+            print(MSG.SITE.UPDATED.format(site=site))
         await db.commit()
 
     # load all sites from DB and delete the ones which are not in netbox

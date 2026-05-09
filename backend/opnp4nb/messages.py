@@ -76,7 +76,7 @@ class MSG:
 
         # routers/device.py
         DEBUG_HALLO = "Hallo"
-        DELETED_BY_ID = "{username} deleted device by id {id}"
+        DELETED_BY_ID = "{username} deleted device {hostname}/{serial_number}"
         DEFAULT_SITE_NOT_FOUND = "{site} not found! Fix this!"
         FIX_DEVICES_NONE = "No devices wihtout a site assigned found!"
         FIX_DEVICES_FIXED = "Fixed: {count} - {devices}"

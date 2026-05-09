@@ -1,11 +1,13 @@
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from .. import constants as C
 from ..config import config
-from ..crud import device as dev
+from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models.pnp_models import WorkResponseData
 from .work_context import WorkContext
 
@@ -18,7 +20,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     #
     # updates of hostname and other informatoin is done by update_device before the function ends. There is no need to do it here!
     #
-    await dev.add_log_device_id(
+    await devlog.add_log_device_id(
         ctx.db, ctx.device.id, "Device delivered device information", "pnp-service"
     )
     device: dict[str, Any] | None = None
@@ -36,14 +38,16 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
 
     except NotFoundError as e:
         message = f"Serial {ctx.device.serial_number} not found in netbox. {e}"
-        await dev.add_log_device_id(ctx.db, ctx.device.id, message)
+        await devlog.add_log_device_id(ctx.db, ctx.device.id, message)
         logger.info(message)
 
     except Exception as e:
         logger.warning(
-            f"PNP Response: [{ctx.device.serial_number}] error checking device netbox {e}"
+            MSG.PNP.ERROR_CREATING_DEVICE.format(
+                serial=ctx.device.serial_number, error=e
+            )
         )
-        await dev.add_log_device_id(
+        await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
             f"PNP can't lookup device {e}",
@@ -58,6 +62,8 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         # data füllen
         #
     try:
+        # load sites, since they are not loaded by device_exists
+        await ctx.db.refresh(ctx.device, ["site"])
         await ctx.nb.create_devices(
             ctx.data.stack_list,
             ctx.device.site.slug,
@@ -65,14 +71,19 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
             config.NETBOX.DEVICE_CREATION_DEFAULTS,
         )
 
-        await dev.add_log_device_id(
+        await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
             f"{ctx.device.hostname}/{ctx.device.serial_number} was created in netbox.",
             preferred_username="pnp-service",
         )
         logger.info(
-            f"PNP Response: 'not exits_in_netbox' created in netbox: {ctx.device.hostname} {ctx.device.model_type} {ctx.device.serial_number} {ctx.device.ip_address}"
+            MSG.PNP.CREATED_IN_NETBOX.format(
+                hostname=ctx.device.hostname,
+                model=ctx.device.model_type,
+                serial=ctx.device.serial_number,
+                ip=ctx.device.ip_address,
+            )
         )
         # Now device exists in netbox!
         ctx.device.exists_in_netbox = True
@@ -82,7 +93,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
             f"Could not craete new device(s) in netbox! {ctx.device.serial_number} {e}"
         )
         logger.warning(message)
-        await dev.add_log_device_id(
+        await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
             message,
@@ -98,14 +109,14 @@ async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
     :type ctx: WorkContext[WorkResponseData]
     """
     if ctx.data.error:
-        await dev.add_log_device_id(
+        await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
             f"Device picked up a configuration and installed it, but an error occured: {ctx.data.response_result} {ctx.data.service_log if ctx.data.error else ''}. (Work-Response)",
             preferred_username="pnp-service",
         )
     else:
-        await dev.add_log_device_id(
+        await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
             "Device picked up a configuration and installed it successfully. (Work-Response)",
@@ -122,7 +133,7 @@ async def handle_topology(ctx: WorkContext[WorkResponseData]) -> None:
         ctx.device.topology = ctx.data.topology
         await ctx.db.commit()
 
-    await dev.add_log_device_id(
+    await devlog.add_log_device_id(
         ctx.db,
         ctx.device.id,
         "Device delivered topology information",
@@ -143,7 +154,7 @@ async def handle_fault(ctx: WorkContext[WorkResponseData]) -> None:
 
 
 async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
-    await dev.add_log_device_id(
+    await devlog.add_log_device_id(
         ctx.db,
         ctx.device.id,
         "Device is now reloading!",

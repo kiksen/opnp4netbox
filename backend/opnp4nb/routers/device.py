@@ -9,8 +9,10 @@ from ..authenticate import authenticate_user
 from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
+from ..crud import system_log as syslog
 from ..dependencies import get_db
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 
@@ -31,7 +33,7 @@ async def read_item(
     B.require_role(db, user, C.UserRoles.Admin, "get_all_devices")
     liste = await dev.get_all_devices(db, user.oid)
 
-    logger.debug("Hallo")
+    logger.debug(MSG.DEVICE.DEBUG_HALLO)
 
     return liste
 
@@ -75,7 +77,22 @@ async def delete_item(
     )
     await dev.delete_device(db, device)
 
-    logger.info(f"{user.preferred_username} deleted device by id {id}")
+    logger.info(
+        MSG.DEVICE.DELETED_BY_ID.format(
+            username=user.preferred_username,
+            hostname=device.hostname,
+            serial_number=device.serial_number,
+        )
+    )
+    await syslog.add_log(
+        db,
+        MSG.DEVICE.DELETED_BY_ID.format(
+            username=user.preferred_username,
+            hostname=device.hostname,
+            serial_number=device.serial_number,
+        ),
+        preferred_username=user.preferred_username,
+    )
     result = P.Device.model_validate(device)
 
     return result

@@ -16,8 +16,15 @@ import { useSelector, useDispatch } from "react-redux";
 import SystemLogEntry from "./SystemLogEntry.jsx";
 const SystemLogList = () => {
   const [limit, setLimit] = useState(20);
-  const { data, error, isError, isSuccess, isLoading } =
-    useGetSystemLogsQuery(limit);
+  const { data, error, isError, isSuccess, isLoading } = useGetSystemLogsQuery(
+    limit,
+    {
+      pollingInterval: 5000,
+      skipPollingIfUnfocused: true,
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
+    },
+  );
 
   if (isError) {
     return <ErrorMessage error={error} />;

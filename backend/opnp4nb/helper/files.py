@@ -8,6 +8,7 @@ from rich import print as print
 
 from .. import constants as C
 from ..config import config
+from ..messages import MSG
 from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
 from ..models import pnp_models as pnp
@@ -28,7 +29,7 @@ def load_config_file(
         with open(filename, "r") as f:
             buffer = f.readlines()
     except FileNotFoundError:
-        raise NotFoundError(f"File {filename} not found")
+        raise NotFoundError(MSG.FILES.FILE_NOT_FOUND.format(filename=filename))
 
     device_config.config = [b.strip() for b in buffer]
 
@@ -84,7 +85,7 @@ def dump_xml_to_file(xml_data: str, get: str = "") -> None:
     filename = filename.replace(":", "_")
     path = path / f"{filename}.xml"
 
-    logger.info("XML Dump: " + str(path))
+    logger.info(MSG.FILES.XML_DUMP.format(path=path, filename=""))
     # path = "test.xml"
     root = etree.fromstring(xml_data.encode())
     tree = etree.ElementTree(root)
