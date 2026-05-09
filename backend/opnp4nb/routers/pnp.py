@@ -3,7 +3,7 @@ from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
-from ..crud import device as dev
+from ..crud import device_log as devlog
 from ..crud.device import (
     add_device,
     exists_device,
@@ -14,11 +14,11 @@ from ..dependencies import get_db, get_inventory_adapter
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..models.pnp_models import WorkRequestData, WorkResponseData
-from ..ports.inventory_port import InventoryPort
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import render_bye, render_device_info, render_work
 from ..pnp.work_request_handler import determine_netbox_scope
 from ..pnp.work_response_handler import get_work_response_handler
+from ..ports.inventory_port import InventoryPort
 
 pnp = APIRouter(prefix="/pnp")
 
@@ -79,7 +79,7 @@ async def post_work_request(
             # log only work which is not "BACKOFF" to not trash up our log db table
             #
             if device.work != C.PnpWork.BYE:
-                await dev.add_log_device_id(
+                await devlog.add_log_device_id(
                     db,
                     device.id,
                     f"Device picks up {device.work} (Work-Request)",

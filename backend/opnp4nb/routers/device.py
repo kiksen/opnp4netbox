@@ -8,6 +8,7 @@ from .. import constants as C
 from ..authenticate import authenticate_user
 from ..crud import base as B
 from ..crud import device as dev
+from ..crud import device_log as devlog
 from ..dependencies import get_db
 from ..helper.logging_config import logger
 from ..models import database_models as D
@@ -107,7 +108,7 @@ async def put_device_work(
     result = await dev.update_device_work_status_byUser(db, device, user, work)
 
     # log next work. use factory to create log object
-    await dev.add_log(db, dev.log_set_work_factory(device_id, work, user))
+    await devlog.add_log(db, devlog.log_set_work_factory(device_id, work, user))
 
     return result
 
@@ -126,7 +127,7 @@ async def read_last_logs(
 
     B.require_site(device.site, user)
 
-    return await dev.get_last_logs(db, device.id)
+    return await devlog.get_last_logs(db, device.id)
 
 
 @device.get(

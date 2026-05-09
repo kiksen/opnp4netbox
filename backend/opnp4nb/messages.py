@@ -70,13 +70,16 @@ class MSG:
         LOG_NETBOX_CONFIG = "Device can pick up netbox rendered config"
         LOG_IMAGE = "Device can donwload image!"
         LOG_RELOAD = "Device can pick up reload job!"
-        LOG_DEVICE_INFO = "Device can get device-info job!"
-        LOG_EXECUTE = "Device can get execute job!"
-        LOG_TOPOLOGY = "Device can get topology job!"
+        LOG_DEVICE_INFO = "Device can pick up device-info job!"
+        LOG_EXECUTE = "Device can pick up execute command job!"
+        LOG_TOPOLOGY = "Device can pick up topology job!"
 
         # routers/device.py
         DEBUG_HALLO = "Hallo"
         DELETED_BY_ID = "{username} deleted device by id {id}"
+        DEFAULT_SITE_NOT_FOUND = "{site} not found! Fix this!"
+        FIX_DEVICES_NONE = "No devices wihtout a site assigned found!"
+        FIX_DEVICES_FIXED = "Fixed: {count} - {devices}"
 
     class SITE:
         CREATE = "Create Site "
