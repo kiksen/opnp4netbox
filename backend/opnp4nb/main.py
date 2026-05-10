@@ -31,13 +31,16 @@ async def lifespan(app: FastAPI):
     validate_database_url(config.DATABASE_URL)
     create_directories(config)
     setup_logging()
-    await create_db_and_tables(asyncLocalSession(), engine, drop_tables=False)
+    async with asyncLocalSession() as db:
+        await create_db_and_tables(asyncLocalSession(), engine, drop_tables=False)
 
     try:
         async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
             # Load all sites from netbox
             nb_site_list = await nb.get_site_list()
-            await sync_sites_with_netbox(asyncLocalSession(), nb_site_list)
+            async with asyncLocalSession() as db:
+                await sync_sites_with_netbox(db, nb_site_list)
+
     except Exception as e:
         print(f"Could not synchronize sites from netbox width database: {e}")
 

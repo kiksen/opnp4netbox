@@ -42,7 +42,23 @@ const Workplace = () => {
       refetchOnReconnect: true,
     });
 
-  if (!deviceObj) return <Typography>No device selected!</Typography>;
+  if (!deviceObj)
+    return (
+      <>
+        <Box
+          variant="outlined"
+          sx={{
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            mt: 2,
+            p: 2,
+          }}
+        >
+          <Typography>No device selected!</Typography>
+        </Box>
+      </>
+    );
 
   const topology = deviceObj?.topology ? deviceObj.topology : [];
 

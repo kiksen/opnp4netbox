@@ -43,14 +43,12 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
 
     except Exception as e:
         logger.warning(
-            MSG.PNP.ERROR_CREATING_DEVICE.format(
-                serial=ctx.device.serial_number, error=e
-            )
+            MSG.PNP.LOOKUP_ERROR.format(serial=ctx.device.serial_number, error=e)
         )
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            f"PNP can't lookup device {e}",
+            MSG.PNP.LOOKUP_ERROR.format(serial=ctx.device.serial_number, error=e),
             preferred_username="pnp-service",
         )
 

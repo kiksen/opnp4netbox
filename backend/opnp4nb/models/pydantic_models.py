@@ -245,6 +245,7 @@ class ConfigJson(BaseModel):
 
 
 class FileListEntry(BaseModel):
+    id: int
     filename: str
     mdatetime: datetime  # created
     cdatetime: datetime  # modified

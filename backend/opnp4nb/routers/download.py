@@ -186,4 +186,8 @@ async def get_netbox_liste_list(
         detailed_message="You need to be Admin to update the netbox site list!",
     )
 
-    return await S.sync_sites_with_netbox(db)
+    nb_site_list = await S.get_sites_all(db)
+
+    await S.sync_sites_with_netbox(db, nb_site_list)
+
+    return

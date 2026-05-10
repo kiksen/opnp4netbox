@@ -141,6 +141,9 @@ export const pnpApi = createApi({
     getSystemLogs: build.query({
       query: () => `/info/system/logs`,
     }),
+    getSystemLogFiles: build.query({
+      query: () => `info/system/logfiles`,
+    }),
   }), // endpoints
 }); // createApi
 
@@ -163,4 +166,5 @@ export const {
   useDeleteUserSiteMutation,
   useUpdateUserRoleMutation,
   useGetSystemLogsQuery,
+  useGetSystemLogFilesQuery,
 } = pnpApi;

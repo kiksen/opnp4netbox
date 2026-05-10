@@ -8,9 +8,9 @@ from rich import print as print
 
 from .. import constants as C
 from ..config import config
-from ..messages import MSG
 from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models import pnp_models as pnp
 from ..models import pydantic_models as P
 
@@ -107,7 +107,7 @@ def get_log_directory_list(directory: Path) -> list[P.FileListEntry]:
     print(directory)
     result: list[P.FileListEntry] = []
 
-    for f in os.listdir(directory):
+    for index,f in enumerate(os.listdir(directory)):
         pf = Path(f)
         if pf.suffix != ".log":
             continue
@@ -115,6 +115,7 @@ def get_log_directory_list(directory: Path) -> list[P.FileListEntry]:
         dt = (directory / pf.name).stat()
         result.append(
             P.FileListEntry(
+                id=index,
                 filename=pf.name,
                 mdatetime=datetime.fromtimestamp(dt.st_mtime),
                 cdatetime=datetime.fromtimestamp(dt.st_ctime),

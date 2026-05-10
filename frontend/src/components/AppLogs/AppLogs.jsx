@@ -8,6 +8,7 @@ import { useColorScheme, useTheme } from "@mui/material/styles";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { useEffect } from "react";
 import SystemLogList from "./SystemLogList";
+import DownloadLogs from "./DownloadLogs";
 function AppLogs() {
   const theme = useTheme();
 
@@ -21,15 +22,12 @@ function AppLogs() {
           borderColor: theme.palette.divider,
           borderRadius: 2,
           overflow: "auto",
-          flex: {
-            xs: "1 1 auto",
-            md: "0.5 1 0",
-          },
+          display: "flex",
           m: 2,
           p: 2,
         }}
       >
-        Logs Baby!
+        <DownloadLogs />
       </Box>
 
       <Box
