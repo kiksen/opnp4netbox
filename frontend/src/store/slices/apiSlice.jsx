@@ -1,42 +1,36 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { InteractionRequiredAuthError } from "@azure/msal-browser";
 import { msalInstance } from "../../msalInstance.js";
 import { loginRequest, apiUrl } from "../../msalConfig.js";
 
+const prepareHeaders = async (headers) => {
+  const accounts = msalInstance.getAllAccounts();
+  console.log("prepareHeaders");
+  if (accounts.length === 0) return headers;
+  try {
+    const result = await msalInstance.acquireTokenSilent({
+      account: accounts[0],
+      ...loginRequest,
+    });
+    headers.set("Authorization", `Bearer ${result.accessToken}`);
+  } catch (e) {
+    if (e instanceof InteractionRequiredAuthError) {
+      msalInstance.acquireTokenRedirect(loginRequest);
+    }
+  }
+  return headers;
+};
+
+const dynamicFetchBaseQuery = (args, api, extraOptions) =>
+  fetchBaseQuery({ baseUrl: apiUrl.api_url, prepareHeaders })(
+    args,
+    api,
+    extraOptions,
+  );
+
 export const pnpApi = createApi({
   reducerPath: "pnpApi",
-  baseQuery: fetchBaseQuery({
-    //baseUrl: "http://127.0.0.1:8000/",
-    baseUrl: apiUrl.api_url,
-
-    //baseUrl: window.__CONFIG__.api_url,
-    //prepareHeaders: (headers, { getState }) => {
-
-    prepareHeaders: async (headers, { getState }) => {
-      //const token = getState().app.token;
-      const accounts = msalInstance.getAllAccounts();
-
-      //console.log(accounts[0]);
-
-      if (accounts.length === 0) return headers;
-
-      try {
-        //const account = msalInstance.getActiveAccount();
-        const result = await msalInstance.acquireTokenSilent({
-          account: accounts[0],
-          ...loginRequest,
-        });
-        //console.log("Aquired idtoken", result);
-        headers.set("Authorization", `Bearer ${result.accessToken}`);
-      } catch (e) {
-        //console.log("Error Token aquire ", e);
-        if (e instanceof InteractionRequiredAuthError) {
-          // optional: redirect / popup login
-          msalInstance.acquireTokenRedirect(loginRequest);
-        }
-      }
-      return headers;
-    },
-  }),
+  baseQuery: dynamicFetchBaseQuery,
   tagTypes: ["Devices", "Logs", "Users", "User", "Sites"],
   endpoints: (build) => ({
     getSites: build.query({
