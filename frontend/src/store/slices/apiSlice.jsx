@@ -4,8 +4,9 @@ import { msalInstance } from "../../msalInstance.js";
 import { loginRequest, apiUrl } from "../../msalConfig.js";
 
 const prepareHeaders = async (headers) => {
+  // is called for each request
   const accounts = msalInstance.getAllAccounts();
-  console.log("prepareHeaders");
+  
   if (accounts.length === 0) return headers;
   try {
     const result = await msalInstance.acquireTokenSilent({

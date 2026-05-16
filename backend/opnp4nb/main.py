@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 import sentry_sdk
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -133,13 +133,18 @@ def create_app() -> FastAPI:
     def health():
         return "ok"
 
-    application.include_router(login)
-    application.include_router(device)
+    # mount api endpoints to /api/v1
+    api_v1 = APIRouter(prefix="/api/v1")
+    api_v1.include_router(login)
+    api_v1.include_router(device)
+    api_v1.include_router(site)
+    api_v1.include_router(user)
+    api_v1.include_router(download)
+    api_v1.include_router(info)
+    application.include_router(api_v1)
+
+    # mount /pnp xml endpoint
     application.include_router(pnp)
-    application.include_router(site)
-    application.include_router(user)
-    application.include_router(download)
-    application.include_router(info)
 
     # do the mount in lifespan to ensure the SPA_DIRECTORY is there
     application.mount(

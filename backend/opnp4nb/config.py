@@ -139,7 +139,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///opnp4nb-database.db"
 
     REDIRECT_URL: str = "http://localhost:5173"
-    API_URL: str = "http://localhost:8000"
+    API_URL: str = "http://localhost:8000/api/v1/"
 
     STATIC_FILES_PATH: Path = GLOBAL_BASE_DIR / "static"
     SPA_PATH: Path = GLOBAL_BASE_DIR / "spa/assets"
