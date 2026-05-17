@@ -75,3 +75,8 @@ export const loginRequest = {
 
 
 export const apiUrl = { api_url: ''}
+
+export const login_options = { 
+  entra_login : true,
+  local_login: true
+}

@@ -169,5 +169,9 @@ class Settings(BaseSettings):
     # if DSN is != "" sentry init will be executed
     SENTRY_DSN: str = ""
 
+    # Frontend Login Options / used to enable or disalbe the login options in the SPA frontend
+    LOCAL_LOGIN: bool = True
+    ENTRA_LOGIN: bool = True
+
 
 config = Settings()

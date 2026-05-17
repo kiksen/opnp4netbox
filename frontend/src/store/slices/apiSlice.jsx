@@ -6,7 +6,7 @@ import { loginRequest, apiUrl } from "../../msalConfig.js";
 const prepareHeaders = async (headers) => {
   // is called for each request
   const accounts = msalInstance.getAllAccounts();
-  
+
   if (accounts.length === 0) return headers;
   try {
     const result = await msalInstance.acquireTokenSilent({
@@ -139,6 +139,13 @@ export const pnpApi = createApi({
     getSystemLogFiles: build.query({
       query: () => `info/system/logfiles`,
     }),
+    updateLogin: build.mutation({
+      query: ({ username, password }) => ({
+        url: `login/`,
+        method: "PUT",
+        body: { preferred_username: username, password_clear: password },
+      }),
+    }),
   }), // endpoints
 }); // createApi
 
@@ -162,4 +169,5 @@ export const {
   useUpdateUserRoleMutation,
   useGetSystemLogsQuery,
   useGetSystemLogFilesQuery,
+  useUpdateLoginMutation,
 } = pnpApi;

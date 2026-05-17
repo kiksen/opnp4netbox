@@ -4,13 +4,16 @@ import Logo from "../../assets/logo-responsive.svg?react";
 import { useDispatch, useSelector } from "react-redux";
 //import { setToken } from "../../store/slices/appSlice.jsx";
 import MicrosoftEntraIDIcon from "../../assets/MicrosoftEntraID.svg";
-
+import Divider from "@mui/material/Divider";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import { useColorScheme, useTheme } from "@mui/material/styles";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "../../msalConfig";
 import { useEffect } from "react";
+import LocalLogin from "./Local";
+import EntraLoginButton from "./Entra";
+import { login_options } from "../../msalConfig";
 
 function Login() {
   //const [count, setCount] = useState(0)
@@ -25,60 +28,38 @@ function Login() {
   const { instance, accounts } = useMsal();
   const isAuthenticated = useIsAuthenticated();
 
-  const login = () => {
-    //.loginPopup(loginRequest)
-    // .loginRedirect(loginRequest)
-
-    instance
-      .loginRedirect(loginRequest)
-      .then((response) => {
-        //console.log("Login success:", response);
-
-        //console.log(instance.getAccount());
-
-        instance.acquireTokenSilent(loginRequest).then((tokenResponse) => {
-          //console.log("Hier token! ", tokenResponse);
-          //dispatch(setToken(tokenResponse.idToken));
-        });
-      })
-      .catch((err) => console.log("Login failed:", err));
-  };
-
-  // useEffect(() => {
-  //   console.log("Token ", accounts[0]?.username);
-  //   //dispatch(setToken(accounts[0]?.idToken));
-  // }, [isAuthenticated, accounts]);
-
   return (
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
         alignItems: "center",
         height: "100vh",
+        overflow: "hidden",
+        py: 2,
+        gap: 2,
         bgcolor: "secondary",
       }}
     >
-      <Box sx={{ width: "25vw" }}>
-        <Logo style={{ width: "100%", height: "auto" }} />
+      <Box
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "clamp(150px, 30vw, 320px)",
+        }}
+      >
+        <Logo style={{ maxHeight: "100%", maxWidth: "100%", width: "auto" }} />
       </Box>
 
-      <Button
-        sx={{ p: 3 }}
-        variant="contained"
-        size="large"
-        startIcon={
-          <img
-            src={MicrosoftEntraIDIcon}
-            alt="Microsoft Entra ID"
-            style={{ width: 25, height: 25 }}
-          />
-        }
-        onClick={login}
-      >
-        Login with Entra ID
-      </Button>
+      {login_options.local_login && <LocalLogin />}
+
+      {login_options.entra_login && login_options.local_login && (
+        <Divider sx={{ width: "100%", maxWidth: 300 }}>or</Divider>
+      )}
+      {login_options.entra_login && <EntraLoginButton />}
     </Box>
   );
 }

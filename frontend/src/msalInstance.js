@@ -1,5 +1,5 @@
 import { PublicClientApplication } from "@azure/msal-browser";
-import { msalConfig, loginRequest,apiUrl} from "./msalConfig";
+import { msalConfig, loginRequest,apiUrl, login_options} from "./msalConfig";
 
 
 async function loadConfig() {
@@ -17,8 +17,9 @@ msalConfig.auth.redirectUri = data.redirect_url;
 loginRequest.scopes = data.scopes;
 
 apiUrl.api_url = data.api_url;
-
-//console.log(msalConfig);
+login_options.entra_login = data.entra_login
+login_options.local_login = data.local_login
+console.log(login_options);
 
 // create msalInstance externally so it can be used in apiSlice to aquire tokens if needed
 export const msalInstance = new PublicClientApplication(msalConfig);
