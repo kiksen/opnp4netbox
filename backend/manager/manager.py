@@ -7,14 +7,22 @@ from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
 from opnp4nb.database import create_db_and_tables, engine, get_db_cli
-from opnp4nb.exceptions import ChangeError, NotFoundError
+from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
+from opnp4nb.models import pydantic_models as P
 
 app = AsyncTyper(no_args_is_help=True)
 console = Console()
 
 
+def _parse_role(role: str) -> C.UserRoles:
+    match = next((r for r in C.UserRoles if r.name.lower() == role.lower()), None)
+    if match is None:
+        raise KeyError(role)
+    return match
+
+
 @app.async_command()
-async def show():
+async def users():
     """Show all users as a table."""
     async with get_db_cli() as db:
         users = await U.get_all_users(db)
@@ -72,11 +80,24 @@ async def sites():
 
 
 @app.async_command()
-async def change(email: str, action: str, site: str):
+async def roles():
+    """Show all available roles."""
+    table = Table(title="Roles")
+    table.add_column("Role", style="cyan")
+
+    for r in C.UserRoles:
+        table.add_row(r.value)
+
+    console.print(table)
+
+
+@app.async_command()
+async def site(email: str, action: str, site: str):
     """Add or remove a site from a user. Action: add | remove.
     e.g. manager change alice@foo.bar add Boston
          manager change alice@foo.bar remove NewYork
     """
+    email = email.lower()
     async with get_db_cli() as db:
         try:
             user = await B.get_userX(db, email, B.GetUserType.preferred_username)
@@ -100,10 +121,11 @@ async def role(email: str, role: str):
     e.g. manager role alice@foo.bar Admin
          manager role alice@foo.bar NoPermission
     """
+    email = email.lower()
     async with get_db_cli() as db:
         try:
             try:
-                role_enum = C.UserRoles[role]
+                role_enum = _parse_role(role)
             except KeyError:
                 typer.echo(
                     f"Unknown role '{role}'. Available: {[r.value for r in C.UserRoles]}"
@@ -113,6 +135,36 @@ async def role(email: str, role: str):
             await U.set_user_role(db, user, role_enum)
             typer.echo(f"Set role of {email} to '{role}'")
         except (NotFoundError, ChangeError) as e:
+            typer.echo(f"Error: {e.message}")
+            raise typer.Exit(code=1)
+
+
+@app.async_command()
+async def add(email: str, password: str, role: str):
+    """Add a new local user.
+    e.g. manager add test@test.de Hallo admin
+         manager add alice@example.com Secret123 NetboxConfig
+    """
+    email = email.lower()
+    async with get_db_cli() as db:
+        try:
+            try:
+                role_enum = _parse_role(role)
+            except KeyError:
+                typer.echo(
+                    f"Unknown role '{role}'. Available: {[r.value for r in C.UserRoles]}"
+                )
+                raise typer.Exit(code=1)
+
+            new_user = P.NewUser(
+                preferred_username=email,
+                password_clear=password,
+                name=email,
+                role=role_enum,
+            )
+            user = await U.create_local_user(db, new_user)
+            typer.echo(f"Created user '{user.preferred_username}' with role '{role}'")
+        except AlreadyExistsError as e:
             typer.echo(f"Error: {e.message}")
             raise typer.Exit(code=1)
 
