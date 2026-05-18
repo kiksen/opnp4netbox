@@ -7,10 +7,13 @@ from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
 from opnp4nb.database import create_db_and_tables, engine, get_db_cli
+from opnp4nb.helper.password import PasswordHash
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
 from opnp4nb.models import pydantic_models as P
 
 app = AsyncTyper(no_args_is_help=True)
+user_app = AsyncTyper(no_args_is_help=True)
+app.add_typer(user_app, name="user")
 console = Console()
 
 
@@ -97,7 +100,7 @@ async def site(email: str, action: str, site: str):
     e.g. manager change alice@foo.bar add Boston
          manager change alice@foo.bar remove NewYork
     """
-    email = email.lower()
+
     async with get_db_cli() as db:
         try:
             user = await B.get_userX(db, email, B.GetUserType.preferred_username)
@@ -121,7 +124,7 @@ async def role(email: str, role: str):
     e.g. manager role alice@foo.bar Admin
          manager role alice@foo.bar NoPermission
     """
-    email = email.lower()
+
     async with get_db_cli() as db:
         try:
             try:
@@ -139,13 +142,13 @@ async def role(email: str, role: str):
             raise typer.Exit(code=1)
 
 
-@app.async_command()
+@user_app.async_command()
 async def add(email: str, password: str, role: str):
     """Add a new local user.
-    e.g. manager add test@test.de Hallo admin
-         manager add alice@example.com Secret123 NetboxConfig
+    e.g. manager user add test@test.de Hallo admin
+         manager user add alice@example.com Secret123 NetboxConfig
     """
-    email = email.lower()
+
     async with get_db_cli() as db:
         try:
             try:
@@ -165,6 +168,40 @@ async def add(email: str, password: str, role: str):
             user = await U.create_local_user(db, new_user)
             typer.echo(f"Created user '{user.preferred_username}' with role '{role}'")
         except AlreadyExistsError as e:
+            typer.echo(f"Error: {e.message}")
+            raise typer.Exit(code=1)
+
+
+@user_app.async_command()
+async def pw(email: str, password: str):
+    """Change a local user's password.
+    e.g. manager user pw test@test.de NeuesPasswort
+    """
+
+    async with get_db_cli() as db:
+        try:
+            user = await B.get_userX(db, email, B.GetUserType.preferred_username)
+            user.password_hash = PasswordHash.hash_password(password)
+            await db.commit()
+            typer.echo(f"Password changed for '{email}'")
+        except NotFoundError as e:
+            typer.echo(f"Error: {e.message}")
+            raise typer.Exit(code=1)
+
+
+@user_app.async_command()
+async def remove(email: str):
+    """Remove a local user.
+    e.g. manager user remove test@test.de
+    """
+
+    async with get_db_cli() as db:
+        try:
+            user = await B.get_userX(db, email, B.GetUserType.preferred_username)
+            await db.delete(user)
+            await db.commit()
+            typer.echo(f"Removed user '{email}'")
+        except NotFoundError as e:
             typer.echo(f"Error: {e.message}")
             raise typer.Exit(code=1)
 

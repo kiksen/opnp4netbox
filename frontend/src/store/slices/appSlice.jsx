@@ -22,10 +22,9 @@ export const appSlice = createSlice({
     setRoles: (state, action) => {
       state.roles = action.payload;
     },
-
-    // setToken: (state, action) => {
-    //   state.token = action.payload;
-    // },
+    setToken: (state, action) => {
+      state.token = action.payload;
+    },
   },
 });
 
@@ -37,7 +36,7 @@ export const {
   setDeviceObj,
   setUserObj,
   setRoles,
-  //setToken,
+  setToken,
 } = appSlice.actions;
 
 export default appSlice.reducer;

@@ -3,11 +3,25 @@ import { InteractionRequiredAuthError } from "@azure/msal-browser";
 import { msalInstance } from "../../msalInstance.js";
 import { loginRequest, apiUrl } from "../../msalConfig.js";
 
-const prepareHeaders = async (headers) => {
+const prepareHeaders = async (headers, { getState }) => {
+  const state = getState();
+  const token = state.app.token;
+
   // is called for each request
   const accounts = msalInstance.getAllAccounts();
 
-  if (accounts.length === 0) return headers;
+  // if not tokens are know, no headers
+  if (accounts.length === 0 && token === null) return headers;
+
+  // if a local token is used:
+  if (token) {
+    console.log("Set token ", token);
+    headers.set("Authorization", `Bearer ${token}`);
+
+    return headers;
+  }
+
+  // try entra
   try {
     const result = await msalInstance.acquireTokenSilent({
       account: accounts[0],

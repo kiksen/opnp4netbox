@@ -21,6 +21,7 @@ import AppSettings from "./components/AppSettings/AppSettings.jsx";
 function MainLayout() {
   //const [count, setCount] = useState(0)
   const theme = useTheme();
+  const token = useSelector((state) => state.app.token);
 
   const dispatch = useDispatch();
 
@@ -32,9 +33,9 @@ function MainLayout() {
   const isAuthenticated = useIsAuthenticated();
 
   // console.log(instance);
-  // console.log(accounts);
+  console.log(token);
 
-  if (!isAuthenticated) return <Login />;
+  if (!isAuthenticated && !token) return <Login />;
 
   return (
     <>
