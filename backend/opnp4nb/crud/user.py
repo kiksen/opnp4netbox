@@ -7,9 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..config import config
-from ..messages import MSG
-from ..exceptions import AlreadyExistsError, ChangeError, PermissionDeniedError
+from ..exceptions import (
+    AlreadyExistsError,
+    ChangeError,
+    NotFoundError,
+    PermissionDeniedError,
+    WrongValueError,
+)
 from ..helper.password import PasswordHash
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from . import base as B
@@ -39,7 +45,9 @@ async def get_me(db: AsyncSession, user_oid: str, verbose: bool = False) -> P.Us
     return user.as_pydantic()
 
 
-async def update_lastseen(db: AsyncSession, user: D.User, verbose: bool = False) -> D.User:
+async def update_lastseen(
+    db: AsyncSession, user: D.User, verbose: bool = False
+) -> D.User:
     """
     This function is called by user to update last_seen. It will not check if the user exists!
     """
@@ -50,7 +58,9 @@ async def update_lastseen(db: AsyncSession, user: D.User, verbose: bool = False)
     return user
 
 
-async def create_entra_user(db: AsyncSession, new_user: D.User, verbose: bool = False) -> D.User:
+async def create_entra_user(
+    db: AsyncSession, new_user: D.User, verbose: bool = False
+) -> D.User:
     # prüfen ob oid des Userobjektes existiert
     existing_user = await B.get_user_or_none(
         db,
@@ -94,11 +104,15 @@ async def create_local_user(db: AsyncSession, new_user: P.NewUser) -> D.User:
     )
 
     if existing_user:
-        raise AlreadyExistsError(MSG.USER.ALREADY_EXISTS.format(username=new_user.preferred_username))
+        raise AlreadyExistsError(
+            MSG.USER.ALREADY_EXISTS.format(username=new_user.preferred_username)
+        )
 
     password_hash = PasswordHash.hash_password(new_user.password_clear)
 
-    role_db = await B.get_role(db, new_user.role, detailed_message="get_role in create_user")
+    role_db = await B.get_role(
+        db, new_user.role, detailed_message="get_role in create_user"
+    )
 
     user: D.User = D.User(
         preferred_username=new_user.preferred_username,
@@ -117,6 +131,35 @@ async def create_local_user(db: AsyncSession, new_user: P.NewUser) -> D.User:
     await db.commit()
     await db.refresh(user)
     return user
+
+
+async def reset_user_password(
+    db: AsyncSession, reset_password: P.ResetPassword
+) -> D.User:
+    """
+    This function is called if a new user is created via web-ui by an admin.
+    It will check preferred_username to be uniqe.
+    """
+    existing_user = await B.get_user_byId(db, reset_password.id)
+
+    if not existing_user:
+        raise NotFoundError(
+            MSG.USER.NOT_FOUND.format(usernmae=existing_user.preferred_username)
+        )
+
+    if existing_user.user_type is not C.UserType.local:
+        raise WrongValueError(
+            message=MSG.USER.NOT_LOCAL.format(
+                username={existing_user.preferred_username}
+            )
+        )
+
+    existing_user.password_hash = PasswordHash.hash_password(
+        reset_password.password_clear
+    )
+
+    await db.commit()
+    return existing_user
 
 
 async def login_user(db: AsyncSession, client_user: P.LoginUser) -> P.LoginToken:
@@ -174,13 +217,19 @@ async def assign_user_to_site(
         user.sites.append(site)
         await db.commit()
         if verbose:
-            print(MSG.USER.SITE_ADDED.format(site=site.name, username=user.preferred_username))
+            print(
+                MSG.USER.SITE_ADDED.format(
+                    site=site.name, username=user.preferred_username
+                )
+            )
     else:
         if verbose:
             print(MSG.USER.SITE_ALREADY_IN.format(site=site.name))
         raise ChangeError(
             model="User",
-            message=MSG.USER.SITE_ALREADY_ATTACHED.format(site=site.name, username=user.preferred_username),
+            message=MSG.USER.SITE_ALREADY_ATTACHED.format(
+                site=site.name, username=user.preferred_username
+            ),
         )
 
     # user.sites.append()
@@ -211,13 +260,19 @@ async def remove_site_from_user(
         user.sites.remove(site)
         await db.commit()
         if verbose:
-            print(MSG.USER.SITE_REMOVED.format(site=site.name, username=user.preferred_username))
+            print(
+                MSG.USER.SITE_REMOVED.format(
+                    site=site.name, username=user.preferred_username
+                )
+            )
 
     else:
         if verbose:
             print(MSG.USER.SITE_NOT_ATTACHED_PRINT.format(site=site.name))
         raise ChangeError(
-            message=MSG.USER.SITE_WAS_NOT_ATTACHED.format(site=site.name, username=user.preferred_username),
+            message=MSG.USER.SITE_WAS_NOT_ATTACHED.format(
+                site=site.name, username=user.preferred_username
+            ),
             model="User",
         )
 
@@ -227,7 +282,9 @@ async def remove_site_from_user(
     )
 
 
-async def set_user_role(db: AsyncSession, user_to_change: D.User, new_role: C.UserRoles) -> P.User:
+async def set_user_role(
+    db: AsyncSession, user_to_change: D.User, new_role: C.UserRoles
+) -> P.User:
     """
     Sets a user role based on a preloaded user database object.5
     """

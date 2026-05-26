@@ -8,8 +8,8 @@ import { useColorScheme, useTheme } from "@mui/material/styles";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { useEffect } from "react";
 import { useGetUsersQuery } from "../../store/slices/apiSlice";
-import UserList from "./UserList";
-import EditUserRole from "./EditUserRole";
+import ListUser from "./UserList/ListUser";
+import EditUser from "./EditUser/EditUser";
 
 function AppUsers() {
   const theme = useTheme();
@@ -32,7 +32,7 @@ function AppUsers() {
           p: 2,
         }}
       >
-        <UserList />
+        <ListUser />
       </Box>
 
       <Box
@@ -48,7 +48,7 @@ function AppUsers() {
           p: 2,
         })}
       >
-        <EditUserRole />
+        <EditUser />
       </Box>
 
       {/* Ende Hauptbereich der drei Spalten */}

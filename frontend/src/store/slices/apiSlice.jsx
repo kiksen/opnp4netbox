@@ -153,6 +153,13 @@ export const pnpApi = createApi({
     getSystemLogFiles: build.query({
       query: () => `info/system/logfiles`,
     }),
+    resetPassword: build.mutation({
+      query: ({ id, clear_password }) => ({
+        url: `login/restpassword`,
+        method: "PUT",
+        body: { id: id, password_clear: clear_password },
+      }),
+    }),
     updateLogin: build.mutation({
       query: ({ username, password }) => ({
         url: `login/`,
@@ -184,4 +191,5 @@ export const {
   useGetSystemLogsQuery,
   useGetSystemLogFilesQuery,
   useUpdateLoginMutation,
+  useResetPasswordMutation,
 } = pnpApi;

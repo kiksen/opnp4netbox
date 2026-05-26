@@ -101,7 +101,9 @@ class MSG:
         CANNOT_DELETE_SELF = "Sorry, you can't delete yourself!"
         SITE_ALREADY_ATTACHED = "{site} was already attached to {username}!"
         SITE_WAS_NOT_ATTACHED = "{site} was not attached to {username}!"
-
+        NOT_FOUND = "{username} was not found!"
+        PASSWORD_CHANGED = "Password of {username} was changed!"
+        NOT_LOCAL = "{username} is not a local user!"
         # routers/login.py
         LOGGED_IN = "{username} logged in!"
 

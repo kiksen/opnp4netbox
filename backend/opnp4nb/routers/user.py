@@ -9,6 +9,7 @@ from ..crud import base as B
 from ..crud import system_log as system_log
 from ..crud import user as U
 from ..dependencies import get_db
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 
@@ -233,3 +234,33 @@ async def get_user_roles(
     )
 
     return list(C.UserRoles)
+
+
+@user.put("/resetpassword")
+async def resetpassword(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    data: P.ResetPassword,
+) -> P.DetailReturn:
+
+    B.require_role(
+        db,
+        user,
+        C.UserRoles.Admin,
+        detailed_message="resetpassword",
+        verbose=False,
+    )
+
+    changed_user = await U.reset_user_password(db, reset_password)
+
+    await system_log.add_user_log(
+        db,
+        user,
+        MSG.USER.PASSWORD_CHANGED.format(username=changed_user.preferred_username),
+        data=result.model_dump(),
+    )
+    return P.return_message(
+        message=MSG.USER.PASSWORD_CHANGED.format(
+            username=changed_user.preferred_username
+        )
+    )

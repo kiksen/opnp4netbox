@@ -7,7 +7,7 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 
-import ErrorMessage from "../Message/ErrorMessage.jsx";
+import ErrorMessage from "../../Message/ErrorMessage.jsx";
 import ShowUser from "./ShowUser.jsx";
 
 import { useEffect, useState } from "react";
@@ -15,11 +15,11 @@ import { useEffect, useState } from "react";
 import {
   useGetUsersQuery,
   useGetUserRolesQuery,
-} from "../../store/slices/apiSlice.jsx";
-import { setRoles, setUserObj } from "../../store/slices/appSlice.jsx";
+} from "../../../store/slices/apiSlice.jsx";
+import { setRoles, setUserObj } from "../../../store/slices/appSlice.jsx";
 import { useSelector, useDispatch } from "react-redux";
 
-const UserList = () => {
+const ListUser = () => {
   const dispatch = useDispatch();
   const userObj = useSelector((state) => state.app.userObj);
   const { data, error, isError, isSuccess } = useGetUsersQuery();
@@ -94,4 +94,4 @@ const UserList = () => {
   return null;
 };
 
-export default UserList;
+export default ListUser;
