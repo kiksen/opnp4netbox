@@ -58,14 +58,14 @@ const EditUserRole = () => {
   const [roleValue, setRoleValue] = useState("NoPermission");
   const [snackBarPermissionOpen, setSnackBarPermissionOpen] = useState(false);
 
-  const {
-    isSuccess: isSuccessUser,
-    isError: isErrorUser,
-    error: errorUser,
-    isLoading: isLoadingUser,
-    data: user,
-    refetch: refetchUser,
-  } = useGetUserQuery(userObj?.id, { skip: !userObj });
+  // const {
+  //   isSuccess: isSuccessUser,
+  //   isError: isErrorUser,
+  //   error: errorUser,
+  //   isLoading: isLoadingUser,
+  //   data: user,
+  //   refetch: refetchUser,
+  // } = useGetUserQuery(userObj?.id, { skip: !userObj });
 
   useEffect(() => {
     // User was clicked, set current role of user
@@ -96,12 +96,7 @@ const EditUserRole = () => {
     return <InfoMessage message="No user selected" severity="info" />;
   }
 
-  if (isLoadingUser) {
-    return <InfoMessage message="Users loading..." severity="info" />;
-  }
-  if (isErrorUser) return <ErrorMessage error={errorUser} />;
-
-  // Roles
+  // Roles are loaded in ListUser, so they don't need to be refetched if another user is clicked
   if (roles?.length === 0 || roles === undefined) {
     return <InfoMessage message="No roles found" severity="info" />;
   }
