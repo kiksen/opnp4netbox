@@ -1,10 +1,10 @@
 import Typography from "@mui/material/Typography";
 import { Routes, Route } from "react-router-dom";
-import Logo from "../../assets/logo-responsive.svg?react";
 import { useDispatch, useSelector } from "react-redux";
 //import { setToken } from "../../store/slices/appSlice.jsx";
 import LoginIcon from "@mui/icons-material/Login";
 import IconButton from "@mui/material/IconButton";
+import LockIcon from "@mui/icons-material/Lock";
 import Input from "@mui/material/Input";
 import FilledInput from "@mui/material/FilledInput";
 import OutlinedInput from "@mui/material/OutlinedInput";
@@ -23,11 +23,12 @@ import { useColorScheme, useTheme } from "@mui/material/styles";
 import { useId, useState, useEffect } from "react";
 import { useUpdateLoginMutation } from "../../../store/slices/apiSlice";
 import { setToken } from "../../../store/slices/appSlice";
+import { Divider } from "@mui/material";
 
 function ResetPassword() {
   const [showPassword, setShowPassword] = useState(false);
   const newPasswordId = useId();
-  const confirmUsernameId = useId();
+  const confirmPasswordId = useId();
   const [new_password, setNewPassword] = useState(null);
   const [confirm_password, setConfirmPassword] = useState(null);
   const dispatch = useDispatch();
@@ -50,47 +51,31 @@ function ResetPassword() {
     setConfirmPassword(event.target.value);
   };
 
-  useEffect(() => {
-    if (login_result.isSuccess === true) {
-      console.log(login_result.data);
-      dispatch(setToken(login_result.data.token));
-    }
-  }, [login_result.isSuccess]);
-
-  const handleLoginButton = () => {
+  const handleChangePasswordButton = () => {
     sendLogin({ username, password });
   };
 
   return (
     <>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 4,
-          p: 4,
-        }}
-      >
+      <Divider sx={{ pt: 2 }}></Divider>
+      <Box sx={{ pt: 2 }}>
         <FormControl sx={{ m: 1, width: "25ch" }} variant="outlined">
-          <InputLabel htmlFor={`${newPasswordId}-input`}>Username</InputLabel>
+          <InputLabel htmlFor={`${newPasswordId}-input`}>Password</InputLabel>
           <OutlinedInput
             id={`${newPasswordId}-input`}
             onChange={handleNewPasswordChange}
+            type={showPassword ? "text" : "password"}
             // endAdornment={<InputAdornment position="end"></InputAdornment>}
             label="Password"
           />
         </FormControl>
 
         <FormControl sx={{ m: 1, width: "25ch" }} variant="outlined">
-          <InputLabel htmlFor={`${confirmUsernameId}-input`}>
-            Password
+          <InputLabel htmlFor={`${confirmPasswordId}-input`}>
+            Confirm
           </InputLabel>
           <OutlinedInput
-            id={`${confirmUsernameId}-input`}
+            id={`${confirmPasswordId}-input`}
             onChange={handleConfirmPasswordChange}
             type={showPassword ? "text" : "password"}
             endAdornment={
@@ -115,9 +100,11 @@ function ResetPassword() {
           sx={{ m: 1, width: "27ch" }}
           variant="outlined"
           size="large"
-          startIcon=<LoginIcon />
-          disabled={!(password && username)}
-          onClick={handleLoginButton}
+          startIcon=<LockIcon />
+          disabled={
+            !(new_password === confirm_password && new_password != null)
+          }
+          onClick={handleChangePasswordButton}
         >
           Change
         </Button>

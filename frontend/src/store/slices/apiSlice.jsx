@@ -36,13 +36,13 @@ const prepareHeaders = async (headers, { getState }) => {
   return headers;
 };
 
-const dynamicFetchBaseQuery = (args, api, extraOptions) =>
-  fetchBaseQuery({ baseUrl: apiUrl.api_url, prepareHeaders })(
+const dynamicFetchBaseQuery = (args, api, extraOptions) => {
+  return fetchBaseQuery({ baseUrl: apiUrl.api_url, prepareHeaders })(
     args,
     api,
     extraOptions,
   );
-
+};
 export const pnpApi = createApi({
   reducerPath: "pnpApi",
   baseQuery: dynamicFetchBaseQuery,
@@ -126,7 +126,7 @@ export const pnpApi = createApi({
         method: "PUT",
         body: {},
       }),
-      invalidatesTags: ["User"],
+      invalidatesTags: ["User", "Users"],
     }),
     deleteUserSite: build.mutation({
       query: ({ id, site_slug }) => ({
@@ -134,7 +134,7 @@ export const pnpApi = createApi({
         method: "DELETE",
         body: {},
       }),
-      invalidatesTags: ["User"],
+      invalidatesTags: ["User", "Users"],
     }),
     deleteUser: build.mutation({
       query: ({ id }) => ({

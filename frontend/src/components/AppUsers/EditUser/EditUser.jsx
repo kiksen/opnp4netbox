@@ -15,7 +15,9 @@ import {
 import { setUserObj } from "../../../store/slices/appSlice.jsx";
 
 import EditUserRole from "./EditUserRole.jsx";
-
+import EditUserSites from "./EditUserSites.jsx";
+import DeleteUser from "./DeleteUser.jsx";
+import ResetPassword from "./ResetPassword.jsx";
 const EditUser = () => {
   /* Shows one device table entry */
   const dispatch = useDispatch();
@@ -27,6 +29,9 @@ const EditUser = () => {
   return (
     <>
       <EditUserRole />
+      <EditUserSites />
+      <DeleteUser />
+      <ResetPassword />
     </>
   );
 };
