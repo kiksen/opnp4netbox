@@ -112,6 +112,9 @@ export const pnpApi = createApi({
       providesTags: ["User"],
     }),
 
+    getMe: build.query({
+      query: () => `/user/me`,
+    }),
     updateUserRole: build.mutation({
       query: ({ id, role }) => ({
         url: `/user/id/${id}/role/${role}`,
@@ -184,6 +187,7 @@ export const {
   useGetInfoConfigQuery,
   useGetUsersQuery,
   useGetUserQuery,
+  useGetMeQuery,
   useDeleteUserMutation,
   useGetUserRolesQuery,
   useUpdateUserSiteMutation,

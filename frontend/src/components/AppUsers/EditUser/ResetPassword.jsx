@@ -132,7 +132,7 @@ function ResetPassword() {
                 </IconButton>
               </InputAdornment>
             }
-            label="Password"
+            label="Confirm"
           />
         </FormControl>
         <Button

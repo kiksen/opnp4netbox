@@ -39,34 +39,14 @@ function DefaultConfigDialog({
     skip: skip_netbox_config,
   });
 
-  // console.log(
-  //   "Clicked option: ",
-  //   clicked_option,
-  //   " (",
-  //   NETBOX_CONFIG,
-  //   "/",
-  //   DEFAULT_CONFIG,
-  //   ") (open:",
-  //   open,
-  //   ") \n",
-  //   "skip default: ",
-  //   skip_default_config,
-  //   " skip netbox: ",
-  //   skip_netbox_config
-  // );
-  // console.log(netbox_config_data);
-  // console.log(default_config_data);
-
   let config_lines = [];
 
   if (default_config_data.isSuccess && clicked_option === DEFAULT_CONFIG) {
-    console.log("default hier");
     config_lines = [];
     default_config_data.data.config.map((line, index) =>
       config_lines.push(<p key={index}>{line}</p>),
     );
   } else if (netbox_config_data.isSuccess && clicked_option === NETBOX_CONFIG) {
-    console.log("netbox hier");
     config_lines = [];
     netbox_config_data.data.config.map((line, index) =>
       config_lines.push(<p key={index}>{line}</p>),

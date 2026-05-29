@@ -14,7 +14,7 @@ import { InteractionRequiredAuthError } from "@azure/msal-browser";
 import { msalInstance } from "../../msalInstance.js";
 import { loginRequest, apiUrl } from "../../msalConfig.js";
 import { useGetSystemLogFilesQuery } from "../../store/slices/apiSlice.jsx";
-
+import { useSelector } from "react-redux";
 function splitDateTime(isoString) {
   const [date, timeFull] = isoString.split("T");
   const time = timeFull.slice(0, 8);
@@ -22,6 +22,7 @@ function splitDateTime(isoString) {
 }
 
 const DownloadLogs = () => {
+  const token = useSelector((state) => state.app.token);
   // read file list via API
   const { data, error, isError, isSuccess, isLoading } =
     useGetSystemLogFilesQuery();
@@ -29,29 +30,37 @@ const DownloadLogs = () => {
   const handleClick = async (e, filename) => {
     e.preventDefault();
 
-    let token = null;
-    const accounts = msalInstance.getAllAccounts();
-    if (accounts.length > 0) {
-      try {
-        const result = await msalInstance.acquireTokenSilent({
-          account: accounts[0],
-          ...loginRequest,
-        });
-        token = result.accessToken;
-      } catch (err) {
-        if (err instanceof InteractionRequiredAuthError) {
-          msalInstance.acquireTokenRedirect(loginRequest);
-          return;
+    let download_token = null;
+
+    if (token) {
+      // found local user token
+      download_token = token;
+    } else {
+      // find entra access token
+      const accounts = msalInstance.getAllAccounts();
+      if (accounts.length > 0) {
+        try {
+          const result = await msalInstance.acquireTokenSilent({
+            account: accounts[0],
+            ...loginRequest,
+          });
+          download_token = result.accessToken;
+        } catch (err) {
+          if (err instanceof InteractionRequiredAuthError) {
+            msalInstance.acquireTokenRedirect(loginRequest);
+            return;
+          }
+          throw err;
         }
-        throw err;
       }
     }
-
     const response = await fetch(
-      `${apiUrl.api_url}info/system/logfiles/download?filename=${encodeURIComponent(filename)}`,
+      `${
+        apiUrl.api_url
+      }info/system/logfiles/download?filename=${encodeURIComponent(filename)}`,
       {
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${download_token}`,
         },
       },
     );
@@ -77,7 +86,6 @@ const DownloadLogs = () => {
     );
 
   if (isLoading) return <p>Loading...</p>;
-  console.log(data);
   return (
     <>
       <Table aria-labelledby="tableTitle" stickyHeader>

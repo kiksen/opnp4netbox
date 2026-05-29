@@ -44,8 +44,7 @@ const EditUserRole = () => {
   const dispatch = useDispatch();
   const roles = useSelector((state) => state.app.roles);
   const userObj = useSelector((state) => state.app.selected_user_obj);
-
-  const { accounts } = useMsal();
+  const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
   // called if a user was changed by the permission dropdown menu
   const [updateUserRole, result_roleUpdate] = useUpdateUserRoleMutation();
@@ -73,7 +72,7 @@ const EditUserRole = () => {
       // update drop down bux when user changes
       setRoleValue(userObj.role.role);
 
-      if (userObj.oid === accounts[0].localAccountId) {
+      if (userObj.oid === logged_on_user.oid) {
         set_dropdown_disable(true);
       } else {
         set_dropdown_disable(false);

@@ -17,6 +17,7 @@ import Box from "@mui/material/Box";
 const DeleteUser = () => {
   const dispatch = useDispatch();
   const userObj = useSelector((state) => state.app.selected_user_obj);
+  const logged_on_user = useSelector((state) => state.app.logged_on_user);
   const { accounts } = useMsal();
   const [disable_delete_button, set_disable_delete_button] = useState(false);
   const [deleteUser, result_deleteUser] = useDeleteUserMutation();
@@ -25,7 +26,7 @@ const DeleteUser = () => {
 
   useEffect(() => {
     if (userObj?.user_type === "entraId") {
-      set_disable_delete_button(userObj.oid === accounts[0].localAccountId);
+      set_disable_delete_button(userObj.oid === logged_on_user.oid);
     } else {
       set_disable_delete_button(false);
     }

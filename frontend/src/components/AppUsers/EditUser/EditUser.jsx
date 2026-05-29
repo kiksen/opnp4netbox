@@ -26,8 +26,6 @@ const EditUser = () => {
   const roles = useSelector((state) => state.app.roles);
   const userObj = useSelector((state) => state.app.selected_user_obj);
 
-  const { accounts } = useMsal();
-
   if (!userObj) {
     return <InfoMessage message="No user selected" severity="info" />;
   }

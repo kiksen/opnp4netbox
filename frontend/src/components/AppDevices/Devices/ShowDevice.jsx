@@ -40,11 +40,8 @@ const ShowDevice = ({ device }) => {
     second: "2-digit",
   });
 
-  //console.log(device);
-
   const handleClickTableLine = () => {
     dispatch(setDeviceObj(device));
-    console.log("HIER AUFGERUFEN!!!");
   };
 
   let current_work = device.work;

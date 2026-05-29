@@ -14,20 +14,6 @@ const SiteList = () => {
   const { data, error, isError, isSuccess, isFetching, isLoading } =
     useGetSitesQuery();
 
-  //const { instance, accounts } = useMsal();
-  // console.log(accounts, " ", instance);
-
-  // if (accounts.length > 0) {
-  //   //instance.getAccount();
-  //   instance.setActiveAccount(accounts[0]);
-  //   instance.acquireTokenSilent(loginRequest).then((responseToken) => {
-  //     console.log("HIER Site LIst Token get ", responseToken);
-  //     //dispatch(setToken(responseToken.idToken));
-  //   });
-  // }
-
-  //useGetSitesQuery({ skip: !token });
-
   if (isError && error) {
     return <ErrorMessage error={error} />;
   }

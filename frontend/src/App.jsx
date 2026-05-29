@@ -33,7 +33,6 @@ function MainLayout() {
   const isAuthenticated = useIsAuthenticated();
 
   // console.log(instance);
-  console.log(token);
 
   if (!isAuthenticated && !token) return <Login />;
 

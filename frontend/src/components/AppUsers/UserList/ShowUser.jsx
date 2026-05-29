@@ -33,10 +33,8 @@ const ShowUser = ({ user }) => {
   const handleClickTableLine = (user_obj) => {
     /* Sets the global clicked userObj */
     dispatch(setUserObj(user_obj));
-    //console.log(user);
   };
 
-  //console.log(user);
   return (
     <>
       <TableRow

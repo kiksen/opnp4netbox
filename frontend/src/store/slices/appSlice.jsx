@@ -6,6 +6,7 @@ export const appSlice = createSlice({
     selected_site_obj: null,
     selected_device_obj: null,
     selected_user_obj: null,
+    logged_on_user: null,
     roles: [],
     token: null,
   },
@@ -19,6 +20,10 @@ export const appSlice = createSlice({
     setUserObj: (state, action) => {
       state.selected_user_obj = action.payload;
     },
+    setLoggedOnUser: (state, action) => {
+      state.logged_on_user = action.payload;
+    },
+
     setRoles: (state, action) => {
       state.roles = action.payload;
     },
@@ -35,6 +40,7 @@ export const {
   setSiteObj,
   setDeviceObj,
   setUserObj,
+  setLoggedOnUser,
   setRoles,
   setToken,
 } = appSlice.actions;

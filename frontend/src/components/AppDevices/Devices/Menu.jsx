@@ -103,7 +103,7 @@ export function LongMenu() {
   }, [result_updateWork.isError]);
 
   useEffect(() => {
-    console.log("RENDER deviceObj:", deviceObj);
+    //console.log("RENDER deviceObj:", deviceObj);
   }, [deviceObj]);
 
   const handleCloseSnackbar = () => {
@@ -182,7 +182,7 @@ export function LongMenu() {
     }
   };
 
-  console.log(deviceObj);
+  //console.log(deviceObj);
 
   return (
     <>

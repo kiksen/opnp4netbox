@@ -20,11 +20,24 @@ import { useColorScheme, useTheme } from "@mui/material/styles";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { useEffect } from "react";
 import { useState } from "react";
+import { useGetMeQuery } from "../../store/slices/apiSlice";
+import { setLoggedOnUser } from "../../store/slices/appSlice";
 
 const Navbar = () => {
   const [value, setValue] = useState("/");
+  const dispatch = useDispatch();
+  const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
-  const { instance, accounts } = useMsal();
+  const { instance } = useMsal();
+
+  // read logged on user in navbar because it is always mounted!
+  const { data, isSuccess } = useGetMeQuery();
+
+  useEffect(() => {
+    if (isSuccess) {
+      dispatch(setLoggedOnUser(data));
+    }
+  }, [isSuccess]);
 
   const handleLogout = () => {
     //console.log("Logout baby! ", instance);
@@ -93,8 +106,10 @@ const Navbar = () => {
           justifyContent: "flex-end",
         }}
       >
-        {accounts.length > 0 ? (
-          <Typography level="h2">{accounts[0].username}</Typography>
+        {logged_on_user ? (
+          <Typography level="h2">
+            {logged_on_user?.preferred_username}
+          </Typography>
         ) : (
           "no accounts found"
         )}
