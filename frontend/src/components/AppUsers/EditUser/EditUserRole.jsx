@@ -89,13 +89,6 @@ const EditUserRole = () => {
     //console.log("SetSnackbar ", result);
   }, [result_roleUpdate.isError, result_roleUpdate.isSuccess]);
 
-  console.log(userObj);
-
-  // Users
-  if (!userObj) {
-    return <InfoMessage message="No user selected" severity="info" />;
-  }
-
   // Roles are loaded in ListUser, so they don't need to be refetched if another user is clicked
   if (roles?.length === 0 || roles === undefined) {
     return <InfoMessage message="No roles found" severity="info" />;

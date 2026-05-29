@@ -37,10 +37,6 @@ const DeleteUser = () => {
     }
   }, [result_deleteUser.isError]);
 
-  if (!userObj) {
-    return <InfoMessage message="No user selected" severity="info" />;
-  }
-
   const handleDeleteUser = () => {
     deleteUser({ id: userObj.id });
     setShowDeleteDialog(false);

@@ -70,7 +70,7 @@ export const loginRequest = {
   // scopes: [`api://${msalConfig.clientId}/default`],
   //scopes: [`api://xxxxxx-abcd-abcd-abcd-abcd/default`],
   scopes: [],
-  forceRefresh: true
+  //forceRefresh: true
 };
 
 

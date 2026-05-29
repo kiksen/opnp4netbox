@@ -44,10 +44,6 @@ const EditUserRole = () => {
     }
   }, [user]);
 
-  if (!userObj) {
-    return <InfoMessage message="No user selected" severity="info" />;
-  }
-
   if (isLoadingUser) {
     return <InfoMessage message="Users loading..." severity="info" />;
   }
@@ -67,6 +63,9 @@ const EditUserRole = () => {
       deleteUserSite({ id: userObj.id, site_slug });
     }
   };
+
+  // do nothing if no user is selected
+  if (!userObj) return null;
 
   return (
     <List>

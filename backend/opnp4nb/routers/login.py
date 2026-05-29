@@ -5,8 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..crud import user as U
 from ..dependencies import get_db
-from ..messages import MSG
 from ..helper.logging_config import logger
+from ..messages import MSG
 from ..models import pydantic_models as P
 
 login = APIRouter(prefix="/login")
@@ -17,7 +17,6 @@ login = APIRouter(prefix="/login")
 )
 async def put_login_local_user(
     db: Annotated[AsyncSession, Depends(get_db)],
-    request: Request,
     login_user: P.LoginUser,
 ) -> P.LoginToken:
 

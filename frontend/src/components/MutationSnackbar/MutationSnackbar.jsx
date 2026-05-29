@@ -66,7 +66,7 @@ const MutationSnackbar = ({
       >
         {mutation_result?.isError
           ? error_message
-          : mutation_result.isSuccess
+          : mutation_result?.isSuccess
           ? `${success_message}`
           : "unknown error"}
         {/* {isError ? "Fehler beim Speichern" : "Erfolgreich gespeichert"} */}

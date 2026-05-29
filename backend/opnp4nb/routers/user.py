@@ -240,7 +240,7 @@ async def get_user_roles(
 async def resetpassword(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
-    data: P.ResetPassword,
+    reset_password: P.ResetPassword,
 ) -> P.DetailReturn:
 
     B.require_role(
@@ -257,7 +257,6 @@ async def resetpassword(
         db,
         user,
         MSG.USER.PASSWORD_CHANGED.format(username=changed_user.preferred_username),
-        data=result.model_dump(),
     )
     return P.return_message(
         message=MSG.USER.PASSWORD_CHANGED.format(

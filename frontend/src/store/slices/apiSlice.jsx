@@ -47,9 +47,10 @@ export const pnpApi = createApi({
   reducerPath: "pnpApi",
   baseQuery: dynamicFetchBaseQuery,
   tagTypes: ["Devices", "Logs", "Users", "User", "Sites"],
+
   endpoints: (build) => ({
     getSites: build.query({
-      query: () => `/site/`,
+      query: () => `/site`,
       providesTags: ["Sites"],
     }),
 
@@ -103,7 +104,7 @@ export const pnpApi = createApi({
       query: () => `/info/config`,
     }),
     getUsers: build.query({
-      query: () => `/user/`,
+      query: () => `/user`,
       providesTags: ["Users"],
     }),
     getUser: build.query({
@@ -151,18 +152,18 @@ export const pnpApi = createApi({
       query: () => `/info/system/logs`,
     }),
     getSystemLogFiles: build.query({
-      query: () => `info/system/logfiles`,
+      query: () => `/info/system/logfiles`,
     }),
     resetPassword: build.mutation({
-      query: ({ id, clear_password }) => ({
-        url: `login/restpassword`,
+      query: ({ id, password_clear }) => ({
+        url: `/user/resetpassword`,
         method: "PUT",
-        body: { id: id, password_clear: clear_password },
+        body: { id: id, password_clear: password_clear },
       }),
     }),
     updateLogin: build.mutation({
       query: ({ username, password }) => ({
-        url: `login/`,
+        url: `/login`,
         method: "PUT",
         body: { preferred_username: username, password_clear: password },
       }),

@@ -18,6 +18,8 @@ import EditUserRole from "./EditUserRole.jsx";
 import EditUserSites from "./EditUserSites.jsx";
 import DeleteUser from "./DeleteUser.jsx";
 import ResetPassword from "./ResetPassword.jsx";
+import InfoMessage from "../../Message/InfoMessage.jsx";
+
 const EditUser = () => {
   /* Shows one device table entry */
   const dispatch = useDispatch();
@@ -26,6 +28,9 @@ const EditUser = () => {
 
   const { accounts } = useMsal();
 
+  if (!userObj) {
+    return <InfoMessage message="No user selected" severity="info" />;
+  }
   return (
     <>
       <EditUserRole />
