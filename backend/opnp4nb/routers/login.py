@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..crud import user as U
@@ -16,12 +16,17 @@ login = APIRouter(prefix="/login")
     "/", summary="Login local user", description="User needs to exist in database."
 )
 async def put_login_local_user(
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
     login_user: P.LoginUser,
 ) -> P.LoginToken:
 
-    login_token = await U.login_user(db, login_user)
+    token = await U.login_user(db, login_user)
+
+    response.set_cookie(
+        key="refresh_token", value=token[1], httponly=True, samesite="strict"
+    )
 
     logger.info(MSG.USER.LOGGED_IN.format(username=login_user.preferred_username))
 
-    return login_token
+    return token[0]

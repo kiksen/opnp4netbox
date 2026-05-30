@@ -162,9 +162,12 @@ async def reset_user_password(
     return existing_user
 
 
-async def login_user(db: AsyncSession, client_user: P.LoginUser) -> P.LoginToken:
+async def login_user(
+    db: AsyncSession, client_user: P.LoginUser
+) -> tuple[P.LoginToken, str]:
     """
     Login user - only used for user type local. never for entra
+    Returns the access token as P.LoginToken and the refresh token as string
     """
 
     user: D.User = await B.get_userX(
@@ -178,7 +181,7 @@ async def login_user(db: AsyncSession, client_user: P.LoginUser) -> P.LoginToken
     if not logged_in:
         raise PermissionDeniedError(MSG.USER.WRONG_PASSWORD)
 
-    token_model = P.JWTTokenBase(
+    access_token_model = P.JWTTokenBase(
         aud="local",
         iss=config.LOCAL_TOKEN.ISS_LOCAL,
         exp=int((datetime.now() + timedelta(hours=8)).timestamp()),
@@ -187,13 +190,30 @@ async def login_user(db: AsyncSession, client_user: P.LoginUser) -> P.LoginToken
         oid=user.oid,
     )
 
-    token_content = token_model.model_dump()
+    # pydantic to dict
+    access_token_dict = access_token_model.model_dump()
 
-    encoded_token = jwt.encode(
-        token_content, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG
+    access_token = jwt.encode(
+        access_token_dict, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG
     )
 
-    return P.LoginToken(token=encoded_token)
+    refresh_token_model = P.JWTTokenBase(
+        aud="local",
+        iss=config.LOCAL_TOKEN.ISS_LOCAL,
+        exp=int((datetime.now() + timedelta(hours=24 * 3)).timestamp()),
+        preferred_username=user.preferred_username,
+        name=user.name,
+        oid=user.oid,
+    )
+
+    # pydantic to dict
+    refresh_token_dict = refresh_token_model.model_dump()
+
+    refresh_token = jwt.encode(
+        refresh_token_dict, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG
+    )
+
+    return P.LoginToken(token=access_token), refresh_token
 
 
 async def assign_user_to_site(
