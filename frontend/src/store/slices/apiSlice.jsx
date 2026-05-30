@@ -15,7 +15,6 @@ const prepareHeaders = async (headers, { getState }) => {
 
   // if a local token is used:
   if (token) {
-    console.log("Set token ", token);
     headers.set("Authorization", `Bearer ${token}`);
 
     return headers;

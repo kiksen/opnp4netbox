@@ -11,7 +11,6 @@ function TopologyElement({ element }) {
     if (!data) return null;
 
     const { interface: iface, ...rest } = data;
-    console.log(data);
     return (
       <>
         <Box

@@ -85,7 +85,6 @@ const EditUserRole = () => {
     if (result_roleUpdate.status !== "uninitialized") {
       setSnackBarPermissionOpen(true);
     }
-    //console.log("SetSnackbar ", result);
   }, [result_roleUpdate.isError, result_roleUpdate.isSuccess]);
 
   // Roles are loaded in ListUser, so they don't need to be refetched if another user is clicked

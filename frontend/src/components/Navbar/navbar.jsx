@@ -40,7 +40,6 @@ const Navbar = () => {
   }, [isSuccess]);
 
   const handleLogout = () => {
-    //console.log("Logout baby! ", instance);
     instance.logoutPopup();
   };
 

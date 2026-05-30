@@ -90,7 +90,6 @@ function ResetPassword() {
   // only show password change component if a local use is selected
   if (userObj.user_type != "local") return null;
 
-  console.log(result_reset_password);
 
   return (
     <>

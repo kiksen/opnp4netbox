@@ -64,10 +64,8 @@ function AppSettings() {
 
   const handleLostDevices = () => {
     fixDevices();
-    console.log("Fix devices");
   };
 
-  console.log(fixDevicesResult);
 
   return (
     <Box sx={{ flexDirection: "column", overflow: "auto" }}>

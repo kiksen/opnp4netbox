@@ -30,15 +30,12 @@ const SystemLogEntry = ({ log_entry }) => {
     second: "2-digit",
   });
 
-  //console.log(device);
 
   const handleClickTableLine = () => {
     /* Sets the global clicked userObj */
     //dispatch(setUserObj(user_obj));
-    //console.log(user);
   };
 
-  //console.log(user);
   return (
     <>
       <TableRow

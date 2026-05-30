@@ -22,8 +22,6 @@ function Login() {
   const dispatch = useDispatch();
 
   const { mode, systemMode } = useColorScheme();
-  //console.log(mode); // "system"
-  //console.log(systemMode); // "light" | "dark" based on the user's preference.
 
   const { instance, accounts } = useMsal();
   const isAuthenticated = useIsAuthenticated();

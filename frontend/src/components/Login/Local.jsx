@@ -53,7 +53,6 @@ function LocalLogin() {
 
   useEffect(() => {
     if (login_result.isSuccess === true) {
-      console.log(login_result.data);
       dispatch(setToken(login_result.data.token));
     }
   }, [login_result.isSuccess]);

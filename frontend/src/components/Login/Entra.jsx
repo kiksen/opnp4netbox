@@ -22,12 +22,9 @@ function EntraLoginButton() {
     instance
       .loginRedirect(loginRequest)
       .then((response) => {
-        //console.log("Login success:", response);
 
-        //console.log(instance.getAccount());
 
         instance.acquireTokenSilent(loginRequest).then((tokenResponse) => {
-          //console.log("Hier token! ", tokenResponse);
           //dispatch(setToken(tokenResponse.idToken));
         });
       })
