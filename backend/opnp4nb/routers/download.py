@@ -34,7 +34,6 @@ async def get_default_config_list(
 ) -> P.DeviceConfig:
 
     B.require_role(
-        db,
         user,
         [C.UserRoles.Admin, C.UserRoles.DefaultConfig, C.UserRoles.NetboxConfig],
         detailed_message="You need to be Admin, DefaultConfig or NetboxConfig to fetch the default configuration!",
@@ -98,7 +97,7 @@ async def get_config_id(
     id: int,
 ) -> P.DeviceConfig:
 
-    B.require_role(db, user, [C.UserRoles.Admin, C.UserRoles.NetboxConfig])
+    B.require_role(user, [C.UserRoles.Admin, C.UserRoles.NetboxConfig])
 
     device: D.Device = await B.get_device(
         db, device_id=id, detailed_message="/netbox/config/<id>"
@@ -170,24 +169,3 @@ async def download_file():
         headers=headers,
         media_type="application/octet-stream",
     )
-
-
-@download.get("/sites", summary="Synchronizes all locations with NetBox.")
-async def get_netbox_liste_list(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-    request: Request,
-) -> P.DetailReturn:
-
-    B.require_role(
-        db,
-        user,
-        C.UserRoles.Admin,
-        detailed_message="You need to be Admin to update the netbox site list!",
-    )
-
-    nb_site_list = await S.get_sites_all(db)
-
-    await S.sync_sites_with_netbox(db, nb_site_list)
-
-    return

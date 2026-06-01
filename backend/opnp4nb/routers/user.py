@@ -22,7 +22,6 @@ async def read_all_users(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.User]:
     user = B.require_role(
-        db,
         user,
         required_roles=C.UserRoles.Admin,
         detailed_message="get_all_users",
@@ -52,7 +51,6 @@ async def create_user(
 ) -> P.DetailReturn:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message="create_user /create",
@@ -80,7 +78,6 @@ async def read_user_id(
 ) -> P.User:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message=f"read_user_id /user/{id}",
@@ -101,7 +98,6 @@ async def remove_user(
 ) -> P.DetailReturn:
 
     B.require_role(
-        db,
         user,
         required_roles=C.UserRoles.Admin,
         detailed_message="delete a user",
@@ -131,7 +127,6 @@ async def delete_user_site(
 ) -> P.DetailReturn:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message="delete_user_site",
@@ -161,7 +156,6 @@ async def put_user_role(
 ) -> P.DetailReturn:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message="put_user_role",
@@ -193,7 +187,6 @@ async def put_user_site(
 ) -> P.DetailReturn:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message="put_user_site",
@@ -223,7 +216,6 @@ async def resetpassword(
 ) -> P.DetailReturn:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message="resetpassword",

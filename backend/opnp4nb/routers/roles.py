@@ -23,7 +23,6 @@ async def get_user_roles(
 ) -> list[C.UserRoles]:
 
     B.require_role(
-        db,
         user,
         C.UserRoles.Admin,
         detailed_message="/roles",

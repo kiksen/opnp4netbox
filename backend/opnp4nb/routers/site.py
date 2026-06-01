@@ -34,7 +34,7 @@ async def read_sites_all(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Site]:
 
-    B.require_role(db, user, C.UserRoles.Admin, detailed_message="get_all_sites")
+    B.require_role(user, C.UserRoles.Admin, detailed_message="get_all_sites")
 
     return await S.get_sites_all(db)
 
@@ -47,7 +47,7 @@ async def sync_sites_netbox(
 ) -> list[P.Site]:
 
     B.require_role(
-        db, user, C.UserRoles.Admin, detailed_message="sync sites with netbox"
+        user, C.UserRoles.Admin, detailed_message="sync sites with netbox"
     )
 
     nb_site_list = await nb.get_sites()

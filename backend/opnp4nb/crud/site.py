@@ -7,9 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..config import config
-from ..messages import MSG
 from ..crud import base as B
 from ..exceptions import AlreadyExistsError, ServiceError, UnreachbleError
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..netbox.netbox_adapter import AsyncNetboxCustom
@@ -111,15 +111,6 @@ async def sync_sites_with_netbox(
     Write all sites from netbox to database.
     Used by CLI
     """
-    # try:
-    #     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
-    #         # Load all sites from netbox
-    #         try:
-    #             nb_site_list = await nb.get_site_list()
-    #         except ServiceError:
-    #             raise UnreachbleError("Netbox not reachable!")
-    # except httpx.ConnectError as e:
-    #     raise UnreachbleError(str(e))
 
     # create or update all sites at our database
     for nb_site in nb_site_list:
@@ -128,19 +119,21 @@ async def sync_sites_with_netbox(
         site = result.one_or_none()
 
         if not site:
+            # create new site if it doesn't exists in database
             site = D.Site()
             site.name = nb_site.get("name", "")
             site.slug = nb_site.get("slug", "")
             site.display = nb_site.get("display", "")
             site.description = nb_site.get("description", "")
             db.add(site)
-            # print(f"created {site}")
         else:
+            # update site name, display and description if it exists
             site.name = nb_site.get("name", "")
             site.display = nb_site.get("display", "")
             site.description = nb_site.get("description", "")
 
             print(MSG.SITE.UPDATED.format(site=site))
+
         await db.commit()
 
     # load all sites from DB and delete the ones which are not in netbox
@@ -151,9 +144,7 @@ async def sync_sites_with_netbox(
     for site in sites:
         # if found_site == None, the site at the database is not part of netbox anymore
         # and can be deleted
-        found_site = [
-            nb_site for nb_site in nb_site_list if nb_site["slug"] == site.slug
-        ]
+        found_site = [nb_site for nb_site in nb_site_list if nb_site.slug == site.slug]
 
         if not found_site:
             query_devices = delete(D.Device).where(D.Device.site_id == site.id)

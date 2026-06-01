@@ -230,7 +230,6 @@ async def get_role(
 
 
 def require_role(
-    db: AsyncSession,
     user: D.User,
     required_roles: C.UserRoles | list[C.UserRoles],
     detailed_message: str = "",

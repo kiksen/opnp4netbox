@@ -29,7 +29,7 @@ async def read_item(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Device]:
 
-    B.require_role(db, user, C.UserRoles.Admin, "get_all_devices")
+    B.require_role(user, C.UserRoles.Admin, "get_all_devices")
     liste = await dev.get_all_devices(db, user.oid)
 
     logger.debug(MSG.DEVICE.DEBUG_HALLO)
@@ -49,13 +49,12 @@ async def delete_item(
     The user must have the Site assigned to their profile in order to be allowed to delete the device.
     """
 
-    device = await B.get_device(db, id, "delete device by id")
-    B.require_site(device.site, user)
     B.require_role(
-        db,
         user,
         [C.UserRoles.Admin, C.UserRoles.DefaultConfig, C.UserRoles.NetboxConfig],
     )
+    device = await B.get_device(db, id, "delete device by id")
+    B.require_site(device.site, user)
     await dev.delete_device(db, device)
 
     logger.info(
@@ -90,7 +89,6 @@ async def put_device_work(
     Assign new work to a device if the device work status is not working.
     """
     B.require_role(
-        db,
         user,
         [C.UserRoles.Admin, C.UserRoles.NetboxConfig, C.UserRoles.DefaultConfig],
     )
@@ -125,6 +123,23 @@ async def read_last_logs(
     return await devlog.get_last_logs(db, device.id)
 
 
+@device.post(
+    "/fixlost",
+    summary="Fix lost devices",
+    description="This call checks all devices for a valid connection to a site.",
+)
+async def fix_lost_devices(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+) -> P.DetailReturn:
+    B.require_role(
+        user,
+        [C.UserRoles.Admin],
+    )
+
+    return await dev.fix_lost_devices(db)
+
+
 @device.get(
     "/{id}",
     summary="Get device by id",
@@ -140,21 +155,3 @@ async def read_device_by_id(
     B.require_site(device.site, user)
 
     return P.Device.model_validate(device)
-
-
-@device.post(
-    "/fixlost",
-    summary="Fix lost devices",
-    description="This call checks all devices for a valid connection to a site.",
-)
-async def fix_lost_devices(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-) -> P.DetailReturn:
-    B.require_role(
-        db,
-        user,
-        [C.UserRoles.Admin],
-    )
-
-    return await dev.fix_lost_devices(db)

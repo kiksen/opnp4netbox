@@ -30,7 +30,7 @@ async def get_information(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> dict[str, Any]:
 
-    user = B.require_role(db, user, required_roles=[C.UserRoles.Admin])
+    user = B.require_role(user, required_roles=[C.UserRoles.Admin])
 
     result = config.model_dump()
 
@@ -60,7 +60,7 @@ async def read_last_system_logs(
     limit: int = Query(default=20, ge=20, le=1000),
 ) -> list[P.SystemLog]:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(user, [C.UserRoles.Admin])
 
     return await system_log.get_system_logs(db, limit)
 
@@ -74,7 +74,7 @@ async def read_app_log_files(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.FileListEntry]:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(user, [C.UserRoles.Admin])
 
     return get_log_directory_list(config.LOG.FILEPATH)
 
@@ -89,7 +89,7 @@ async def download_log_file(
     filename: str = Query(..., description="Log filename (e.g. app.log)"),
 ) -> FileResponse:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(user, [C.UserRoles.Admin])
 
     log_dir = Path(config.LOG.FILEPATH).resolve()
     requested = (log_dir / filename).resolve()

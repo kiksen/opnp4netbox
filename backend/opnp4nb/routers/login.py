@@ -12,7 +12,7 @@ from ..models import pydantic_models as P
 login = APIRouter(prefix="/login")
 
 
-@login.put(
+@login.post(
     "/", summary="Login local user", description="User needs to exist in database."
 )
 async def put_login_local_user(
