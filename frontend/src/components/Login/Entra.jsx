@@ -22,13 +22,11 @@ function EntraLoginButton() {
     instance
       .loginRedirect(loginRequest)
       .then((response) => {
-
-
         instance.acquireTokenSilent(loginRequest).then((tokenResponse) => {
           //dispatch(setToken(tokenResponse.idToken));
         });
       })
-      .catch((err) => console.log("Login failed:", err));
+      .catch((err) => ("Login failed:", err));
   };
 
   return (

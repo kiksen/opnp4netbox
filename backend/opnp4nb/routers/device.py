@@ -38,7 +38,7 @@ async def read_item(
     return liste
 
 
-# request: Request,
+# request: Request
 @device.get(
     "/{site_slug}",
     summary="Get all devices for a given site",
