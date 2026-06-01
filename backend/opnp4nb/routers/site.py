@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import constants as C
 from ..authenticate import authenticate_user
 from ..crud import base as B
+from ..crud import device as dev
 from ..crud import site as S
 from ..dependencies import get_db, get_inventory_adapter
 from ..models import database_models as D
@@ -53,3 +54,17 @@ async def sync_sites_netbox(
     await S.sync_sites_with_netbox(db, nb_site_list)
 
     return await S.get_sites_all(db)
+
+
+@site.get(
+    "/{site_slug}/devices",
+    summary="Get all devices for a site",
+    description="Admin will get all devices, a user will get only devices if the site is assigned to their profile.",
+)
+async def read_devices_for_site(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    site_slug: str,
+) -> list[P.Device]:
+    B.require_site_slug(site_slug, user)
+    return await dev.get_devices_for_siteSlug(db, site_slug)

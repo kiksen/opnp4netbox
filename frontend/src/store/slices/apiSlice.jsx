@@ -62,32 +62,32 @@ export const pnpApi = createApi({
     }),
 
     getDevices: build.query({
-      query: (siteSlug) => `/device/${siteSlug}`,
+      query: (siteSlug) => `/site/${siteSlug}/devices`,
       providesTags: ["Devices"],
     }),
     deleteDevice: build.mutation({
       query: (id) => ({
-        url: `/device/id/${id}`,
+        url: `/device/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["Devices"],
     }),
     updateDeviceWork: build.mutation({
       query: ({ id, work }) => ({
-        url: `/device/id/${id}/work/${work}`,
-        method: "PUT",
+        url: `/device/${id}/work/${work}`,
+        method: "PATCH",
         body: {},
       }),
       invalidatesTags: ["Devices"],
     }),
     getDeviceLogs: build.query({
-      query: (id) => `/device/id/${id}/logs`,
+      query: (id) => `/device/${id}/logs`,
       providesTags: ["Logs"],
     }),
     updateDeviceFix: build.mutation({
       query: () => ({
         url: `/device/fixlost`,
-        method: "PUT",
+        method: "POST",
         body: {},
       }),
       invalidatesTags: ["Devices"],
@@ -107,7 +107,7 @@ export const pnpApi = createApi({
       providesTags: ["Users"],
     }),
     getUser: build.query({
-      query: (id) => `/user/id/${id}`,
+      query: (id) => `/user/${id}`,
       providesTags: ["User"],
     }),
 
@@ -116,8 +116,8 @@ export const pnpApi = createApi({
     }),
     updateUserRole: build.mutation({
       query: ({ id, role }) => ({
-        url: `/user/id/${id}/role/${role}`,
-        method: "PUT",
+        url: `/user/${id}/role/${role}`,
+        method: "PATCH",
         body: {},
       }),
       // wenn die USer Rolle geändert wird, dann wird die ganze Userliste neu geholt damit die Tabellenansicht mit der aktuellen Rolle stimmt!
@@ -125,7 +125,7 @@ export const pnpApi = createApi({
     }),
     updateUserSite: build.mutation({
       query: ({ id, site_slug }) => ({
-        url: `/user/id/${id}/site/${site_slug}`,
+        url: `/user/${id}/site/${site_slug}`,
         method: "PUT",
         body: {},
       }),
@@ -133,7 +133,7 @@ export const pnpApi = createApi({
     }),
     deleteUserSite: build.mutation({
       query: ({ id, site_slug }) => ({
-        url: `/user/id/${id}/site/${site_slug}`,
+        url: `/user/${id}/site/${site_slug}`,
         method: "DELETE",
         body: {},
       }),
@@ -141,14 +141,14 @@ export const pnpApi = createApi({
     }),
     deleteUser: build.mutation({
       query: ({ id }) => ({
-        url: `/user/id/${id}`,
+        url: `/user/${id}`,
         method: "DELETE",
         body: {},
       }),
       invalidatesTags: ["User", "Users"],
     }),
     getUserRoles: build.query({
-      query: () => `/user/roles`,
+      query: () => `/roles`,
     }),
     getSystemLogs: build.query({
       query: () => `/info/system/logs`,
@@ -158,9 +158,9 @@ export const pnpApi = createApi({
     }),
     resetPassword: build.mutation({
       query: ({ id, password_clear }) => ({
-        url: `/user/resetpassword`,
-        method: "PUT",
-        body: { id: id, password_clear: password_clear },
+        url: `/user/${id}/password`,
+        method: "PATCH",
+        body: { password_clear: password_clear },
       }),
     }),
     updateLogin: build.mutation({

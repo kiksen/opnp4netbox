@@ -22,6 +22,7 @@ from .routers.download import download
 from .routers.info import info
 from .routers.login import login
 from .routers.pnp import pnp
+from .routers.roles import roles
 from .routers.site import site
 from .routers.user import user
 
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(device)
     api_v1.include_router(site)
     api_v1.include_router(user)
+    api_v1.include_router(roles)
     api_v1.include_router(download)
     api_v1.include_router(info)
     application.include_router(api_v1)

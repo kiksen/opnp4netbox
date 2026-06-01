@@ -134,13 +134,13 @@ async def create_local_user(db: AsyncSession, new_user: P.NewUser) -> D.User:
 
 
 async def reset_user_password(
-    db: AsyncSession, reset_password: P.ResetPassword
+    db: AsyncSession, id: int, reset_password: P.ResetPassword
 ) -> D.User:
     """
     This function is called if a new user is created via web-ui by an admin.
     It will check preferred_username to be uniqe.
     """
-    existing_user = await B.get_user_byId(db, reset_password.id)
+    existing_user = await B.get_user_byId(db, id)
 
     if not existing_user:
         raise NotFoundError(

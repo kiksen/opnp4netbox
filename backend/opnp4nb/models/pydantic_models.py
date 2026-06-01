@@ -161,7 +161,6 @@ class LoginUser(BaseModel):
 
 
 class ResetPassword(BaseModelConfig):
-    id: int
     password_clear: Annotated[
         str, StringConstraints(min_length=4, strip_whitespace=True)
     ]
