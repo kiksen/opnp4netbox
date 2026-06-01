@@ -1,6 +1,7 @@
 import jwt
 from cachetools import TTLCache
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKClient
 from jwt.exceptions import PyJWTError
 from pydantic import ValidationError
@@ -19,18 +20,7 @@ from .models import pydantic_models as P
 
 entra_jwks_client = PyJWKClient(config.ENTRA.KEY_URL, cache_keys=True)
 user_cache = TTLCache(maxsize=config.CACHE.USER_SIZE, ttl=config.CACHE.USER_TTL)
-
-
-def get_token_string(authorization: str) -> str:
-    """
-    Remove Bearer from autzorization header
-    """
-    if authorization.startswith("Bearer "):
-        token = authorization.removeprefix("Bearer ")
-    else:
-        raise NotFoundError(MSG.AUTH.BEARER_NOT_FOUND)
-
-    return token
+http_bearer = HTTPBearer()
 
 
 def decode_token(token_str: str) -> P.JWTTokenBase:
@@ -96,11 +86,12 @@ def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
 
 
 async def authenticate_user(
-    request: Request, authorization: str = Header(), db: AsyncSession = Depends(get_db)
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(http_bearer),
+    db: AsyncSession = Depends(get_db),
 ):
-
     verbose = True
-    token_str = get_token_string(authorization)
+    token_str = credentials.credentials
 
     decoded_token = decode_token(token_str)
 
