@@ -23,3 +23,4 @@ console.log(login_options);
 
 // create msalInstance externally so it can be used in apiSlice to aquire tokens if needed
 export const msalInstance = new PublicClientApplication(msalConfig);
+await msalInstance.initialize();
