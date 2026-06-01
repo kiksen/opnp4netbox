@@ -16,7 +16,7 @@ from ..models import pydantic_models as P
 user = APIRouter(prefix="/user")
 
 
-@user.get("/", response_model=list[P.User])
+@user.get("", response_model=list[P.User])
 async def read_all_users(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
@@ -44,7 +44,7 @@ async def get_me(
     return me
 
 
-@user.post("/")
+@user.post("")
 async def create_user(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
@@ -69,7 +69,6 @@ async def create_user(
     )
 
     return P.return_message(f"User {db_new_user.preferred_username} created!")
-
 
 
 @user.get("/{id}")

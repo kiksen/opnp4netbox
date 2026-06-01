@@ -20,7 +20,7 @@ device = APIRouter(prefix="/device")
 
 
 @device.get(
-    "/",
+    "",
     summary="Get all devices",
     description="You need to be admin to get all devices",
 )

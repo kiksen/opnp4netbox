@@ -10,11 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import constants as C
 from .config import config
-from .messages import MSG
 from .crud import base as B
 from .crud import user as U
 from .dependencies import get_db
 from .exceptions import NotFoundError, WrongValueError
+from .helper.logging_config import logger
+from .messages import MSG
 from .models import database_models as D
 from .models import pydantic_models as P
 
@@ -30,16 +31,22 @@ def decode_token(token_str: str) -> P.JWTTokenBase:
     """
     # decode token without check to determin token type (local / entra)
     try:
-        decoded_token = jwt.decode(token_str, options={"verify_signature": False})
+        decoded_token = jwt.decode(
+            token_str,
+            options={
+                "verify_signature": False,
+                "verify_exp": False,
+                "verify_aud": False,
+            },
+            algorithms=["RS256", "HS256"],
+        )
 
         # validate token against pydantic
         py_token = P.JWTTokenBase(**decoded_token)
 
-    except PyJWTError as e:
-        raise WrongValueError(MSG.AUTH.UNVERIFIED_HEADER.format(error=e))
-
-    except ValidationError as e:
-        raise WrongValueError(MSG.AUTH.UNVERIFIED_HEADER.format(error=e))
+    except (PyJWTError, ValidationError) as e:
+        logger.warning("JWT unverfication failed %s", e)
+        raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 
     return py_token
 
@@ -47,7 +54,7 @@ def decode_token(token_str: str) -> P.JWTTokenBase:
 def verify_signature(
     token: str,
     secret: jwt.PyJWK | str,
-    algorithm: str,
+    algorithm: list[str],
     audience: str,
     verbose: bool = False,
 ) -> P.JWTTokenBase:
@@ -66,8 +73,8 @@ def verify_signature(
             print(MSG.AUTH.TOKEN_VALID.format(decoded_token=decoded_token))
 
     except PyJWTError as e:
-        print(MSG.AUTH.JWT_ERROR.format(error=e))
-        raise WrongValueError(f"{e}")
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 
     return decoded_token
 
@@ -80,7 +87,9 @@ def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
         entra_signing_key = entra_jwks_client.get_signing_key_from_jwt(token_str)
 
     except jwt.PyJWKClientConnectionError as e:
-        raise NotFoundError(MSG.AUTH.KEY_DOWNLOAD_ERROR.format(key_url=config.ENTRA.KEY_URL, error=e))
+        raise NotFoundError(
+            MSG.AUTH.KEY_DOWNLOAD_ERROR.format(key_url=config.ENTRA.KEY_URL, error=e)
+        )
 
     return entra_signing_key
 
@@ -90,7 +99,7 @@ async def authenticate_user(
     credentials: HTTPAuthorizationCredentials = Depends(http_bearer),
     db: AsyncSession = Depends(get_db),
 ):
-    verbose = True
+    verbose = False
     token_str = credentials.credentials
 
     decoded_token = decode_token(token_str)
@@ -124,7 +133,7 @@ async def authenticate_user(
 
     user = await B.get_user_or_none(
         db,
-        valid_token.oid,
+        str(valid_token.oid),
         B.GetUserType.oid,
     )
 
@@ -141,7 +150,11 @@ async def authenticate_user(
             user_type=token_type,
         )
         if verbose:
-            print(MSG.AUTH.CREATING_ENTRA_USER.format(username=new_user.preferred_username))
+            print(
+                MSG.AUTH.CREATING_ENTRA_USER.format(
+                    username=new_user.preferred_username
+                )
+            )
         user = await U.create_entra_user(db, new_user, verbose=verbose)
 
     if user:

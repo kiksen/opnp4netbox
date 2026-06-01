@@ -1,6 +1,7 @@
 # Most of this taken from Redowan Delowar's post on configurations with Pydantic
 # https://rednafi.github.io/digressions/python/2020/06/03/python-configs.html
 import logging
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -69,7 +70,7 @@ class Logging(BaseModel):
 class EntraTokenSettings(BaseModel):
     APP_ID: str = "app-id"
     TENANT_ID: str = "tenant-id"
-    ALG: str = "RS256"
+    ALG: list[str] = ["RS256"]
 
     @computed_field
     @property
@@ -95,8 +96,9 @@ class EntraTokenSettings(BaseModel):
 class LocalTokenSettings(BaseModel):
     ISS_LOCAL: str = "local_token"
     AUDIENCE: str = "local"
-    SECRET: str = "local-token-secret"
-    ALG: str = "HS256"
+    # set random string
+    SECRET: str = secrets.token_hex(32)
+    ALG: list[str] = ["HS256"]
 
 
 class Netbox(BaseModel):

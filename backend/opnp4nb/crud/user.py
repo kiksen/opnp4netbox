@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from uuid import UUID
 
 import jwt
 from rich import print as print
@@ -187,7 +188,7 @@ async def login_user(
         exp=int((datetime.now() + timedelta(hours=8)).timestamp()),
         preferred_username=user.preferred_username,
         name=user.name,
-        oid=user.oid,
+        oid=UUID(user.oid),
     )
 
     # pydantic to dict
@@ -203,7 +204,7 @@ async def login_user(
         exp=int((datetime.now() + timedelta(hours=24 * 3)).timestamp()),
         preferred_username=user.preferred_username,
         name=user.name,
-        oid=user.oid,
+        oid=UUID(user.oid),
     )
 
     # pydantic to dict

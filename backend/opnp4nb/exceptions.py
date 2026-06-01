@@ -46,7 +46,7 @@ class ServiceError(Exception):
             "status_code": self.status_code,
             "status": self.status,
         }
-        result.update(self.extra)
+        # result.update(self.extra)
         return result
 
     def json(self):

@@ -13,7 +13,7 @@ login = APIRouter(prefix="/login")
 
 
 @login.put(
-    "/", summary="Login local user", description="User needs to exist in database."
+    "", summary="Login local user", description="User needs to exist in database."
 )
 async def put_login_local_user(
     response: Response,
@@ -24,7 +24,12 @@ async def put_login_local_user(
     token = await U.login_user(db, login_user)
 
     response.set_cookie(
-        key="refresh_token", value=token[1], httponly=True, samesite="strict"
+        key="refresh_token",
+        value=token[1],
+        httponly=True,
+        samesite="strict",
+        # secure=True,
+        max_age=72 * 3600,
     )
 
     logger.info(MSG.USER.LOGGED_IN.format(username=login_user.preferred_username))

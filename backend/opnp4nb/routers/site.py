@@ -17,7 +17,7 @@ site = APIRouter(prefix="/site")
 
 
 # request: Request,
-@site.get("/", response_model=list[P.Site])
+@site.get("", response_model=list[P.Site])
 async def read_sites(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],

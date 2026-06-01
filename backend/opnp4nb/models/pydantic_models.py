@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Annotated, Any, Dict, List, Literal, Optional
+from uuid import UUID
 
 from pydantic import UUID4, BaseModel, EmailStr, Field
 from pydantic.types import StringConstraints
@@ -42,7 +43,7 @@ class JWTTokenBase(BaseModel):
     # sub: str
     exp: int  # Expiration Time (timestamp)
     iss: str
-    oid: str  # Object ID (typically a GUID)
+    oid: UUID  # Object ID (typically a GUID)
 
     preferred_username: str
     name: str  # Full Name

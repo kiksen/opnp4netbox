@@ -13,7 +13,7 @@ roles = APIRouter(prefix="/roles")
 
 
 @roles.get(
-    "/",
+    "",
     summary="Returns a list of all user roles",
     description="Is used to return all available roles to a client.",
 )
