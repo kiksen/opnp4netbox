@@ -15,18 +15,6 @@ import { msalInstance } from "./msalInstance.js";
 import { MsalProvider } from "@azure/msal-react";
 import { darkAdmimTheme, lightAdminTheme } from "./themes/adminGreen.js";
 
-//import hackingGreen from "./themes/hackingGreen.js";
-// const theme = createTheme({
-//   cssVariables: true,
-//   components: {
-//     MuiButton: {
-//       defaultProps: {
-//         variant: "contained",
-//       },
-//     },
-//   },
-// });
-
 const root = createRoot(document.getElementById("root"));
 root.render(
   <StrictMode>

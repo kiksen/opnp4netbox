@@ -78,7 +78,7 @@ const ShowDevice = ({ device }) => {
       current_work = "get topology!";
       break;
     default:
-      current_work = "something is worng!";
+      current_work = "something is wrong!";
   }
   //console.log(device);
   return (
@@ -114,8 +114,8 @@ const ShowDevice = ({ device }) => {
         {/* https://mui.com/material-ui/icons/#SvgIconsColor.js */}
         <TableCell>
           <Chip
-            variant="soft"
-            size="sm"
+            variant="filled"
+            size="medium"
             label={current_work}
             icon={
               {

@@ -57,15 +57,6 @@ const EditUserRole = () => {
   const [roleValue, setRoleValue] = useState("NoPermission");
   const [snackBarPermissionOpen, setSnackBarPermissionOpen] = useState(false);
 
-  // const {
-  //   isSuccess: isSuccessUser,
-  //   isError: isErrorUser,
-  //   error: errorUser,
-  //   isLoading: isLoadingUser,
-  //   data: user,
-  //   refetch: refetchUser,
-  // } = useGetUserQuery(userObj?.id, { skip: !userObj });
-
   useEffect(() => {
     // User was clicked, set current role of user
     if (userObj) {
@@ -116,7 +107,7 @@ const EditUserRole = () => {
           labelId="demo-simple-select-label"
           id="demo-simple-select"
           value={roleValue}
-          label="Role"
+          label="Permission"
           onChange={handleChangeRole}
         >
           {roles.map((value) => (

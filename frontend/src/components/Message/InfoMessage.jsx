@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import Alert from "@mui/material/Alert";
 
 function InfoMessage({ message, severity }) {
-  // const theme = useTheme();
+  // severity: error, info, success, warning
 
   return (
     <>

@@ -30,10 +30,16 @@ const DeviceList = () => {
       refetchOnFocus: true,
       refetchOnReconnect: true,
     });
+  console.log("data: ", isSuccess, "  ", data);
+
+  useEffect(() => {
+    console.log(isSuccess);
+  }, [isSuccess]);
 
   useEffect(() => {
     // wenn sich die Device-Liste (data) verändert hat, dann das selectierte Objekt neu setzen, dann ist der Lasst_seen timer aktuell
     if (!deviceObj) return;
+
     const found = data.find((device) => device.id == deviceObj.id);
     if (found) {
       dispatch(setDeviceObj(found));
@@ -50,9 +56,7 @@ const DeviceList = () => {
     );
 
   if (isError && error) {
-    //console.log(error.data.detail);
     let errorMessage = error.status + " " + JSON.stringify(error.data.detail);
-    //console.log("---" + errorMessage);
     return <div>{errorMessage}</div>;
   }
 
@@ -61,17 +65,9 @@ const DeviceList = () => {
       <ShowDevice key={dev.id} device={dev} />
     ));
 
-    // sx={{
-    //   "--TableCell-headBackground": "var(--joy-palette-background-level1)",
-    //   "--Table-headerUnderlineTableCellickness": "1px",
-    //   "--TableRow-hoverBackground": "var(--joy-palette-background-level1)",
-    //   "--TableCell-paddingY": "4px",
-    //   "--TableCell-paddingX": "8px",
-    // }}
-
     return (
       <TableContainer
-        sx={{ tableLayout: "fixed", width: "100%", hight: "100%" }}
+        sx={{ tableLayout: "fixed", width: "100%", height: "100%" }}
       >
         <Table aria-labelledby="tableTitle" stickyHeader>
           <TableHead>

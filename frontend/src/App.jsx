@@ -32,8 +32,6 @@ function MainLayout() {
   const { instance, accounts } = useMsal();
   const isAuthenticated = useIsAuthenticated();
 
-  // console.log(instance);
-
   if (!isAuthenticated && !token) return <Login />;
 
   return (

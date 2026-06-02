@@ -1,16 +1,11 @@
 import Typography from "@mui/material/Typography";
 
-import { useDispatch, useSelector } from "react-redux";
-//import { setToken } from "./../../store/slices/appSlice.jsx";
-
 import Box from "@mui/material/Box";
 
-import { useColorScheme, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import DeviceList from "./Devices/DeviceList.jsx";
 import SiteList from "./Sites/SiteList.jsx";
 import Workplace from "./Workplace/Workplace.jsx";
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
-import { useEffect } from "react";
 
 function AppDevices() {
   const theme = useTheme();

@@ -18,13 +18,12 @@ const ShowSite = ({ site }) => {
     dispatch(setDeviceObj(null));
   };
 
-  // alt aus div vor JoyUI: className={`sites_row ${ hover ? 'sites_row_hover' :'' }${ site.id === siteObj?.id && !hover ? 'sites_row_clicked' : ''}`}
-  // <div className="spalte_row spalte_row_clicked" onClick={() => handleClick(site) }>
-  //  ${ site.id === siteObj.id ? '' : ''}
-
   return (
-    <ListItem onClick={() => handleClick(site)}>
-      <ListItemButton selected={site.id === siteObj?.id}>
+    <ListItem>
+      <ListItemButton
+        onClick={() => handleClick(site)}
+        selected={site.id === siteObj?.id}
+      >
         <ListItemText>{site.name.substring(0, 14)}</ListItemText>
       </ListItemButton>
     </ListItem>

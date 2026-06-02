@@ -1,5 +1,5 @@
 import { useTheme } from "@mui/material/styles";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import { useGetDeviceLogsQuery } from "../../../store/slices/apiSlice";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -74,7 +74,7 @@ const Workplace = () => {
           p: 2,
         }}
       >
-        <Typography caption="h6" sx={{ pt: 0 }}>
+        <Typography variant="h6" sx={{ pt: 0 }}>
           Last seen:
         </Typography>
         <Paper elevation={3} sx={{ p: 1 }}>
@@ -92,7 +92,7 @@ const Workplace = () => {
           pl: 2,
         }}
       >
-        <Typography caption="h6" sx={{ pt: 2 }}>
+        <Typography variant="h6" sx={{ pt: 2 }}>
           Device log:
         </Typography>
         <Box sx={{ pt: 1, pb: 2, display: "flex", justifyContent: "left" }}>
@@ -137,7 +137,7 @@ const Workplace = () => {
           pb: 2,
         }}
       >
-        <Typography caption="h6" sx={{ pt: 1, pb: 1 }}>
+        <Typography variant="h6" sx={{ pt: 1, pb: 1 }}>
           Topology information (cdp/lldp):
         </Typography>
         {topology.map((item, index) => (
