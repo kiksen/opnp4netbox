@@ -256,3 +256,12 @@ class FileListEntry(BaseModel):
     filename: str
     mdatetime: datetime  # created
     cdatetime: datetime  # modified
+
+
+class DeviceType(BaseModel):
+    device_type: str
+    firmware_custom_fied: str
+    firmware_filename: str = ""
+    platform: str = ""
+    flash: str = ""
+    error: str = ""

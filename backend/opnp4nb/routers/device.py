@@ -6,15 +6,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
+from ..config import config
 from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
 from ..crud import system_log as syslog
-from ..dependencies import get_db
+from ..dependencies import get_db, get_inventory_adapter
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..ports.inventory_port import InventoryPort
 
 device = APIRouter(prefix="/device")
 
@@ -83,6 +85,7 @@ async def delete_item(
 async def put_device_work(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
     id: int,
     work: C.PnpWork,
 ) -> P.DetailReturn:
@@ -151,6 +154,7 @@ async def fix_lost_devices(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> P.DetailReturn:
+
     B.require_role(
         db,
         user,
@@ -158,3 +162,28 @@ async def fix_lost_devices(
     )
 
     return await dev.fix_lost_devices(db)
+
+
+@device.get(
+    "/devicetypes",
+    summary="List all device types",
+    description="This call checks all devices for a valid connection to a site.",
+)
+async def check_device_types(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
+) -> list[P.DeviceType]:
+
+    B.require_role(
+        db,
+        user,
+        [C.UserRoles.Admin],
+    )
+
+    device_types = await dev.get_all_model_types(db)
+    ret_list = await nb.get_device_types(
+        device_types, config.NETBOX.CF_FIRMWARE_FILENAME
+    )
+
+    return [P.DeviceType.model_validate(device_type) for device_type in ret_list]

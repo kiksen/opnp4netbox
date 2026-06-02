@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Sequence
 
 from rich import print as print
-from sqlalchemy import select
+from sqlalchemy import distinct, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload, selectinload
@@ -353,3 +353,13 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
         )
 
     return P.return_message(message)
+
+
+async def get_all_model_types(db: AsyncSession) -> list[str]:
+    query = (
+        select(distinct(D.Device.model_type))
+        .where(D.Device.model_type.isnot(None))
+        .order_by(D.Device.model_type)
+    )
+    result = await db.execute(query)
+    return list(result.scalars().all())

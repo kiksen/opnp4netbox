@@ -79,3 +79,17 @@ class InventoryPort(abc.ABC):
             NotFoundError: Model not found.
             WrongValueError: Firmware field missing from device-type.
         """
+
+    @abc.abstractmethod
+    async def get_device_types(
+        self, device_types: list[str], cf_firmware_field: str = "firmware_filename"
+    ) -> list[Any]:
+        """
+        Return a list of device-type dict for the given model_type.
+
+        The firmware filename is expected in custom_fields[firmware_field].
+
+        Raises:
+            NotFoundError: Model not found.
+            WrongValueError: Firmware field missing from device-type.
+        """

@@ -9,6 +9,7 @@ import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { useEffect, useState } from "react";
 import { useGetInfoConfigQuery } from "../../store/slices/apiSlice";
 import ErrorMessage from "../Message/ErrorMessage.jsx";
+import DeviceTypes from "./DeviceTypes.jsx";
 import {
   useUpdateSiteSyncMutation,
   useUpdateDeviceFixMutation,
@@ -127,6 +128,20 @@ function AppSettings() {
             {isSuccess ? JSON.stringify(data, null, 4) : "no data found!"}
           </Typography>
         </Paper>
+      </Box>
+
+      <Box
+        sx={(theme) => ({
+          overflow: "auto",
+          flex: { xs: "1 1 auto", md: "2.5 1 0" },
+          border: "1px solid",
+          borderColor: theme.palette.divider,
+          borderRadius: 2,
+          m: 2,
+          p: 2,
+        })}
+      >
+        <DeviceTypes />
       </Box>
     </Box>
   );

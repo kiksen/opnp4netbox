@@ -156,6 +156,10 @@ def create_app() -> FastAPI:
         StaticFiles(directory=str(config.SPA_PATH)),
         name="assets",
     )
+    # not needed - react router will catch everything which is unknown
+    # @application.get("/{full_path:path}", include_in_schema=False)
+    # async def spa_fallback(full_path: str):
+    #     return FileResponse(str(config.SPA_PATH / "index.html"))
 
     return application
 

@@ -100,6 +100,7 @@ function App() {
         <Route path="/logs" element={<AppLogs />} />
         <Route path="/users" element={<AppUsers />} />
         <Route path="/settings" element={<AppSettings />} />
+        <Route path="*" element={<AppDevices />} />
       </Route>
     </Routes>
   );

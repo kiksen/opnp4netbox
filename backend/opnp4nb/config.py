@@ -105,7 +105,7 @@ class Netbox(BaseModel):
     ENDPOINT: str = "http://localhost:9000"
     TOKEN: str = "netbox-secret-token"
 
-    # netbox custom fields attached to devices!
+    # netbox custom fields attached to model_types!
     CF_FIRMWARE_VERSION: str = "firmware_version"
     CF_FIRMWARE_FILENAME: str = "firmware_filename"
 

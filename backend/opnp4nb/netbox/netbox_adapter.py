@@ -116,6 +116,16 @@ class NetBoxAdapter(InventoryPort):
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
 
+    # ------------------------------------------------------------------
+    # Model type bulk lookup (by slug)
+    # ------------------------------------------------------------------
+
+    async def get_device_types(
+        self, device_types: list[str], cf_firmware_field: str = "firmware_filename"
+    ) -> list[dict[str, Any]]:
+
+        return await self._nb.lookup_firmware_list(device_types, cf_firmware_field)
+
     async def load_rendered_config(
         self, hostname: str, serial_number: str
     ) -> P.DeviceConfig:

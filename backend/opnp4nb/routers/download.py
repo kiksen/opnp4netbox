@@ -2,8 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 import anyio
-import netboxcustom as nbc
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +11,6 @@ from ..authenticate import authenticate_user
 from ..config import config
 from ..crud import base as B
 from ..crud import device as dev
-from ..crud import site as S
 from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import NotFoundError
 from ..helper import files as fh
@@ -88,7 +86,7 @@ async def get_default_config(
 
 
 @download.get(
-    "/config/id/{id}",
+    "/config/{id}",
     description="Download a netbox rendered configuration. ID is the database device id. Not the netbox id!",
 )
 async def get_config_id(
@@ -151,43 +149,22 @@ async def get_netbox_config(
     )
 
 
-@download.get(
-    "/binary",
-    response_class=StreamingResponse,
-    summary="Binary download and stream test",
-    description="Sends a binary files for test downloads!",
-)
-async def download_file():
-    async def iterfile():
-        async with await anyio.open_file("./static/image.bin", "rb") as f:
-            while buffer := await f.read(1024 * 1024):  # 1MB
-                yield buffer
+# @download.get(
+#     "/binary",
+#     response_class=StreamingResponse,
+#     summary="Binary download and stream test",
+#     description="Sends a binary files for test downloads!",
+# )
+# async def download_file():
+#     async def iterfile():
+#         async with await anyio.open_file("./static/image.bin", "rb") as f:
+#             while buffer := await f.read(1024 * 1024):  # 1MB
+#                 yield buffer
 
-    headers = {"Content-Disposition": 'attachment; filename="image.bin"'}
+#     headers = {"Content-Disposition": 'attachment; filename="image.bin"'}
 
-    return StreamingResponse(
-        iterfile(),
-        headers=headers,
-        media_type="application/octet-stream",
-    )
-
-
-@download.get("/sites", summary="Synchronizes all locations with NetBox.")
-async def get_netbox_liste_list(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-    request: Request,
-) -> P.DetailReturn:
-
-    B.require_role(
-        db,
-        user,
-        C.UserRoles.Admin,
-        detailed_message="You need to be Admin to update the netbox site list!",
-    )
-
-    nb_site_list = await S.get_sites_all(db)
-
-    await S.sync_sites_with_netbox(db, nb_site_list)
-
-    return
+#     return StreamingResponse(
+#         iterfile(),
+#         headers=headers,
+#         media_type="application/octet-stream",
+#     )
