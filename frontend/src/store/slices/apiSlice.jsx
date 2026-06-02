@@ -126,7 +126,7 @@ export const pnpApi = createApi({
     updateUserSite: build.mutation({
       query: ({ id, site_slug }) => ({
         url: `/user/${id}/site/${site_slug}`,
-        method: "PUT",
+        method: "PATCH",
         body: {},
       }),
       invalidatesTags: ["User", "Users"],

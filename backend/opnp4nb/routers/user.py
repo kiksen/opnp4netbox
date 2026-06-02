@@ -183,8 +183,8 @@ async def put_user_role(
     return result
 
 
-@user.put("/{id}/site/{site_slug}")
-async def put_user_site(
+@user.patch("/{id}/site/{site_slug}")
+async def patch_user_site(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
@@ -195,7 +195,7 @@ async def put_user_site(
         db,
         user,
         C.UserRoles.Admin,
-        detailed_message="put_user_site",
+        detailed_message="patch_user_site",
         verbose=False,
     )
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Typography } from "@mui/material";
+import Typography from "@mui/material/Typography";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import { useSelector, useDispatch } from "react-redux";
 import InputLabel from "@mui/material/InputLabel";

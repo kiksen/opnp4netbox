@@ -26,7 +26,7 @@ import {
   useUpdateLoginMutation,
 } from "../../../store/slices/apiSlice";
 import { setToken } from "../../../store/slices/appSlice";
-import { Divider } from "@mui/material";
+import Divider from "@mui/material/Divider";
 
 function ResetPassword() {
   const dispatch = useDispatch();
@@ -89,7 +89,6 @@ function ResetPassword() {
 
   // only show password change component if a local use is selected
   if (userObj.user_type != "local") return null;
-
 
   return (
     <>

@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
-import { Typography } from "@mui/material";
-import { Stack } from "@mui/material";
+import Typography from "@mui/material/Typography";
+import Stack from "@mui/material/Stack";
 
 function TopologyElement({ element }) {
   if (!element) return null;

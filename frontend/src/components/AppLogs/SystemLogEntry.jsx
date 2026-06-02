@@ -8,7 +8,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import MicrosoftEntraIDIcon from "../../assets/MicrosoftEntraID.svg";
 
 import { useState } from "react";
-import { Typography } from "@mui/material";
+import Typography from "@mui/material/Typography";
 import { setUserObj } from "../../store/slices/appSlice";
 import { useSelector, useDispatch } from "react-redux";
 
@@ -29,7 +29,6 @@ const SystemLogEntry = ({ log_entry }) => {
     minute: "2-digit",
     second: "2-digit",
   });
-
 
   const handleClickTableLine = () => {
     /* Sets the global clicked userObj */
