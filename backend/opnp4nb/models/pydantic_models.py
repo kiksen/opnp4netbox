@@ -258,10 +258,10 @@ class FileListEntry(BaseModel):
     cdatetime: datetime  # modified
 
 
-class DeviceType(BaseModel):
+class DeviceType(BaseModelConfig):
     device_type: str
     firmware_custom_fied: str
-    firmware_filename: str = ""
-    platform: str = ""
-    flash: str = ""
-    error: str = ""
+    firmware_filename: str | None = ""
+    platform: str | None = ""
+    flash: str | None = ""
+    error: str | None = ""
