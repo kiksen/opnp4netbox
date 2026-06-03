@@ -260,7 +260,7 @@ class FileListEntry(BaseModel):
 
 class DeviceType(BaseModelConfig):
     device_type: str
-    firmware_custom_fied: str
+    firmware_custom_field: str
     firmware_filename: str | None = ""
     platform: str | None = ""
     flash: str | None = ""

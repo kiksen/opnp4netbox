@@ -93,7 +93,10 @@ export const pnpApi = createApi({
       invalidatesTags: ["Devices"],
     }),
     getDeviceTypes: build.query({
-      query: () => `/device/devicetypes`,
+      query: () => `/devicetype`,
+    }),
+    getDeviceType: build.query({
+      query: (deviceType) => `/devicetype/${deviceType}`,
     }),
     getDefaultConfig: build.query({
       query: () => `/download/default`,
@@ -185,6 +188,7 @@ export const {
   useUpdateDeviceFixMutation,
   useGetDeviceLogsQuery,
   useGetDeviceTypesQuery,
+  useGetDeviceTypeQuery,
   useGetDefaultConfigQuery,
   useGetNetboxConfigQuery,
   useGetInfoConfigQuery,

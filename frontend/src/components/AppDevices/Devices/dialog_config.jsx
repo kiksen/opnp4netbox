@@ -113,4 +113,4 @@ function DefaultConfigDialog({
   );
 }
 
-export { DefaultConfigDialog };
+export default DefaultConfigDialog;

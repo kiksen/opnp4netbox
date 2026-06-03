@@ -18,6 +18,7 @@ from .database import asyncLocalSession, create_db_and_tables, engine
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
 from .routers.device import device
+from .routers.devicetype import devicetype
 from .routers.download import download
 from .routers.info import info
 from .routers.login import login
@@ -140,6 +141,7 @@ def create_app() -> FastAPI:
     api_v1 = APIRouter(prefix="/api/v1")
     api_v1.include_router(login)
     api_v1.include_router(device)
+    api_v1.include_router(devicetype)
     api_v1.include_router(site)
     api_v1.include_router(user)
     api_v1.include_router(roles)

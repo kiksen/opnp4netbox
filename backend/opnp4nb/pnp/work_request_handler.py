@@ -1,13 +1,11 @@
-from typing import Callable
 
-from .. import constants as C
 from ..config import config
-from ..messages import MSG
 from ..crud import device as dev
 from ..crud import system_log as system_log
-from ..helper.logging_config import logger
-from ..models.pnp_models import WorkRequestData
 from ..exceptions import NotFoundError
+from ..helper.logging_config import logger
+from ..messages import MSG
+from ..models.pnp_models import WorkRequestData
 from .work_context import WorkContext
 
 

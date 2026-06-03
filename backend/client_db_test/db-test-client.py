@@ -7,7 +7,6 @@ from rich import print as print
 from opnp4nb.crud.base import GetUserType, get_user_or_none
 from opnp4nb.crud.device import get_all_model_types
 from opnp4nb.database import get_db_cli
-from opnp4nb.models import pydantic_models as P
 
 
 async def databaseZeug():

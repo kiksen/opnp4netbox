@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
-from ..config import config
 from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
@@ -20,30 +19,6 @@ from ..ports.inventory_port import InventoryPort
 
 device = APIRouter(prefix="/device")
 
-
-@device.get(
-    "/devicetypes",
-    summary="List all device types",
-    description="This call checks all devices for a valid connection to a site.",
-)
-async def check_device_types(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
-) -> list[P.DeviceType]:
-
-    B.require_role(
-        db,
-        user,
-        [C.UserRoles.Admin],
-    )
-
-    device_types = await dev.get_all_model_types(db)
-    ret_list = await nb.get_device_types(
-        device_types, config.NETBOX.CF_FIRMWARE_FILENAME
-    )
-    print(ret_list)
-    return [P.DeviceType.model_validate(d) for d in ret_list]
 
 
 @device.get(

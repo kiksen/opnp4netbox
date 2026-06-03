@@ -7,8 +7,8 @@ from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
 from opnp4nb.database import create_db_and_tables, engine, get_db_cli
-from opnp4nb.helper.password import PasswordHash
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
+from opnp4nb.helper.password import PasswordHash
 from opnp4nb.models import pydantic_models as P
 
 app = AsyncTyper(no_args_is_help=True)

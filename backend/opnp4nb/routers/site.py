@@ -28,17 +28,6 @@ async def read_sites(
     return await S.get_sites_for_user(db, user.oid)
 
 
-@site.get("/all")
-async def read_sites_all(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-) -> list[P.Site]:
-
-    B.require_role(db, user, C.UserRoles.Admin, detailed_message="get_all_sites")
-
-    return await S.get_sites_all(db)
-
-
 @site.put("/sync", summary="Sync sites from database with netbox instance.")
 async def sync_sites_netbox(
     db: Annotated[AsyncSession, Depends(get_db)],

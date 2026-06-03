@@ -1,18 +1,15 @@
 from typing import Any
 
-import httpx
 from rich import print as print
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
-from ..config import config
-from ..messages import MSG
 from ..crud import base as B
-from ..exceptions import AlreadyExistsError, ServiceError, UnreachbleError
+from ..exceptions import AlreadyExistsError
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
-from ..netbox.netbox_adapter import AsyncNetboxCustom
 
 
 async def get_sites_for_user(

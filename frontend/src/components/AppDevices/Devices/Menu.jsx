@@ -5,8 +5,9 @@ import MenuItem from "@mui/material/MenuItem";
 
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
-import { DefaultConfigDialog } from "./dialog_config.jsx";
-import { OtherDialog } from "./dialog_other.jsx";
+import DefaultConfigDialog from "./dialog_config.jsx";
+import OtherDialog from "./dialog_other.jsx";
+import ImageUpgradeDialog from "./dialog_image.jsx";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -92,6 +93,7 @@ export function LongMenu() {
   // öffnen des Send Default Config Dialoges
   const [open_config_dialog, setOpenConfigDialog] = useState(false);
   const [open_other_dialog, setOpenOtherDialog] = useState(false);
+  const [open_image_dialog, setOpenImageDialog] = useState(false);
 
   useEffect(() => {
     // Show snackbar if user set new work, but an error occured
@@ -128,18 +130,20 @@ export function LongMenu() {
 
       // Scheint nichts zu tun
       dispatch(setDeviceObj(null));
-      console.log("DELETE ", deviceObj);
+      //console.log("DELETE ", deviceObj);
     }
 
-    console.log("Handle Yes Default");
+    //console.log("Handle Yes Default");
     /* Modal schließen */
     setOpenConfigDialog(false);
     setOpenOtherDialog(false);
+    setOpenImageDialog(false);
   };
 
   const handleCloseModal = () => {
     setOpenConfigDialog(false);
     setOpenOtherDialog(false);
+    setOpenImageDialog(false);
   };
 
   const handleOpenMenu = (event) => {
@@ -153,10 +157,8 @@ export function LongMenu() {
        Option is the option.value of the Menu item. 
        It is set if the user klicks an option. Otherwise option is undefined */
 
-    // Menü ausblenden
+    // Menü ausblenden - egal was geklickt wurde, das Menü oder außerhalb
     setAnchorEl(null);
-
-    //console.log("User clickt handleCloseMenu: ", option, "/", deviceObj?.id);
 
     setClickedOption(option);
 
@@ -164,7 +166,6 @@ export function LongMenu() {
       // Dialog einblenden
       setOpenConfigDialog(true);
     } else if (
-      option === IMAGE ||
       option === DELETE ||
       option === DEVICEINFO ||
       option === TOPOLOGY ||
@@ -173,9 +174,14 @@ export function LongMenu() {
     ) {
       // Dialog einblenden
       setOpenOtherDialog(true);
+    } else if (option === IMAGE) {
+      console.log("IMAGE");
+      setOpenImageDialog(true);
     } else {
+      // No option was clicked
       setOpenConfigDialog(false);
       setOpenOtherDialog(false);
+      setOpenImageDialog(false);
       setClickedOption(null);
     }
   };
@@ -191,6 +197,14 @@ export function LongMenu() {
 
       {/* Dies ist das Modal Fenster welches eingeblendet wird wenn "Default
       Config" ausgewählt wird */}
+      <ImageUpgradeDialog
+        open={open_image_dialog}
+        onYes={handleYes}
+        onCancel={handleCloseModal}
+        clicked_option={clicked_option}
+        device_obj={deviceObj}
+      />
+
       <DefaultConfigDialog
         open={open_config_dialog}
         onYes={handleYes}
@@ -236,14 +250,6 @@ export function LongMenu() {
           </MenuItem>
         ))}
       </Menu>
-
-      {/* const MutationSnackbar = ({
-  open,
-  mutation_result,
-  success_message,
-  error_message,
-  severity,
-  onClose, */}
 
       <MutationSnackbar
         open={snackBarWorkOpen}
