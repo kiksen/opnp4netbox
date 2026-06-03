@@ -160,6 +160,17 @@ async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
     )
 
 
+async def handle_image(ctx: WorkContext[WorkResponseData]) -> None:
+
+    if ctx.data.error:
+        await devlog.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            f"Firmware install error: {ctx.data.errorStr}",
+            preferred_username="pnp-service",
+        )
+
+
 # :Mapping[str, WorkResponseHandler]
 URN_WORK_RESPONSE_HANDLERS = {
     C.URN_DEVICEINFO: handle_deviceinfo,
@@ -170,6 +181,7 @@ URN_WORK_RESPONSE_HANDLERS = {
     C.URN_FAULT: handle_fault,
     C.URN_RELOAD: handle_reload,
     C.URN_TOPOLOGY: handle_topology,
+    C.URN_IMAGE: handle_image,
 }
 
 

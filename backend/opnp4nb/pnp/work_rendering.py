@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import Response
 from fastapi.templating import Jinja2Templates
+from netboxcustom.netboxcustom_async import DeviceType
 
 from .. import constants as C
 from ..config import config
@@ -94,17 +95,13 @@ class WorkImageStrategy(WorkBaseStrategy):
         #     self.ctx.nb, self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
         # )
 
-        infos = await self.ctx.nb.find_firmware_for_model(
+        infos: DeviceType = await self.ctx.nb.find_firmware_for_model(
             self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
         )
         print(infos)
-        sourceFilename: str = (
-            config.IMAGE_SERVER + infos[config.NETBOX.CF_FIRMWARE_FILENAME]
-        )
+        sourceFilename: str = config.IMAGE_SERVER + infos.firmware_filename
 
-        destFilename: str = (
-            f"{infos['flash']}{infos[config.NETBOX.CF_FIRMWARE_FILENAME]}"
-        )
+        destFilename: str = f"{infos.flash}{infos.firmware_filename}"
 
         self.jinja_data.update(
             {

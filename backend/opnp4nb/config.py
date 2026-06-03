@@ -165,7 +165,7 @@ class Settings(BaseSettings):
     LOG: Logging = Logging()
     CACHE: Cache = Cache()
 
-    XML_DUMP: bool = True
+    XML_DUMP: bool = False
     XML_PATH: Path = GLOBAL_BASE_DIR / "example_xml"
 
     # if DSN is != "" sentry init will be executed

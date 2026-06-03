@@ -81,12 +81,13 @@ class WorkBaseData:
 
 @dataclass
 class WorkResponseData(WorkBaseData):
-    software_version: str
-    image_file: str
-    pnp_profile_name: str
-    primary_chassis_udi: str
     stack_info: dict[str, Any]
     stack_list: list[dict[str, Any]]
+
+    software_version: str = ""
+    image_file: str = ""
+    pnp_profile_name: str = ""
+    primary_chassis_udi: str = ""
 
     hostname: str = ""
     response_urn: str = ""
@@ -110,6 +111,10 @@ class WorkResponseData(WorkBaseData):
 
     def __init__(self, xml_str: str):
         super().__init__(xml_str)
+
+        # mutable fields initialisieren - geht nicht als Klassenattribut
+        self.stack_info: dict[str, Any] = {}
+        self.stack_list: list[dict[str, Any]] = []
 
         self.correlator = jmespath.search('pnp.response."@correlator"', self.data)
         self.response_urn = jmespath.search('pnp.response."@xmlns"', self.data)

@@ -104,7 +104,7 @@ class NetBoxAdapter(InventoryPort):
 
     async def find_firmware_for_model(
         self, model_type: str, firmware_field: str = "firmware_filename"
-    ) -> dict[str, Any]:
+    ) -> DeviceType:
         try:
             return await self._nb.lookup_firmware_by_model_type(
                 model_type, firmware_field
@@ -122,7 +122,7 @@ class NetBoxAdapter(InventoryPort):
 
     async def get_device_types(
         self, device_types: list[str], cf_firmware_field: str = "firmware_filename"
-    ) -> list[dict[str, Any]]:
+    ) -> list[DeviceType]:
 
         return await self._nb.lookup_firmware_list(device_types, cf_firmware_field)
 

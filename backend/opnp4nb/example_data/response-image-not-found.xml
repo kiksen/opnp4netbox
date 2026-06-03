@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:FO12345">
+  <response xmlns="urn:cisco:pnp:image-install" correlator="CiscoPnP-1.0-R22.80719-I27415-P425-T118243840-4" success="0">
+    <errorInfo>
+      <errorSeverity>ERROR</errorSeverity>
+      <errorCode>PnP Service Error 1803</errorCode>
+      <errorMessage>Source file not found</errorMessage>
+    </errorInfo>
+    <serviceLog>
+</serviceLog>
+  </response>
+</pnp>
