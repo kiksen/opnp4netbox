@@ -97,7 +97,7 @@ class WorkImageStrategy(WorkBaseStrategy):
         infos = await self.ctx.nb.find_firmware_for_model(
             self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
         )
-
+        print(infos)
         sourceFilename: str = (
             config.IMAGE_SERVER + infos[config.NETBOX.CF_FIRMWARE_FILENAME]
         )

@@ -6,7 +6,7 @@ from netboxcustom.exceptions import (
     NetboxCustomLookupError,
     NetboxCustomNotFoundError,
 )
-from netboxcustom.netboxcustom_async import AsyncNetboxCustom
+from netboxcustom.netboxcustom_async import AsyncNetboxCustom, DeviceType
 
 from ..exceptions import ChangeError, NotFoundError, WrongValueError
 from ..models import pydantic_models as P

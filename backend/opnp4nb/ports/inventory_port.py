@@ -69,7 +69,7 @@ class InventoryPort(abc.ABC):
     @abc.abstractmethod
     async def find_firmware_for_model(
         self, model_type: str, firmware_field: str = "firmware_filename"
-    ) -> dict[str, Any]:
+    ) -> Any:
         """
         Return the device-type dict for the given model.
 
