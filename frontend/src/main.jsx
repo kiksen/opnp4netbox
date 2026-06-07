@@ -8,25 +8,33 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import store from "./store/store.jsx";
 import { Provider } from "react-redux";
-import { createTheme, ThemeProvider } from "@mui/material/styles";
+import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { BrowserRouter } from "react-router-dom";
-import { msalInstance } from "./msalInstance.js";
+import { msalInstance, initializeMsal } from "./msalInstance.js";
 import { MsalProvider } from "@azure/msal-react";
-import { darkAdmimTheme, lightAdminTheme } from "./themes/adminGreen.js";
+import { lightAdminTheme } from "./themes/adminGreen.js";
 
-const root = createRoot(document.getElementById("root"));
-root.render(
-  <StrictMode>
-    <Provider store={store}>
-      <MsalProvider instance={msalInstance}>
-        <ThemeProvider theme={lightAdminTheme}>
-          <CssBaseline />
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </ThemeProvider>
-      </MsalProvider>
-    </Provider>
-  </StrictMode>,
-);
+async function bootstrap() {
+  const response = await fetch("/config.json");
+  const data = await response.json();
+  await initializeMsal(data);
+
+  const root = createRoot(document.getElementById("root"));
+  root.render(
+    <StrictMode>
+      <Provider store={store}>
+        <MsalProvider instance={msalInstance}>
+          <ThemeProvider theme={lightAdminTheme}>
+            <CssBaseline />
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </ThemeProvider>
+        </MsalProvider>
+      </Provider>
+    </StrictMode>,
+  );
+}
+
+bootstrap();
