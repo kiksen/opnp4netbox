@@ -1,4 +1,5 @@
 import enum
+from uuid import UUID
 
 # import enum
 # import uuid
@@ -33,7 +34,9 @@ async def get_site(
     site = result.scalars().one_or_none()
 
     if not site:
-        raise NotFoundError(message=MSG.BASE.SITE_NOT_FOUND.format(slug=site_slug), model="Site")
+        raise NotFoundError(
+            message=MSG.BASE.SITE_NOT_FOUND.format(slug=site_slug), model="Site"
+        )
 
     if verbose:
         print(MSG.BASE.GET_SITES.format(detail=detailed_message, site=site))
@@ -43,7 +46,7 @@ async def get_site(
 
 async def get_user_or_none(
     db: AsyncSession,
-    where_str: str | int,
+    where: str | int | UUID,
     id_type: GetUserType,
 ) -> D.User | None:
     """
@@ -56,17 +59,13 @@ async def get_user_or_none(
     ]
 
     if id_type == GetUserType.id:
-        statement = (
-            select(D.User).where(D.User.id == where_str).options(*eager_loads)
-        )
+        statement = select(D.User).where(D.User.id == where).options(*eager_loads)
     elif id_type == GetUserType.oid:
-        statement = (
-            select(D.User).where(D.User.oid == where_str).options(*eager_loads)
-        )
+        statement = select(D.User).where(D.User.oid == where).options(*eager_loads)
     elif id_type == GetUserType.preferred_username:
         statement = (
             select(D.User)
-            .where(func.lower(D.User.preferred_username) == func.lower(where_str))
+            .where(func.lower(D.User.preferred_username) == func.lower(where))
             .options(*eager_loads)
         )
     else:
@@ -81,7 +80,7 @@ async def get_user_or_none(
 # T = TypeVar("T", int, str)
 async def get_userX(
     db: AsyncSession,
-    where_str: str | int,
+    where_value: str | int | UUID,
     id_type: GetUserType,
     detailed_message: str = "",
     verbose: bool = False,
@@ -90,12 +89,12 @@ async def get_userX(
     Checks if an entry/device exists in the database!
     Used by authenticate
     """
-    user = await get_user_or_none(db, where_str, id_type)
+    user = await get_user_or_none(db, where_value, id_type)
 
     if not user:
         raise NotFoundError(
             model="User",
-            message=MSG.BASE.USER_NOT_FOUND.format(where=where_str),
+            message=MSG.BASE.USER_NOT_FOUND.format(where=where_value),
             detailed_message=f"{detailed_message}/{id_type.name}",
         )
 
@@ -206,13 +205,14 @@ async def get_work(
 
 
 async def get_role(
-    db: AsyncSession, role: C.UserRoles, detailed_message: str = "", verbose: bool = False
+    db: AsyncSession,
+    role: C.UserRoles,
+    detailed_message: str = "",
+    verbose: bool = False,
 ) -> D.Role:
 
     query = (
-        select(D.Role)
-        .where(D.Role.role == role)
-        .options(selectinload(D.Role.works))
+        select(D.Role).where(D.Role.role == role).options(selectinload(D.Role.works))
     )
     result = await db.execute(query)
     role_obj = result.scalars().one_or_none()
@@ -249,7 +249,13 @@ def require_role(
     if user.role.role not in required_roles:
         role_str_list = [str(r.value) for r in required_roles]
 
-        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_ROLE.format(roles=role_str_list, detail=detailed_message, user_role=user.role.role.name))
+        raise PermissionDeniedError(
+            MSG.BASE.PERMISSION_DENIED_ROLE.format(
+                roles=role_str_list,
+                detail=detailed_message,
+                user_role=user.role.role.name,
+            )
+        )
 
     return user
 
@@ -274,7 +280,9 @@ def require_site_slug(site_slug: str, user: D.User):
 
     # check site
     if site_slug not in site_list:
-        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_SITE_SLUG.format(site_slug=site_slug))
+        raise PermissionDeniedError(
+            MSG.BASE.PERMISSION_DENIED_SITE_SLUG.format(site_slug=site_slug)
+        )
 
 
 def require_site(site: D.Site, user: D.User):
@@ -295,9 +303,17 @@ def require_site(site: D.Site, user: D.User):
 
     # check site
     if site not in user.sites:
-        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_SITE.format(site=site.slug))
+        raise PermissionDeniedError(
+            MSG.BASE.PERMISSION_DENIED_SITE.format(site=site.slug)
+        )
 
 
 def require_work(work: D.Work, user: D.User):
     if work not in user.role.works:
-        raise PermissionDeniedError(MSG.BASE.PERMISSION_DENIED_WORK.format(username=user.preferred_username, work=work.description, allowed_works=user.role.works))
+        raise PermissionDeniedError(
+            MSG.BASE.PERMISSION_DENIED_WORK.format(
+                username=user.preferred_username,
+                work=work.description,
+                allowed_works=user.role.works,
+            )
+        )

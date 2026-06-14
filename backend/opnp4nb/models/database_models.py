@@ -1,6 +1,6 @@
-import uuid
 from datetime import datetime, timezone
 from typing import Any, List
+from uuid import UUID, uuid4
 
 from rich import print as print
 from sqlalchemy import (  # Text,
@@ -13,6 +13,8 @@ from sqlalchemy import (  # Text,
     Integer,
     String,
     Table,
+    Uuid,
+    inspect,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -30,8 +32,8 @@ class Device(Base):
     udi: Mapped[str] = mapped_column(String(250), nullable=False, unique=True)
 
     # used to have unique file names for config transfers!
-    uuid: Mapped[str] = mapped_column(
-        String(64), nullable=False, default=lambda: str(uuid.uuid4())
+    uuid: Mapped[UUID] = mapped_column(
+        Uuid(native_uuid=False), nullable=False, default=uuid4
     )
 
     # hostnames can be found in work-request or device info messages
@@ -131,10 +133,10 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # Lambda function so every user gets its own uuid, otherwise uuid.uuid4 is only executes once when database_models is loaded
-    oid: Mapped[str] = mapped_column(
-        String(100), nullable=False, unique=True, default=lambda: str(uuid.uuid4())
+    oid: Mapped[UUID] = mapped_column(
+        Uuid(native_uuid=False), nullable=False, unique=True, default=uuid4
     )
+
     name: Mapped[str] = mapped_column(String(75), nullable=False, unique=False)
     preferred_username: Mapped[str] = mapped_column(
         String(100), nullable=False, unique=True, index=True
@@ -264,7 +266,10 @@ class Role(Base):
     )
 
     def __repr__(self):
-        return f"<Role: {self.role.value} {self.works}>"
+        # Avoid triggering a lazy-load of `works` (would raise MissingGreenlet
+        # inside an async session); only show it when already loaded.
+        works = self.works if "works" not in inspect(self).unloaded else "<unloaded>"
+        return f"<Role: {self.role.value} {works}>"
 
     def as_dict(self, works: bool = False) -> dict[str, Any]:
         d: dict[str, Any] = {

@@ -52,10 +52,11 @@ async def get_default_config(
     db: Annotated[AsyncSession, Depends(get_db)],
     uuid_str: str,
 ):
-    uuid_str = str(UUID(uuid_str))
+    uuid_obj = UUID(uuid_str)
+    uuid_str = str(uuid_obj)
 
     try:
-        device = await dev.exists_device_byUUID(db, uuid_str)
+        device = await dev.exists_device_byUUID(db, uuid_obj)
     except NotFoundError as e:
         return Response(
             f"{e.message}",
@@ -121,10 +122,11 @@ async def get_netbox_config(
     uuid_str: str,
 ):
 
-    uuid_str = str(UUID(uuid_str))
+    uuid_obj = UUID(uuid_str)
+    uuid_str = str(uuid_obj)
 
     try:
-        device = await dev.exists_device_byUUID(db, uuid_str)
+        device = await dev.exists_device_byUUID(db, uuid_obj)
     except NotFoundError as e:
         return Response(
             f"{e.message}",

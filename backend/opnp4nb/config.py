@@ -70,7 +70,7 @@ class Logging(BaseModel):
 class EntraTokenSettings(BaseModel):
     APP_ID: str = "app-id"
     TENANT_ID: str = "tenant-id"
-    ALG: list[str] = ["RS256"]
+    ALG: str = "RS256"
 
     @computed_field
     @property
@@ -98,7 +98,7 @@ class LocalTokenSettings(BaseModel):
     AUDIENCE: str = "local"
     # set random string
     SECRET: str = secrets.token_hex(32)
-    ALG: list[str] = ["HS256"]
+    ALG: str = "HS256"
 
 
 class Netbox(BaseModel):

@@ -20,7 +20,6 @@ from ..ports.inventory_port import InventoryPort
 device = APIRouter(prefix="/device")
 
 
-
 @device.get(
     "",
     summary="Get all devices",
@@ -32,7 +31,7 @@ async def read_item(
 ) -> list[P.Device]:
 
     B.require_role(db, user, C.UserRoles.Admin, "get_all_devices")
-    liste = await dev.get_all_devices(db, user.oid)
+    liste = await dev.get_all_devices(db)
 
     logger.debug(MSG.DEVICE.DEBUG_HALLO)
 

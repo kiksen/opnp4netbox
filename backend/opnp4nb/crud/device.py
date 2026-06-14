@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Sequence
+from uuid import UUID
 
 from rich import print as print
 from sqlalchemy import distinct, select
@@ -61,18 +62,18 @@ async def exists_device_byUDI(db: AsyncSession, udi_str: str) -> D.Device:
 
 
 async def exists_device_byUUID(
-    session: AsyncSession, uuid_str: str, verbose: bool = False
+    session: AsyncSession, uuid_value: UUID, verbose: bool = False
 ) -> D.Device:
     """
     Checks if an device/device exists in the database using the UUID
     """
 
-    query = select(D.Device).where(D.Device.uuid == uuid_str)
+    query = select(D.Device).where(D.Device.uuid == uuid_value)
     result = await session.execute(query)
     device = result.scalars().one_or_none()
 
     if not device:
-        raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UUID.format(uuid=uuid_str))
+        raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UUID.format(uuid=uuid_value))
 
     return device
 
@@ -292,7 +293,7 @@ async def get_devices_for_siteSlug(
     return [P.Device.model_validate(dev) for dev in devices]
 
 
-async def get_all_devices(session: AsyncSession, user_oid: str) -> list[P.Device]:
+async def get_all_devices(session: AsyncSession) -> list[P.Device]:
     """
     Read all sites from database.
     """

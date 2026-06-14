@@ -38,7 +38,7 @@ def decode_token(token_str: str) -> P.JWTTokenBase:
                 "verify_exp": False,
                 "verify_aud": False,
             },
-            algorithms=["RS256", "HS256"],
+            algorithms=[config.LOCAL_TOKEN.ALG, config.ENTRA.ALG],
         )
 
         # validate token against pydantic
@@ -110,14 +110,14 @@ async def authenticate_user(
     elif decoded_token.iss == config.ENTRA.ISS_V2:
         secret = load_entra_signing_key(token_str, verbose=verbose)
         valid_token = verify_signature(
-            token_str, secret, config.ENTRA.ALG, config.ENTRA.AUDIENCE
+            token_str, secret, [config.ENTRA.ALG], config.ENTRA.AUDIENCE
         )
         token_type = C.UserType.entra
     elif decoded_token.iss == config.LOCAL_TOKEN.ISS_LOCAL:
         valid_token = verify_signature(
             token_str,
             config.LOCAL_TOKEN.SECRET,
-            config.LOCAL_TOKEN.ALG,
+            [config.LOCAL_TOKEN.ALG],
             config.LOCAL_TOKEN.AUDIENCE,
         )
         token_type = C.UserType.local
@@ -133,7 +133,7 @@ async def authenticate_user(
 
     user = await B.get_user_or_none(
         db,
-        str(valid_token.oid),
+        valid_token.oid,
         B.GetUserType.oid,
     )
 
@@ -149,12 +149,9 @@ async def authenticate_user(
             preferred_username=valid_token.preferred_username,
             user_type=token_type,
         )
-        if verbose:
-            print(
-                MSG.AUTH.CREATING_ENTRA_USER.format(
-                    username=new_user.preferred_username
-                )
-            )
+        logger.info(
+            MSG.AUTH.CREATING_ENTRA_USER.format(username=new_user.preferred_username)
+        )
         user = await U.create_entra_user(db, new_user, verbose=verbose)
 
     if user:

@@ -175,7 +175,7 @@ class NewUser(LoginUser):
 
 class User(BaseModelConfig):
     id: int
-    oid: str
+    oid: UUID
     name: str
     preferred_username: EmailStr
     user_type: C.UserType
@@ -265,3 +265,4 @@ class DeviceType(BaseModelConfig):
     platform: str | None = ""
     flash: str | None = ""
     error: str | None = ""
+    image_server: str | None = ""

@@ -7,8 +7,11 @@ from sqlalchemy import select
 
 from opnp4nb import constants as C
 from opnp4nb.crud import device as crud
+from opnp4nb.crud import device_log as devlog
 from opnp4nb.exceptions import ChangeError, NotFoundError
 from opnp4nb.models import database_models as D
+
+pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 # --------------------------------------------------------------------------- #
 # Mock-Klassen                                                                 #
@@ -47,7 +50,7 @@ FIXTURE_UDI = "PID:FIXTURE-MODEL,VID:V01,SN:REMOVED_SECRET_17"
 
 
 @pytest.fixture
-def device(db_session):
+async def device(db_session):
     """Creates a D.Device in the DB, yields it, removes it afterwards."""
     d = D.Device(
         udi=FIXTURE_UDI,
@@ -60,29 +63,29 @@ def device(db_session):
         work_status=C.PnpWorkStatus.WAITING,
     )
     db_session.add(d)
-    db_session.commit()
+    await db_session.commit()
     yield d
     # Cleanup – device may already be deleted (test_delete_device_removes_logs)
     try:
-        db_session.refresh(d)
-        db_session.delete(d)
-        db_session.commit()
+        await db_session.refresh(d)
+        await db_session.delete(d)
+        await db_session.commit()
     except Exception:
-        db_session.rollback()
+        await db_session.rollback()
 
 
 @pytest.fixture
-def site(db_session):
+async def site(db_session):
     """Reads the 'dahn' site that setup_db creates."""
     q = select(D.Site).where(D.Site.slug == "dahn")
-    return db_session.scalars(q).one()
+    return (await db_session.execute(q)).scalars().one()
 
 
 @pytest.fixture
-def admin_user(db_session):
+async def admin_user(db_session):
     """Reads the admin test-user that setup_db creates."""
     q = select(D.User).where(D.User.preferred_username == "Max.Adminmann@max.de")
-    return db_session.scalars(q).one()
+    return (await db_session.execute(q)).scalars().one()
 
 
 # --------------------------------------------------------------------------- #
@@ -90,7 +93,7 @@ def admin_user(db_session):
 # --------------------------------------------------------------------------- #
 
 
-def test_add_and_find_device(db_session):
+async def test_add_and_find_device(db_session):
     """add_device → exists_device_byUDI + exists_device_byUUID"""
     udi = "PID:TEST-ADD,VID:V01,SN:REMOVED_SECRET_5"
     d = D.Device(
@@ -102,31 +105,31 @@ def test_add_and_find_device(db_session):
         work=C.PnpWork.BACKOFF,
         work_status=C.PnpWorkStatus.WAITING,
     )
-    added = crud.add_device(db_session, d)
+    added = await crud.add_device(db_session, d)
     try:
-        found_udi = crud.exists_device_byUDI(db_session, udi)
+        found_udi = await crud.exists_device_byUDI(db_session, udi)
         assert found_udi is not None
         assert found_udi.udi == udi
 
-        found_uuid = crud.exists_device_byUUID(db_session, added.uuid)
+        found_uuid = await crud.exists_device_byUUID(db_session, added.uuid)
         assert found_uuid is not None
         assert found_uuid.uuid == added.uuid
     finally:
-        db_session.delete(added)
-        db_session.commit()
+        await db_session.delete(added)
+        await db_session.commit()
 
 
-def test_not_found_raises(db_session):
+async def test_not_found_raises(db_session):
     """exists_device_byUDI raises NotFoundError; exists_device returns None"""
     with pytest.raises(NotFoundError):
-        crud.exists_device_byUDI(db_session, "PID:GHOST,VID:V99,SN:NOBODY")
+        await crud.exists_device_byUDI(db_session, "PID:GHOST,VID:V99,SN:NOBODY")
 
     mock = MockWorkData(udi="PID:GHOST,VID:V99,SN:NOBODY")
-    result = crud.exists_device(db_session, mock)
+    result = await crud.exists_device(db_session, mock)
     assert result is None
 
 
-def test_create_device_if_needed(db_session):
+async def test_create_device_if_needed(db_session):
     """Idempotenz: zweiter Aufruf gibt selbes Device zurück, kein Duplikat."""
     udi = "PID:IDEM-MODEL,VID:V01,SN:REMOVED_SECRET_39"
     d1 = D.Device(
@@ -138,7 +141,7 @@ def test_create_device_if_needed(db_session):
         work=C.PnpWork.BACKOFF,
         work_status=C.PnpWorkStatus.WAITING,
     )
-    first = crud.create_device_if_needed(db_session, d1)
+    first = await crud.create_device_if_needed(db_session, d1)
     try:
         d2 = D.Device(
             udi=udi,  # same UDI → should return existing
@@ -149,49 +152,49 @@ def test_create_device_if_needed(db_session):
             work=C.PnpWork.BACKOFF,
             work_status=C.PnpWorkStatus.WAITING,
         )
-        second = crud.create_device_if_needed(db_session, d2)
+        second = await crud.create_device_if_needed(db_session, d2)
         assert first.id == second.id  # same row, no duplicate
     finally:
-        db_session.delete(first)
-        db_session.commit()
+        await db_session.delete(first)
+        await db_session.commit()
 
 
-def test_create_or_update_device(db_session):
+async def test_create_or_update_device(db_session):
     """Neu anlegen; zweiter Aufruf mit neuer IP → ip_address aktualisiert."""
     udi = "PID:COUD-MODEL,VID:V01,SN:REMOVED_SECRET_7"
     mock = MockWorkRequestData(udi=udi, ip_address="10.3.3.1")
-    created = crud.create_or_update_device(db_session, mock)
+    created = await crud.create_or_update_device(db_session, mock)
     try:
         assert created.udi == udi
         assert created.ip_address == "10.3.3.1"
 
         mock2 = MockWorkRequestData(udi=udi, ip_address="10.3.3.99")
-        updated = crud.create_or_update_device(db_session, mock2)
+        updated = await crud.create_or_update_device(db_session, mock2)
         assert updated.id == created.id
         assert updated.ip_address == "10.3.3.99"
     finally:
-        db_session.refresh(created)
-        db_session.delete(created)
-        db_session.commit()
+        await db_session.refresh(created)
+        await db_session.delete(created)
+        await db_session.commit()
 
 
-def test_update_device_fields(device, db_session):
+async def test_update_device_fields(device, db_session):
     """update_device schreibt ip_address, correlator, last_seen."""
     old_last_seen = device.last_seen
     mock = MockWorkData(
         udi=FIXTURE_UDI, ip_address="10.99.99.99", correlator="new-corr"
     )
-    crud.update_device(db_session, device, mock)
+    await crud.update_device(db_session, device, mock)
 
     assert device.ip_address == "10.99.99.99"
     assert device.correlator == "new-corr"
     assert device.last_seen >= old_last_seen
 
 
-def test_update_work_status(device, db_session):
+async def test_update_work_status(device, db_session):
     """update_device_work_status setzt work + work_status korrekt."""
     mock = MockWorkData(udi=FIXTURE_UDI, ip_address="10.0.0.10", correlator="ws-corr")
-    crud.update_device_work_status(
+    await crud.update_device_work_status(
         db_session,
         device,
         C.PnpWork.DEFAULT_CONFIG,
@@ -202,22 +205,22 @@ def test_update_work_status(device, db_session):
     assert device.work_status == C.PnpWorkStatus.WORKING
 
 
-def test_update_work_byUser_blocks_when_working(device, db_session, admin_user):
+async def test_update_work_byUser_blocks_when_working(device, db_session, admin_user):
     """ChangeError wenn work_status == WORKING."""
     device.work_status = C.PnpWorkStatus.WORKING
-    db_session.commit()
+    await db_session.commit()
 
     with pytest.raises(ChangeError):
-        crud.update_device_work_status_byUser(
+        await crud.update_device_work_status_byUser(
             db_session, device, admin_user, C.PnpWork.DEFAULT_CONFIG
         )
 
 
-def test_update_work_byUser_success(device, db_session, admin_user):
+async def test_update_work_byUser_success(device, db_session, admin_user):
     """update_device_work_status_byUser setzt work, Status → WAITING."""
     assert device.work_status == C.PnpWorkStatus.WAITING  # pre-condition
 
-    result = crud.update_device_work_status_byUser(
+    result = await crud.update_device_work_status_byUser(
         db_session, device, admin_user, C.PnpWork.NETBOX_CONFIG
     )
     assert device.work == C.PnpWork.NETBOX_CONFIG
@@ -225,41 +228,41 @@ def test_update_work_byUser_success(device, db_session, admin_user):
     assert result is not None  # returns P.DetailReturn
 
 
-def test_assign_site_and_query(device, db_session, site):
+async def test_assign_site_and_query(device, db_session, site):
     """update_device_site_by_siteSlug2 + get_devices_for_siteSlug."""
-    crud.update_device_site_by_siteSlug2(db_session, device, "dahn")
+    await crud.update_device_site_by_siteSlug2(db_session, device, "dahn")
     assert device.site is not None
     assert device.site.slug == "dahn"
 
-    devices_in_site = crud.get_devices_for_siteSlug(db_session, "dahn")
+    devices_in_site = await crud.get_devices_for_siteSlug(db_session, "dahn")
     udis = [d.udi for d in devices_in_site]
     assert FIXTURE_UDI in udis
 
 
-def test_delete_device_removes_logs(device, db_session):
+async def test_delete_device_removes_logs(device, db_session):
     """Logs anlegen, Device löschen → Device + Logs weg."""
     device_id = device.id
-    crud.add_log_device_id(db_session, device_id, "log before delete", "tester")
-    crud.add_log_device_id(db_session, device_id, "another log", "tester")
+    await devlog.add_log_device_id(db_session, device_id, "log before delete", "tester")
+    await devlog.add_log_device_id(db_session, device_id, "another log", "tester")
 
-    crud.delete_device(db_session, device)
+    await crud.delete_device(db_session, device)
 
     with pytest.raises(NotFoundError):
-        crud.exists_device_byUDI(db_session, FIXTURE_UDI)
+        await crud.exists_device_byUDI(db_session, FIXTURE_UDI)
 
     log_q = select(D.DeviceLog).where(D.DeviceLog.device_id == device_id)
-    remaining_logs = db_session.scalars(log_q).all()
+    remaining_logs = (await db_session.execute(log_q)).scalars().all()
     assert len(remaining_logs) == 0
 
 
-def test_logging_and_get_last_logs(device, db_session):
+async def test_logging_and_get_last_logs(device, db_session):
     """add_log_device_id × 3, get_last_logs gibt sie zurück (Limit)."""
-    crud.add_log_device_id(db_session, device.id, "log one", "user1")
-    crud.add_log_device_id(db_session, device.id, "log two", "user2")
-    crud.add_log_device_id(db_session, device.id, "log three", "user3")
+    await devlog.add_log_device_id(db_session, device.id, "log one", "user1")
+    await devlog.add_log_device_id(db_session, device.id, "log two", "user2")
+    await devlog.add_log_device_id(db_session, device.id, "log three", "user3")
 
-    logs = crud.get_last_logs(db_session, device.id, limit=2)
+    logs = await devlog.get_last_logs(db_session, device.id, limit=2)
     assert len(logs) == 2
 
-    all_logs = crud.get_last_logs(db_session, device.id, limit=10)
+    all_logs = await devlog.get_last_logs(db_session, device.id, limit=10)
     assert len(all_logs) == 3

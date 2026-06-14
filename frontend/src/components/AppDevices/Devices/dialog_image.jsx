@@ -75,7 +75,8 @@ function ImageUpgradeDialog({
                   ["Custom Field", data.firmware_custom_field],
                   ["Platform", data.platform],
                   ["Image Filename", data.firmware_filename],
-                  ["Flash Destination", data.flash],
+                  ["Image Source", data.image_server],
+                  ["Image Destination", data.flash],
                 ].map(([label, value]) => (
                   <Box
                     key={label}

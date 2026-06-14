@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import UUID
 
 from rich import print as print
 from sqlalchemy import delete, select
@@ -13,7 +14,7 @@ from ..models import pydantic_models as P
 
 
 async def get_sites_for_user(
-    db: AsyncSession, user_oid: str, verbose: bool = False
+    db: AsyncSession, user_oid: UUID, verbose: bool = False
 ) -> list[P.Site]:
     """
     Read all sites from database for a specific user.

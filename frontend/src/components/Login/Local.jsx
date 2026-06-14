@@ -23,8 +23,12 @@ import { useColorScheme, useTheme } from "@mui/material/styles";
 import { useId, useState, useEffect } from "react";
 import { useUpdateLoginMutation } from "../../store/slices/apiSlice";
 import { setToken } from "../../store/slices/appSlice";
+import MutationSnackbar from "../MutationSnackbar/MutationSnackbar";
 
 function LocalLogin() {
+  const [showSnackBar, setShowSnackBar] = useState(false);
+  const [ErrorMessage, setErrorMessage] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const outlinedPasswordId = useId();
   const outlinedUsernameId = useId();
@@ -51,11 +55,34 @@ function LocalLogin() {
     setPassword(event.target.value);
   };
 
+  const handleCloseSnackbar = () => {
+    setShowSnackBar(false);
+    login_result.reset();
+  };
+
   useEffect(() => {
     if (login_result.isSuccess === true) {
       dispatch(setToken(login_result.data.token));
     }
   }, [login_result.isSuccess]);
+
+  useEffect(() => {
+    if (login_result.isError === true) {
+      const detail = login_result.error?.data?.detail;
+
+      setErrorMessage(
+        detail?.message
+          ? detail.message
+          : Array.isArray(detail)
+          ? detail.map((e) => e.msg ?? e.message ?? String(e)).join(", ")
+          : typeof detail === "string"
+          ? detail
+          : "Unknown error",
+      );
+
+      setShowSnackBar(true);
+    }
+  }, [login_result.isError]);
 
   const handleLoginButton = () => {
     sendLogin({ username, password });
@@ -124,6 +151,14 @@ function LocalLogin() {
           Login
         </Button>
       </Box>
+      <MutationSnackbar
+        open={showSnackBar}
+        mutation_result={login_result}
+        success_message=""
+        error_message={ErrorMessage}
+        severity="error"
+        onClose={handleCloseSnackbar}
+      />
     </>
   );
 }

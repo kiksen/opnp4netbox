@@ -34,7 +34,7 @@ async def get_all_users(db: AsyncSession, verbose: bool = False) -> list[P.User]
     return [P.User.model_validate(user) for user in all_users]
 
 
-async def get_me(db: AsyncSession, user_oid: str, verbose: bool = False) -> P.User:
+async def get_me(db: AsyncSession, user_oid: UUID, verbose: bool = False) -> P.User:
     """
     Get loged on user.
     user_oid is usually comming from request.state.token.oid
@@ -171,16 +171,21 @@ async def login_user(
     Returns the access token as P.LoginToken and the refresh token as string
     """
 
-    user: D.User = await B.get_userX(
-        db, client_user.preferred_username, B.GetUserType.preferred_username
-    )
+    try:
+        user: D.User = await B.get_userX(
+            db, client_user.preferred_username, B.GetUserType.preferred_username
+        )
+    except NotFoundError:
+        # switch user not found error to general login failed error
+        print("HIER HIER")
+        raise PermissionDeniedError(MSG.USER.LOGIN_FAILED)
 
     logged_in = PasswordHash.verify_password(
         client_user.password_clear, user.password_hash
     )
 
     if not logged_in:
-        raise PermissionDeniedError(MSG.USER.WRONG_PASSWORD)
+        raise PermissionDeniedError(MSG.USER.LOGIN_FAILED)
 
     access_token_model = P.JWTTokenBase(
         aud="local",
@@ -188,11 +193,11 @@ async def login_user(
         exp=int((datetime.now() + timedelta(hours=8)).timestamp()),
         preferred_username=user.preferred_username,
         name=user.name,
-        oid=UUID(user.oid),
+        oid=user.oid,
     )
 
-    # pydantic to dict
-    access_token_dict = access_token_model.model_dump()
+    # pydantic to dict (mode="json" -> UUID/datetime werden JSON-serialisierbar)
+    access_token_dict = access_token_model.model_dump(mode="json")
 
     access_token = jwt.encode(
         access_token_dict, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG
@@ -204,11 +209,11 @@ async def login_user(
         exp=int((datetime.now() + timedelta(hours=24 * 3)).timestamp()),
         preferred_username=user.preferred_username,
         name=user.name,
-        oid=UUID(user.oid),
+        oid=user.oid,
     )
 
-    # pydantic to dict
-    refresh_token_dict = refresh_token_model.model_dump()
+    # pydantic to dict (mode="json" -> UUID/datetime werden JSON-serialisierbar)
+    refresh_token_dict = refresh_token_model.model_dump(mode="json")
 
     refresh_token = jwt.encode(
         refresh_token_dict, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG

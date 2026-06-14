@@ -47,7 +47,7 @@ const MutationSnackbar = ({
 }) => {
   /* muss einen gültigen Wert haben, welcher ist egal damit es kein Problem beim rendern von Select gibt,
   ursprünglich war hier userObj.role.role, aber das ist zu dem Zeitpunkt nicht sicher geladen */
-
+  console.log(error_message);
   return (
     <Snackbar
       open={open}
