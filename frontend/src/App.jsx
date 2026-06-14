@@ -22,6 +22,7 @@ function MainLayout() {
   //const [count, setCount] = useState(0)
   const theme = useTheme();
   const token = useSelector((state) => state.app.token);
+  const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
   const dispatch = useDispatch();
 
@@ -33,6 +34,32 @@ function MainLayout() {
   const isAuthenticated = useIsAuthenticated();
 
   if (!isAuthenticated && !token) return <Login />;
+
+  console.log(logged_on_user);
+
+  if (logged_on_user && logged_on_user.role.role == "NoPermission") {
+    return (
+      <>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            height: "100vh",
+            overflow: "hidden",
+          }}
+        >
+          {/* Navbar */}
+          <Box>
+            <Navbar />
+          </Box>
+          <Box>
+            <Typography>You don't have any permissions.</Typography>
+            <Typography>Your role: {logged_on_user.role.role}</Typography>
+          </Box>
+        </Box>
+      </>
+    );
+  }
 
   return (
     <>
