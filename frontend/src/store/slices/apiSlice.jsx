@@ -169,6 +169,14 @@ export const pnpApi = createApi({
         body: { password_clear: password_clear },
       }),
     }),
+    createUser: build.mutation({
+      query: (new_user) => ({
+        url: `/user`,
+        method: "POST",
+        body: new_user,
+      }),
+      invalidatesTags: ["Users"],
+    }),
     updateLogin: build.mutation({
       query: ({ username, password }) => ({
         url: `/login`,
@@ -204,4 +212,5 @@ export const {
   useGetSystemLogFilesQuery,
   useUpdateLoginMutation,
   useResetPasswordMutation,
+  useCreateUserMutation,
 } = pnpApi;
