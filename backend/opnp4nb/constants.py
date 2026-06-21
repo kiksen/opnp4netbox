@@ -1,9 +1,18 @@
 import re
 from enum import Enum, StrEnum
 
+#
+# ValueError: Invalid UDI format: PID:IOSv,VID:1.0,SN:9QS5ZME0GDBD2LEETDYXU
 # RegEx
+# Model-Type:
+#  - IOSv, ISR-4451, WS-C3850-24P
+# HW_version:
+# - V12, V1.0
+# Serialnumber:
+# all \w+ characters
+#
 RE_UDI = re.compile(
-    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>\w+),SN:(?P<serial_number>\w+)"
+    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]+),SN:(?P<serial_number>\w+)"
 )
 
 
