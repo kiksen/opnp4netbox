@@ -159,6 +159,9 @@ export const pnpApi = createApi({
     getSystemLogs: build.query({
       query: () => `/info/system/logs`,
     }),
+    getPnpLogs: build.query({
+      query: () => `/info/pnp/logs`,
+    }),
     getSystemLogFiles: build.query({
       query: () => `/info/system/logfiles`,
     }),
@@ -210,6 +213,7 @@ export const {
   useUpdateUserRoleMutation,
   useGetSystemLogsQuery,
   useGetSystemLogFilesQuery,
+  useGetPnpLogsQuery,
   useUpdateLoginMutation,
   useResetPasswordMutation,
   useCreateUserMutation,
