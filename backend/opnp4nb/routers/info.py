@@ -10,6 +10,7 @@ from .. import constants as C
 from ..authenticate import authenticate_user
 from ..config import config
 from ..crud import base as B
+from ..crud import pnp_log
 from ..crud import system_log
 from ..dependencies import get_db
 from ..helper.files import get_log_directory_list
@@ -63,6 +64,21 @@ async def read_last_system_logs(
     B.require_role(db, user, [C.UserRoles.Admin])
 
     return await system_log.get_system_logs(db, limit)
+
+
+@info.get(
+    "/pnp/logs",
+    summary="Get last 20 pnp logs",
+)
+async def read_last_pnp_logs(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    limit: int = Query(default=20, ge=20, le=1000),
+) -> list[P.PnpLog]:
+
+    B.require_role(db, user, [C.UserRoles.Admin])
+
+    return await pnp_log.get_pnp_logs(db, limit)
 
 
 @info.get(

@@ -2,8 +2,8 @@ import re
 from enum import Enum, StrEnum
 
 #
-# ValueError: Invalid UDI format: PID:IOSv,VID:1.0,SN:9QS5ZME0GDBD2LEETDYXU
 # RegEx
+#
 # Model-Type:
 #  - IOSv, ISR-4451, WS-C3850-24P
 # HW_version:

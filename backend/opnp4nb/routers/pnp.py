@@ -11,6 +11,7 @@ from ..crud.device import (
     update_device_work_status,
 )
 from ..dependencies import get_db, get_inventory_adapter
+from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..messages import MSG
@@ -45,7 +46,11 @@ async def post_work_request(
     body = await request.body()  # bytes
     xml_str = body.decode("utf-8")
     dump_xml_to_file(xml_str, "get-wr")
-    data = WorkRequestData(xml_str)
+
+    try:
+        data = WorkRequestData(xml_str)
+    except ValueError as e:
+        raise WrongValueError(f"{e}")
 
     # we set the ip from outsite of data/WorkRequestDate, so we don't need to pass request to the constructor, which makes testing easier
     data.set_ip_address(request)

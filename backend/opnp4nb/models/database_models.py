@@ -341,6 +341,37 @@ class SystemLog(Base):
         }
 
 
+class PnpLog(Base):
+    """
+    Most important PNP messages for the user
+    """
+
+    __tablename__ = "pnp_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    message: Mapped[str] = mapped_column(String(255), nullable=True)
+    data: Mapped[JSON] = mapped_column(JSON, nullable=True, default=None)
+
+    def __repr__(self):
+        return f"<site(id={self.id}, {self.message}')>"
+
+    def as_pydantic(self) -> P.PnpLog:
+        return P.PnpLog.model_validate(self)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "message": self.message,
+            "data": self.data,
+        }
+
+
 class DeviceLog(Base):
     """
     Logs user actions like clicking a button or executing a task
