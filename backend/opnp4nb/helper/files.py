@@ -107,7 +107,7 @@ def get_log_directory_list(directory: Path) -> list[P.FileListEntry]:
     print(directory)
     result: list[P.FileListEntry] = []
 
-    for index,f in enumerate(os.listdir(directory)):
+    for index, f in enumerate(os.listdir(directory)):
         pf = Path(f)
         if pf.suffix != ".log":
             continue

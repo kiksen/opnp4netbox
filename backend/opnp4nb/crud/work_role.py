@@ -6,7 +6,9 @@ from .. import constants as C
 from ..models.database_models import Role, Work
 
 
-async def create_or_update_work(session: AsyncSession, work: Work, verbose: bool = False) -> Work:
+async def create_or_update_work(
+    session: AsyncSession, work: Work, verbose: bool = False
+) -> Work:
 
     query = select(Work).where(Work.work == work.work)
     result = await session.execute(query)
@@ -26,7 +28,9 @@ async def create_or_update_work(session: AsyncSession, work: Work, verbose: bool
     return exists
 
 
-async def create_or_update_role(session: AsyncSession, role: Role, verbose: bool = False) -> Role:
+async def create_or_update_role(
+    session: AsyncSession, role: Role, verbose: bool = False
+) -> Role:
 
     query = select(Role).where(Role.role == role.role)
     result = await session.execute(query)
@@ -62,9 +66,7 @@ async def attach_work_to_role(
         work_enum = work_enum.work
 
     query_role = (
-        select(Role)
-        .where(Role.role == role_enum)
-        .options(selectinload(Role.works))
+        select(Role).where(Role.role == role_enum).options(selectinload(Role.works))
     )
     result_role = await session.execute(query_role)
     role = result_role.scalars().one_or_none()
@@ -98,9 +100,7 @@ async def detach_work_from_role(
         work_enum = work_enum.work
 
     query_role = (
-        select(Role)
-        .where(Role.role == role_enum)
-        .options(selectinload(Role.works))
+        select(Role).where(Role.role == role_enum).options(selectinload(Role.works))
     )
     result_role = await session.execute(query_role)
     role = result_role.scalars().one_or_none()

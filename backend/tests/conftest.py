@@ -37,6 +37,7 @@ def _set_sqlite_pragma(dbapi_connection, connection_record) -> None:
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
 
+
 print(config.GLOBAL_BASE_DIR)
 
 

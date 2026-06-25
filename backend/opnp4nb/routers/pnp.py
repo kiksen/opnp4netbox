@@ -10,6 +10,7 @@ from ..crud.device import (
     update_device,
     update_device_work_status,
 )
+from ..crud.pnp_log import add_log as pnp_log
 from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
@@ -49,11 +50,12 @@ async def post_work_request(
 
     try:
         data = WorkRequestData(xml_str)
+        data.set_ip_address(request)
     except ValueError as e:
+        await pnp_log(db, f"{e}")
         raise WrongValueError(f"{e}")
 
     # we set the ip from outsite of data/WorkRequestDate, so we don't need to pass request to the constructor, which makes testing easier
-    data.set_ip_address(request)
 
     # None or device!
     device = await exists_device(db, data, verbose=False)
@@ -149,26 +151,34 @@ async def post_work_response(
     """
 
     body = await request.body()
+
     xml_str = body.decode("utf-8")
     dump_xml_to_file(xml_str)
 
-    data = WorkResponseData(xml_str)
+    try:
+        data = WorkResponseData(xml_str)
+
+    except ValueError as e:
+        await pnp_log(db, f"{e}")
+        raise WrongValueError(f"{e}")
 
     # we set the ip from outsite of data/workResponseDate, so we don't need to pass request to the constructor, which makes testing easier
     data.set_ip_address(request)
 
     device = await exists_device(db, data)
 
-    # hier prüfen ob die response zur letzten Arbeit passt (sonst fixen)
-    print("DATA   >", data.response_urn)
-    print("DEVICE >", device.last_work_response_urn)
-    print("DATA   >", data.correlator)
-    print("DEVICE >", device.correlator)
-
     #
     # Check if deice exists in database. It should be there
     #
     if not device:
+        await pnp_log(
+            db,
+            MSG.PNP.RESPONSE_NOT_FOUND.format(
+                urn=data.response_urn,
+                result=data.response_result,
+                serial=data.serial_number,
+            ),
+        )
         logger.info(
             MSG.PNP.RESPONSE_NOT_FOUND.format(
                 urn=data.response_urn,
@@ -177,6 +187,12 @@ async def post_work_response(
             )
         )
         return render_bye(data)
+
+    # hier prüfen ob die response zur letzten Arbeit passt (sonst fixen)
+    print("DATA   >", data.response_urn)
+    print("DEVICE >", device.last_work_response_urn)
+    print("DATA   >", data.correlator)
+    print("DEVICE >", device.correlator)
 
     # ok, device exists, create context
     ctx = WorkContext[WorkResponseData](nb, db, data, device)

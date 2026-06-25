@@ -1,6 +1,6 @@
-
 from ..config import config
 from ..crud import device as dev
+from ..crud import device_log as dev_log
 from ..crud import system_log as system_log
 from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
@@ -25,11 +25,17 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         site_slug = await ctx.nb.find_site_for_ip(
             ctx.device.ip_address, config.NETBOX.PREFIX_API_FILTER
         )
-        logger.info(MSG.PNP.SITE_FOUND.format(site_slug=site_slug, serial=ctx.device.serial_number, hostname=ctx.device.hostname))
+        logger.info(
+            MSG.PNP.SITE_FOUND.format(
+                site_slug=site_slug,
+                serial=ctx.device.serial_number,
+                hostname=ctx.device.hostname,
+            )
+        )
     except NotFoundError as e:
         message = MSG.PNP.SITE_LOOKUP_ERROR.format(message=e.message)
         logger.info(message)
-        await dev.add_log_device_id(
+        await dev_log.add_log_device_id(
             ctx.db,
             ctx.device.id,
             f"Can't lookup site in netbox! Try to assign it to {config.NETBOX.DEFAULT_SITE}",
@@ -38,7 +44,12 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         site_slug = ""
 
     except Exception as e:
-        message = MSG.PNP.NETBOX_ACCESS_ERROR.format(error=e, hostname=ctx.device.hostname, serial=ctx.device.serial_number, default_site=config.NETBOX.DEFAULT_SITE)
+        message = MSG.PNP.NETBOX_ACCESS_ERROR.format(
+            error=e,
+            hostname=ctx.device.hostname,
+            serial=ctx.device.serial_number,
+            default_site=config.NETBOX.DEFAULT_SITE,
+        )
         logger.info(message)
         await system_log.add_log(ctx.db, message)
         site_slug = ""
@@ -50,11 +61,17 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
 
         raise ValueError(MSG.PNP.NO_SITE_CONFIGURED)
     elif not site_slug and config.NETBOX.DEFAULT_SITE:
-        logger.warning(MSG.PNP.SITE_SLUG_FALLBACK.format(default_site=config.NETBOX.DEFAULT_SITE))
+        logger.warning(
+            MSG.PNP.SITE_SLUG_FALLBACK.format(default_site=config.NETBOX.DEFAULT_SITE)
+        )
         site_slug = config.NETBOX.DEFAULT_SITE
 
     # hier das Device dem Slug zuordnen
     ctx.device = await dev.update_device_site_by_siteSlug2(
         ctx.db, ctx.device, site_slug
     )
-    logger.warning(MSG.PNP.ASSIGNING_SITE.format(serial=ctx.device.serial_number, site_slug=site_slug))
+    logger.warning(
+        MSG.PNP.ASSIGNING_SITE.format(
+            serial=ctx.device.serial_number, site_slug=site_slug
+        )
+    )

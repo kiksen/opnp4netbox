@@ -153,7 +153,9 @@ async def test_login_user_wrong_password(
         await crud.login_user(db_session, login_data)
 
 
-async def test_assign_user_to_site(db_session: AsyncSession, fresh_user: D.User) -> None:
+async def test_assign_user_to_site(
+    db_session: AsyncSession, fresh_user: D.User
+) -> None:
     """assign_user_to_site hängt Site an → User.sites enthält sie."""
     await crud.assign_user_to_site(db_session, fresh_user.id, "dahn")
     await db_session.refresh(fresh_user)

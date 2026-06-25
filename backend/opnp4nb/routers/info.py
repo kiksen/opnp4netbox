@@ -10,8 +10,7 @@ from .. import constants as C
 from ..authenticate import authenticate_user
 from ..config import config
 from ..crud import base as B
-from ..crud import pnp_log
-from ..crud import system_log
+from ..crud import pnp_log, system_log
 from ..dependencies import get_db
 from ..helper.files import get_log_directory_list
 from ..models import database_models as D

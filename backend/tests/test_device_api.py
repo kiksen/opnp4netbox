@@ -31,7 +31,9 @@ def _new_async_client() -> AsyncClient:
 
 
 @pytest.fixture(scope="module")
-async def client_limited(create_client: AsyncClient) -> AsyncGenerator[AsyncClient, None]:
+async def client_limited(
+    create_client: AsyncClient,
+) -> AsyncGenerator[AsyncClient, None]:
     """Separate client, authenticated as Harald (NetboxConfig, sites: dahn/gulli/bonn)."""
     async with _new_async_client() as cl:
         response = await cl.put(
@@ -99,8 +101,10 @@ async def temp_device(db_session: AsyncSession) -> AsyncGenerator[D.Device, None
     yield d
     # Re-fetch to avoid detached-instance errors after HTTP delete
     existing = (
-        await db_session.execute(select(D.Device).where(D.Device.id == d.id))
-    ).scalars().one_or_none()
+        (await db_session.execute(select(D.Device).where(D.Device.id == d.id)))
+        .scalars()
+        .one_or_none()
+    )
     if existing:
         try:
             await dev.delete_device(db_session, existing)
