@@ -46,6 +46,17 @@ class NetBoxAdapter(InventoryPort):
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
 
+    async def find_site_for_ip_full(
+        self, ip: str, prefix_filter: dict[str, str] | None = None
+    ) -> tuple[str, str]:
+        try:
+            result = await self._nb.lookup_site_by_ip_full(ip, prefix_filter)
+            return result.site_slug, result.subnet
+        except NetboxScopeTypeNotFound as e:
+            raise MissingValueError(str(e)) from e
+        except NetboxCustomLookupError as e:
+            raise NotFoundError(str(e)) from e
+
     # ------------------------------------------------------------------
     # Device existence
     # ------------------------------------------------------------------

@@ -23,18 +23,21 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
     site_slug = ""
     try:
         print(
-            f">>> find_site_for_ip IP='{ctx.device.ip_address}' filter={config.NETBOX.PREFIX_API_FILTER}"
+            f">>> find_site_for_ip_full IP='{ctx.device.ip_address}' filter={config.NETBOX.PREFIX_API_FILTER}"
         )
-        site_slug = await ctx.nb.find_site_for_ip(
+        site_slug, subnet = await ctx.nb.find_site_for_ip_full(
             ctx.device.ip_address, config.NETBOX.PREFIX_API_FILTER
         )
-        logger.info(
-            MSG.PNP.SITE_FOUND.format(
-                site_slug=site_slug,
-                serial=ctx.device.serial_number,
-                hostname=ctx.device.hostname,
-            )
+
+        message = MSG.PNP.SITE_FOUND.format(
+            site_slug=site_slug,
+            subnet=subnet,
+            serial=ctx.device.serial_number,
+            hostname=ctx.device.hostname,
         )
+        logger.info(message)
+        await dev_log.add_log_device_id(ctx.db, ctx.device.id, message)
+
     except (NotFoundError, MissingValueError) as e:
         print(f"-------------- {e}")
         message = MSG.PNP.LOOKUP_ERROR.format(

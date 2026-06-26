@@ -30,7 +30,7 @@ class MSG:
         ERROR_CREATING_DEVICE = (
             "PNP Response: [{serial}] error creating device in netbox {error}"
         )
-        SITE_FOUND = "PNP {site_slug} found. {serial} {hostname}"
+        SITE_FOUND = "PNP {site_slug} found (network: {subnet}). {serial} {hostname}"
         LOOKUP_ERROR = (
             "PNP Error when looking up site {message} Serial:{serial} IP:{ip}."
         )

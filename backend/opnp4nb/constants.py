@@ -11,8 +11,13 @@ from enum import Enum, StrEnum
 # Serialnumber:
 # all \w+ characters
 #
+
+#
+# r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]+),SN:(?P<serial_number>\w+)"
+
+# VID kann "" sein, also ohne Inhalt.
 RE_UDI = re.compile(
-    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]+),SN:(?P<serial_number>\w+)"
+    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]*),SN:(?P<serial_number>\w+)"
 )
 
 PNP_SERVICE_USER = "pnp-service"

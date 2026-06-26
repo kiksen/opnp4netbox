@@ -26,6 +26,20 @@ class InventoryPort(abc.ABC):
         """
 
     @abc.abstractmethod
+    async def find_site_for_ip_full(
+        self, ip: str, prefix_filter: dict[str, str] | None = None
+    ) -> tuple[str, str]:
+        """
+        Like find_site_for_ip but also returns the matched subnet.
+
+        Returns: (site_slug, subnet)  e.g. ("berlin-dc1", "10.10.0.0/16")
+
+        Raises:
+            NotFoundError: No prefix found for the IP.
+            MissingValueError: Prefix found but has no site scope.
+        """
+
+    @abc.abstractmethod
     async def device_exists(
         self, serial: str, device_type: str | None = None
     ) -> dict[str, Any]:
