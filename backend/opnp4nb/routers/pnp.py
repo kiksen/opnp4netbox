@@ -4,13 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..crud import device_log as devlog
+from ..crud import system_log
 from ..crud.device import (
     add_device,
     exists_device,
     update_device,
     update_device_work_status,
 )
-from ..crud.pnp_log import add_log as pnp_log
 from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
@@ -52,7 +52,7 @@ async def post_work_request(
         data = WorkRequestData(xml_str)
         data.set_ip_address(request)
     except ValueError as e:
-        await pnp_log(db, f"{e}")
+        await system_log.add_log(db, f"{e}", preferred_username=C.PNP_SYSTEM_USER)
         raise WrongValueError(f"{e}")
 
     # we set the ip from outsite of data/WorkRequestDate, so we don't need to pass request to the constructor, which makes testing easier

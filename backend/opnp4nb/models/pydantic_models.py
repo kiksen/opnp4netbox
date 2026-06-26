@@ -215,13 +215,6 @@ class SystemLog(BaseModelConfig):
     data: dict[str, Any] | None
 
 
-class PnpLog(BaseModelConfig):
-    id: int
-    timestamp: datetime
-    message: str | None = None
-    data: dict[str, Any] | None = None
-
-
 #
 # <interface>TwentyFiveGigE1/0/11</interface>
 # <macAddress>ccca.dd61.654b</macAddress>
