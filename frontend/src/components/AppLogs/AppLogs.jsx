@@ -1,52 +1,63 @@
-import Typography from "@mui/material/Typography";
-
-import { useDispatch, useSelector } from "react-redux";
-
+import { useState } from "react";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import { useColorScheme, useTheme } from "@mui/material/styles";
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
-import { useEffect } from "react";
+import Tabs from "@mui/material/Tabs";
+import Tab from "@mui/material/Tab";
+import { useTheme } from "@mui/material/styles";
 import SystemLogList from "./SystemLogList";
 import DownloadLogs from "./DownloadLogs";
+
 function AppLogs() {
   const theme = useTheme();
+  const [tab, setTab] = useState(0);
 
   return (
-    <>
-      {/* Spalte 1  -> hatte mal               justifyContent: "flex-start" */}
-      <Box
-        variant="outlined"
-        sx={{
-          border: "1px solid",
-          borderColor: theme.palette.divider,
-          borderRadius: 2,
-          overflow: "auto",
-          display: "flex",
-          m: 2,
-          p: 2,
-        }}
-      >
-        <DownloadLogs />
-      </Box>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        minHeight: 0,
+        width: "100%",
+      }}
+    >
+      <Tabs value={tab} onChange={(event, newValue) => setTab(newValue)}>
+        <Tab label="System Log" />
+        <Tab label="Downloads" />
+      </Tabs>
 
-      <Box
-        variant="outlined"
-        sx={(theme) => ({
-          overflow: "auto",
-          flex: { xs: "1 1 auto", md: "2.5 1 0" },
-          border: "1px solid",
-          borderColor: theme.palette.divider,
-          borderRadius: 2,
-          m: 2,
-          p: 2,
-        })}
-      >
-        <SystemLogList />
-      </Box>
+      {tab === 0 && (
+        <Box
+          variant="outlined"
+          sx={{
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            overflow: "auto",
+            flex: { xs: "1 1 auto", md: "2.5 1 0" },
+            m: 2,
+            p: 2,
+          }}
+        >
+          <SystemLogList />
+        </Box>
+      )}
 
-      {/* Ende Hauptbereich der drei Spalten */}
-    </>
+      {tab === 1 && (
+        <Box
+          variant="outlined"
+          sx={{
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            overflow: "auto",
+            m: 2,
+            p: 2,
+          }}
+        >
+          <DownloadLogs />
+        </Box>
+      )}
+    </Box>
   );
 }
 
