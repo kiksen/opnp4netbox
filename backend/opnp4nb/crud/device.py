@@ -6,7 +6,7 @@ from rich import print as print
 from sqlalchemy import distinct, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import noload, selectinload
+from sqlalchemy.orm import selectinload
 
 from .. import constants as C
 from ..config import config
@@ -25,13 +25,7 @@ async def exists_device(
     """
     Checks if an device/device exists in the database!
     """
-    # noload -> logs werden nicht gebraucht, only two sql querys statt vier!
-    # Logs werden nur von einem Endpunkt gelese und dort über device_id angesprochen
-    query = (
-        select(D.Device)
-        .where(D.Device.udi == data.udi)
-        .options(noload(D.Device.logs), noload(D.Device.site))
-    )
+    query = select(D.Device).where(D.Device.udi == data.udi)
     result = await db.execute(query)
     device = result.scalars().one_or_none()
 
@@ -48,11 +42,7 @@ async def exists_device_byUDI(db: AsyncSession, udi_str: str) -> D.Device:
     """
     Checks if an device/device exists in the database!
     """
-    # noload -> logs werden nicht gebraucht, only two sql querys statt vier!
-    # Logs werden nur von einem Endpunkt gelese und dort über device_id angesprochen
-    query = (
-        select(D.Device).where(D.Device.udi == udi_str).options(noload(D.Device.logs))
-    )
+    query = select(D.Device).where(D.Device.udi == udi_str)
     result = await db.execute(query)
     device = result.scalars().one_or_none()
 

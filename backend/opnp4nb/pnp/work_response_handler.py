@@ -43,12 +43,14 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
 
     except Exception as e:
         logger.warning(
-            MSG.PNP.LOOKUP_ERROR.format(serial=ctx.device.serial_number, error=e)
+            MSG.PNP.SERIAL_LOOKUP_ERROR.format(serial=ctx.device.serial_number, error=e)
         )
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            MSG.PNP.LOOKUP_ERROR.format(serial=ctx.device.serial_number, error=e),
+            MSG.PNP.SERIAL_LOOKUP_ERROR.format(
+                serial=ctx.device.serial_number, error=e
+            ),
             preferred_username="pnp-service",
         )
 
@@ -62,9 +64,10 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     try:
         # load sites, since they are not loaded by device_exists
         await ctx.db.refresh(ctx.device, ["site"])
+
         await ctx.nb.create_devices(
             ctx.data.stack_list,
-            ctx.device.site.slug,
+            ctx.device.site.slug or config.NETBOX.DEFAULT_SITE_SLUG,
             config.NETBOX.DEVICE_ROLE_SLUG,
             config.NETBOX.DEVICE_CREATION_DEFAULTS,
         )

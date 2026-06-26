@@ -15,8 +15,7 @@ RE_UDI = re.compile(
     r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]+),SN:(?P<serial_number>\w+)"
 )
 
-PNP_SYSTEM_USER = "pnp"
-NETBOX_SYSTEM_USER = "netbox"
+PNP_SERVICE_USER = "pnp-service"
 
 URN_DEVICEINFO: str = "urn:cisco:pnp:device-info"
 URN_IMAGE: str = "urn:cisco:pnp:image-install"

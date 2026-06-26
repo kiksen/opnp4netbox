@@ -22,7 +22,7 @@ class MSG:
         )
 
         # helper/netbox.py
-        LOOKUP_ERROR = "Lookup error for serial {serial}! {error}"
+        SERIAL_LOOKUP_ERROR = "Lookup error for serial {serial}! {error}"
         SERIAL_NOT_FOUND_CREATE = (
             "Serial {serial} not found in netbox. Try to create device!"
         )
@@ -31,7 +31,10 @@ class MSG:
             "PNP Response: [{serial}] error creating device in netbox {error}"
         )
         SITE_FOUND = "PNP {site_slug} found. {serial} {hostname}"
-        SITE_LOOKUP_ERROR = "PNP Error when looking up site {message}"
+        LOOKUP_ERROR = (
+            "PNP Error when looking up site {message} Serial:{serial} IP:{ip}."
+        )
+
         NETBOX_ACCESS_ERROR = "Error when accessing netbox {error} for device {hostname} / {serial}, try to assign it to {default_site}"
         NO_SITE_SLUG = "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE found!"
         SITE_SLUG_FALLBACK = "PNP Request: Site_slug could not be found via IP address. Setting {default_site} as default slug!"

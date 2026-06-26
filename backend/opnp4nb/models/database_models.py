@@ -49,7 +49,8 @@ class Device(Base):
         ForeignKey("site.id", ondelete="CASCADE"), nullable=True
     )
     # site: Mapped["Site"] = relationship("site")
-    site: Mapped["Site"] = relationship(back_populates="devices", lazy="joined")
+    # site is loaded together with devices in one sql join
+    site: Mapped["Site"] = relationship(lazy="joined")
 
     exists_in_netbox: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
@@ -100,7 +101,7 @@ class Device(Base):
         back_populates="device",
         cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
         passive_deletes=True,  # DB verwendet ON DELETE CASCADE
-        lazy="selectin",
+        lazy="noload",
     )
 
     def __repr__(self) -> str:
@@ -164,7 +165,6 @@ class User(Base):
     # Beziehung zu site über Zwischentabelle
     sites: Mapped[list["Site"]] = relationship(
         secondary=user_site,
-        back_populates="users",
         passive_deletes=True,
         lazy="selectin",
     )
@@ -212,14 +212,13 @@ class Site(Base):
     display: Mapped[str] = mapped_column(String(75), nullable=True, unique=False)
     description: Mapped[str] = mapped_column(String(100), nullable=True)
 
-    # device: List[Mapped["Device"]] = relationship("Device", back_populates="site")
-    devices: Mapped[List["Device"]] = relationship(
-        back_populates="site", lazy="selectin"
-    )
+    # devices are never accessed from sites.devices...
+    # devices: Mapped[List["Device"]] = relationship(back_populates="site", lazy="noload")
 
-    users: Mapped[list["User"]] = relationship(
-        secondary=user_site, back_populates="sites", lazy="selectin"
-    )
+    # users are never accessed from site.users....
+    # users: Mapped[list["User"]] = relationship(
+    #     secondary=user_site, back_populates="sites", lazy="noload"
+    # )
 
     def __repr__(self):
         return f"<site({self.id}) {self.slug}>"

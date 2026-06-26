@@ -111,7 +111,7 @@ class Netbox(BaseModel):
 
     # Site Assignment parameters!
     # used to determin the prefix of the device and later of the site!
-    PREFIX_API_FILTER: dict[str, Any] = {"role": "network-management"}
+    PREFIX_API_FILTER: dict[str, Any] = {}  # {"role": "network-management"}
 
     # if the IP lookup didn't work the default site will be used.
     # This is the slug which needs to be found in the database!
@@ -119,6 +119,7 @@ class Netbox(BaseModel):
 
     # Defaults for device creation (used in helper/netbox.py)
     DEVICE_CREATION_DEFAULTS: dict[str, Any] = {"config_template_id": 6}
+
     DEVICE_ROLE_SLUG: str = "access"
 
 

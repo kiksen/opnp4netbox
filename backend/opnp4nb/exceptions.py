@@ -104,3 +104,11 @@ class WrongValueError(ServiceError):
         Something was not reachable over the network
         """
         super().__init__(message, status_code, **kwargs)
+
+
+class MissingValueError(ServiceError):
+    def __init__(self, message: str = "", status_code: int = 400, **kwargs: Any):
+        """
+        Something was not reachable over the network
+        """
+        super().__init__(message, status_code, **kwargs)

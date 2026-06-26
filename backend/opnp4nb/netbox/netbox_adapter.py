@@ -5,10 +5,11 @@ from netboxcustom.exceptions import (
     NetboxCustomFieldMissing,
     NetboxCustomLookupError,
     NetboxCustomNotFoundError,
+    NetboxScopeTypeNotFound,
 )
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom, DeviceType
 
-from ..exceptions import ChangeError, NotFoundError, WrongValueError
+from ..exceptions import ChangeError, MissingValueError, NotFoundError, WrongValueError
 from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
 
@@ -26,8 +27,8 @@ class NetBoxAdapter(InventoryPort):
     async def get_sites(self) -> list[dict[str, Any]]:
         try:
             return await self._nb.get_site_list()
-        except NetboxCustomNotFoundError as e:
-            raise NotFoundError(str(e)) from e
+        except NetboxScopeTypeNotFound as e:
+            raise MissingValueError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
 
@@ -40,8 +41,8 @@ class NetBoxAdapter(InventoryPort):
     ) -> str:
         try:
             return await self._nb.lookup_site_by_ip(ip, prefix_filter)
-        except NetboxCustomNotFoundError as e:
-            raise NotFoundError(str(e)) from e
+        except NetboxScopeTypeNotFound as e:
+            raise MissingValueError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
 

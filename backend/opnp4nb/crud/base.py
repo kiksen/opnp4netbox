@@ -6,7 +6,7 @@ from uuid import UUID
 from rich import print as print
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import noload, selectinload
+from sqlalchemy.orm import selectinload
 
 # from ..config import config
 from .. import constants as C
@@ -140,7 +140,7 @@ async def get_device(
     statement = (
         select(D.Device)
         .where(D.Device.id == device_id)
-        .options(selectinload(D.Device.site), noload(D.Device.logs))
+        .options(selectinload(D.Device.site))
     )
     result = await db.execute(statement)
     device = result.scalars().one_or_none()
@@ -167,7 +167,7 @@ async def get_device_byUDI(
     query = (
         select(D.Device)
         .where(D.Device.udi == device_udi)
-        .options(selectinload(D.Device.site), noload(D.Device.logs))
+        .options(selectinload(D.Device.site))
     )
     result = await db.execute(query)
     device = result.scalars().one_or_none()

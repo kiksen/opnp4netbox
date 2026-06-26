@@ -52,7 +52,7 @@ async def post_work_request(
         data = WorkRequestData(xml_str)
         data.set_ip_address(request)
     except ValueError as e:
-        await system_log.add_log(db, f"{e}", preferred_username=C.PNP_SYSTEM_USER)
+        await system_log.add_log(db, f"{e}", preferred_username=C.PNP_SERVICE_USER)
         raise WrongValueError(f"{e}")
 
     # we set the ip from outsite of data/WorkRequestDate, so we don't need to pass request to the constructor, which makes testing easier
@@ -159,7 +159,7 @@ async def post_work_response(
         data = WorkResponseData(xml_str)
 
     except ValueError as e:
-        await pnp_log(db, f"{e}")
+        await system_log.add_log(db, f"{e}")
         raise WrongValueError(f"{e}")
 
     # we set the ip from outsite of data/workResponseDate, so we don't need to pass request to the constructor, which makes testing easier
@@ -171,7 +171,7 @@ async def post_work_response(
     # Check if deice exists in database. It should be there
     #
     if not device:
-        await pnp_log(
+        await system_log.add_log(
             db,
             MSG.PNP.RESPONSE_NOT_FOUND.format(
                 urn=data.response_urn,
