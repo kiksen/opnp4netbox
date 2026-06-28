@@ -1,5 +1,6 @@
-from typing import Any
+from typing import Any, Literal
 
+from helper.logging_config import logger
 from rich import print as print
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,7 @@ async def add_log(
     message: str,
     data: dict[Any, Any] | None = None,
     preferred_username: str = "system",
+    level: Literal["info", "warn", "debug"] = "info",
 ) -> D.SystemLog:
     """
     Docstring for add_user_log - will be called if a user is deleted or changed
@@ -26,20 +28,31 @@ async def add_log(
     if data is None:
         data = {}
 
-    log_entry = D.SystemLog(
+    log = D.SystemLog(
         preferred_username=preferred_username,
         message=message,
         data=data,
     )
 
-    db.add(log_entry)
+    db.add(log)
     await db.commit()
 
-    return log_entry
+    if level == "warn":
+        logger.warning(log)
+    elif level == "debug":
+        logger.debug(log)
+    else:
+        logger.info(log)
+
+    return log
 
 
 async def add_user_log(
-    db: AsyncSession, user: D.User, message: str, data: dict[str, Any] | None = None
+    db: AsyncSession,
+    user: D.User,
+    message: str,
+    data: dict[str, Any] | None = None,
+    level: Literal["info", "warn", "debug"] = "info",
 ) -> D.SystemLog:
     """
     Docstring for add_user_log - will be called if a user is deleted or changed
@@ -55,16 +68,23 @@ async def add_user_log(
     if data is None:
         data = {}
 
-    log_entry = D.SystemLog(
+    log = D.SystemLog(
         preferred_username=user.preferred_username,
         message=message,
         data=data,
     )
 
-    db.add(log_entry)
+    db.add(log)
     await db.commit()
 
-    return log_entry
+    if level == "warn":
+        logger.warning(log)
+    elif level == "debug":
+        logger.debug(log)
+    else:
+        logger.info(log)
+
+    return log
 
 
 async def get_system_logs(db: AsyncSession, limit: int = 20) -> list[P.SystemLog]:

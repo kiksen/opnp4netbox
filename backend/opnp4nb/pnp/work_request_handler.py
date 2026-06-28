@@ -43,7 +43,6 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
         message = MSG.PNP.LOOKUP_ERROR.format(
             message=e.message, serial=ctx.device.serial_number, ip=ctx.device.ip_address
         )
-        logger.info(message)
         await dev_log.add_log_device_id(ctx.db, ctx.device.id, message)
         await system_log.add_log(ctx.db, message)
         site_slug = ""
@@ -55,7 +54,6 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
             serial=ctx.device.serial_number,
             default_site=config.NETBOX.DEFAULT_SITE,
         )
-        logger.info(message)
         await system_log.add_log(ctx.db, message)
         site_slug = ""
     #

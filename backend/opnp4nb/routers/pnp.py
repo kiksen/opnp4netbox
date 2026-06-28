@@ -179,13 +179,7 @@ async def post_work_response(
                 serial=data.serial_number,
             ),
         )
-        logger.info(
-            MSG.PNP.RESPONSE_NOT_FOUND.format(
-                urn=data.response_urn,
-                result=data.response_result,
-                serial=data.serial_number,
-            )
-        )
+
         return render_bye(data)
 
     # hier prüfen ob die response zur letzten Arbeit passt (sonst fixen)

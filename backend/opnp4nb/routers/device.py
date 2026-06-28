@@ -59,13 +59,6 @@ async def delete_item(
     )
     await dev.delete_device(db, device)
 
-    logger.info(
-        MSG.DEVICE.DELETED_BY_ID.format(
-            username=user.preferred_username,
-            hostname=device.hostname,
-            serial_number=device.serial_number,
-        )
-    )
     await syslog.add_log(
         db,
         MSG.DEVICE.DELETED_BY_ID.format(

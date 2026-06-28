@@ -1,3 +1,5 @@
+from typing import Literal
+
 from rich import print as print
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,11 +72,19 @@ def log_set_work_factory(
     return factory[work]
 
 
-async def add_log(db: AsyncSession, log: D.DeviceLog) -> None:
+async def add_log(
+    db: AsyncSession, log: D.DeviceLog, level: Literal["info", "warn", "debug"] = "info"
+) -> None:
     db.add(log)
     await db.commit()
     await db.refresh(log)
-    logger.info(log)
+
+    if level == "warn":
+        logger.warning(log)
+    elif level == "debug":
+        logger.debug(log)
+    else:
+        logger.info(log)
 
 
 async def add_log_device_id(
@@ -82,7 +92,7 @@ async def add_log_device_id(
     device_id: int,
     message: str,
     preferred_username: str | None = None,
-    level: str = "Info",
+    level: Literal["info", "warn", "debug"] = "info",
 ) -> None:
     """
     Is ab bit faster to log
@@ -95,7 +105,7 @@ async def add_log_device_id(
         preferred_username=preferred_username or "",
     )
 
-    await add_log(db, log)
+    await add_log(db, log, level)
 
 
 async def get_last_logs(
