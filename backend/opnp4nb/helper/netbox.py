@@ -62,7 +62,7 @@
 #             db,
 #             device.id,
 #             f"PNP can't lookup device {e}",
-#             preferred_username="pnp-service",
+#             preferred_username=C.PNP_SERVICE_USER,
 #         )
 
 #     return False
@@ -102,7 +102,7 @@
 #             db,
 #             device.id,
 #             f"{device.hostname}/{device.serial_number} was created in netbox.",
-#             preferred_username="pnp-service",
+#             preferred_username=C.PNP_SERVICE_USER,
 #         )
 #         logger.info(
 #             f"PNP Response: 'not exits_in_netbox' created in netbox: {device.hostname} {device.model_type} {device.serial_number} {device.ip_address}"
@@ -118,7 +118,7 @@
 #             db,
 #             device.id,
 #             f"PNP Response: [{device.serial_number}] error creating device in netbox {e}",
-#             preferred_username="pnp-service",
+#             preferred_username=C.PNP_SERVICE_USER,
 #         )
 
 #     except requests.exceptions.RequestException as e:
@@ -129,7 +129,7 @@
 #             db,
 #             device.id,
 #             f"PNP can't create device in netbox {e}",
-#             preferred_username="pnp-service",
+#             preferred_username=C.PNP_SERVICE_USER,
 #         )
 
 

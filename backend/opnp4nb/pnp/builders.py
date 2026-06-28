@@ -1,15 +1,27 @@
 from typing import Any
 
 import jmespath
-from pydantic import RootModel
 
-from ..models.pydantic_models import PnpTopologyElement
+from ..models.pydantic_models import PnpErrorInfo, PnpTopologyElement
+
+
+def build_error_info(raw_xml: dict[str, Any]) -> PnpErrorInfo | None:
+
+    print(raw_xml)
+
+    if jmespath.search("pnp.response.errorInfo", raw_xml):
+        data = jmespath.search("pnp.response.errorInfo", raw_xml)
+
+        return PnpErrorInfo.model_validate(data)
+
+    return None
 
 
 # fix this if any building logics is our of pnp_models
-def build_topology(raw_xml: dict[str, Any]) -> Any:  # list[PnpTopologyElement]:
+def build_topology(raw_xml: dict[str, Any]) -> list[PnpTopologyElement]:
     """
     builds for C.URN_TOPOLOGY a list of PnpTopologyElements
+    If not topology is found an empty list is returned
     """
     elements: list[dict[str, Any]] | dict[str, Any] | None = jmespath.search(
         "pnp.response.topology.element", raw_xml

@@ -23,7 +23,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     # updates of hostname and other informatoin is done by update_device before the function ends. There is no need to do it here!
     #
     await devlog.add_log_device_id(
-        ctx.db, ctx.device.id, "Device delivered device information", "pnp-service"
+        ctx.db, ctx.device.id, "Device delivered device information", C.PNP_SERVICE_USER
     )
     device: dict[str, Any] | None = None
 
@@ -49,7 +49,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
             MSG.PNP.SERIAL_LOOKUP_ERROR.format(
                 serial=ctx.device.serial_number, error=e
             ),
-            preferred_username="pnp-service",
+            preferred_username=C.PNP_SERVICE_USER,
         )
 
     # if device exists, return
@@ -79,7 +79,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
                 serial=ctx.device.serial_number,
                 ip=ctx.device.ip_address,
             ),
-            preferred_username="pnp-service",
+            preferred_username=C.PNP_SERVICE_USER,
         )
         # Now device exists in netbox!
         ctx.device.exists_in_netbox = True
@@ -92,7 +92,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
             ctx.db,
             ctx.device.id,
             message,
-            preferred_username="pnp-service",
+            preferred_username=C.PNP_SERVICE_USER,
         )
 
 
@@ -103,19 +103,21 @@ async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
     :param ctx: Description
     :type ctx: WorkContext[WorkResponseData]
     """
-    if ctx.data.error:
+
+    print(f"HANDLE CONFIG {str(ctx.data.pnp_error_info)}")
+    if ctx.data.pnp_error_info:
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            f"Device picked up a configuration and installed it, but an error occured: {ctx.data.response_result} {ctx.data.service_log if ctx.data.error else ''}. (Work-Response)",
-            preferred_username="pnp-service",
+            MSG.PNP.DEVICE_CONFIG_INSTALL.format(message=ctx.data.response_result),
+            preferred_username=C.PNP_SERVICE_USER,
         )
     else:
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            "Device picked up a configuration and installed it successfully. (Work-Response)",
-            preferred_username="pnp-service",
+            MSG.PNP.DEVICE_CONFIG_INSTALL.format(message=ctx.data.response_result),
+            preferred_username=C.PNP_SERVICE_USER,
         )
 
 
@@ -132,7 +134,7 @@ async def handle_topology(ctx: WorkContext[WorkResponseData]) -> None:
         ctx.db,
         ctx.device.id,
         "Device delivered topology information",
-        preferred_username="pnp-service",
+        preferred_username=C.PNP_SERVICE_USER,
     )
 
 
@@ -153,18 +155,18 @@ async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
         ctx.db,
         ctx.device.id,
         "Device is now reloading!",
-        preferred_username="pnp-service",
+        preferred_username=C.PNP_SERVICE_USER,
     )
 
 
 async def handle_image(ctx: WorkContext[WorkResponseData]) -> None:
 
-    if ctx.data.error:
+    if ctx.data.pnp_error_info:
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            f"Firmware install error: {ctx.data.errorStr}",
-            preferred_username="pnp-service",
+            f"Firmware install error: {ctx.data.pnp_error_info.errorMessage}",
+            preferred_username=C.PNP_SERVICE_USER,
         )
 
 

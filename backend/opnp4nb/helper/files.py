@@ -36,7 +36,7 @@ def load_config_file(
     return device_config
 
 
-def dump_xml_to_file(xml_data: str, get: str = "") -> None:
+def dump_xml_to_file(xml_data: str, get: str = "", force: bool = False) -> None:
     """
     Pretty-printet einen XML-String und schreibt ihn in eine Datei.
 
@@ -44,8 +44,9 @@ def dump_xml_to_file(xml_data: str, get: str = "") -> None:
     :param path: Zieldatei (z.B. "output.xml")
     :param encoding: Zeichenkodierung (default: utf-8)
     """
-    if not config.XML_DUMP:
-        return
+    if not force:
+        if not config.XML_DUMP:
+            return
 
     data = pnp.WorkBaseData(xml_data)
 

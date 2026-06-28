@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Request, Response
+from pydantic import ValidationError
 from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,8 +91,10 @@ async def post_work_request(
                 await devlog.add_log_device_id(
                     db,
                     device.id,
-                    MSG.PNP.WORK_REQUEST.format(device=device, work=device.work),
-                    preferred_username="pnp-service",
+                    MSG.PNP.WORK_REQUEST.format(
+                        device=device.hostname, work=device.work
+                    ),
+                    preferred_username=C.PNP_SERVICE_USER,
                 )
 
             #
@@ -155,7 +158,9 @@ async def post_work_response(
     try:
         data = WorkResponseData(xml_str)
 
-    except ValueError as e:
+    except (ValueError, ValidationError) as e:
+        print(xml_str)
+        dump_xml_to_file(xml_str, "resp")
         await system_log.add_log(db, f"{e}")
         raise WrongValueError(f"{e}")
 
@@ -170,9 +175,8 @@ async def post_work_response(
     if not device:
         await system_log.add_log(
             db,
-            MSG.PNP.RESPONSE_NOT_FOUND.format(
+            MSG.PNP.DEVICE_NOT_FOUND.format(
                 urn=data.response_urn,
-                result=data.response_result,
                 serial=data.serial_number,
             ),
         )
@@ -191,7 +195,13 @@ async def post_work_response(
     logger.info(
         MSG.PNP.RESPONSE_INFO.format(
             urn=data.response_urn,
-            result=data.response_result,
+            result="Success"
+            if data.success
+            else (
+                data.pnp_error_info.errorMessage
+                if data.pnp_error_info
+                else "Error - pnp_error_info empty"
+            ),
             hostname=data.hostname,
             model=data.model_type,
             serial=data.serial_number,

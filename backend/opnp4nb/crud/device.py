@@ -118,8 +118,7 @@ async def update_device(
 
     # wenn Data is a Reponse Data Object
     if isinstance(data, WorkResponseData):
-        if data.response_result:
-            device.last_work_response_str = data.response_result
+        device.last_work_response_str = data.response_result
 
         if data.response_urn:
             device.last_work_response_urn = data.response_urn

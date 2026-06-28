@@ -15,8 +15,8 @@ class MSG:
 
     class PNP:
         # routers/pnp.py
-        WORK_REQUEST = "PNP Request [{device} picks up {work} (Work-Request)"
-        RESPONSE_NOT_FOUND = "PNP Response [{urn}|{result}] {serial} not found in database! This should not happend!"
+        WORK_REQUEST = "{device} picks up {work}"
+        DEVICE_NOT_FOUND = "PNP Response [{urn}] {serial} not found in database! This should not happend!"
         RESPONSE_INFO = (
             "PNP Response: [{urn}|{result}] {hostname} {model} {serial} {ip}"
         )
@@ -40,6 +40,8 @@ class MSG:
         SITE_SLUG_FALLBACK = "PNP Request: Site_slug could not be found via IP address. Setting {default_site} as default slug!"
         ASSIGNING_SITE = "PNP Response: assinging {serial} to {site_slug}"
         NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE configured."
+
+        DEVICE_CONFIG_INSTALL = "Device picked up a configuration and installed it, but an error occured: {message}."
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"

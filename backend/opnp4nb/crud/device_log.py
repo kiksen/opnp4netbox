@@ -20,7 +20,7 @@ def log_set_work_factory(
     device_id
     work -> which work is prepared for the device
     """
-    preferred_username = "pnp-service"
+    preferred_username = C.PNP_SERVICE_USER
     if user:
         preferred_username = user.preferred_username
 
@@ -41,7 +41,7 @@ def log_set_work_factory(
             device_id=device_id,
             level="Info",
             message=MSG.DEVICE.LOG_IMAGE,
-            preferred_username="pnp-service",
+            preferred_username=C.PNP_SERVICE_USER,
         ),
         C.PnpWork.RELOAD: D.DeviceLog(
             device_id=device_id,

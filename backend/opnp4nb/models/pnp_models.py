@@ -13,8 +13,8 @@ from rich import print as print
 
 from .. import constants as C
 from ..messages import MSG
-from ..models.pydantic_models import PnpTopologyElement
-from ..pnp.builders import build_topology
+from ..models.pydantic_models import PnpErrorInfo, PnpTopologyElement
+from ..pnp.builders import build_error_info, build_topology
 from . import database_models as D
 
 
@@ -86,6 +86,7 @@ class WorkResponseData(WorkBaseData):
     stack_info: dict[str, Any]
     stack_list: list[dict[str, Any]]
     pnp_topology: list[PnpTopologyElement]
+    pnp_error_info: PnpErrorInfo | None
 
     software_version: str = ""
     image_file: str = ""
@@ -94,10 +95,10 @@ class WorkResponseData(WorkBaseData):
 
     hostname: str = ""
     response_urn: str = ""
-    response_result: str = ""
+    # response_result: str = ""
 
-    errorStr: str = ""
-    error: bool = False
+    # errorStr: str = ""
+    # error: bool = False
 
     faultStr: str = ""
     fault: bool = False
@@ -121,24 +122,25 @@ class WorkResponseData(WorkBaseData):
 
         self.correlator = jmespath.search('pnp.response."@correlator"', self.data)
         self.response_urn = jmespath.search('pnp.response."@xmlns"', self.data)
-        self.response_result = jmespath.search('pnp.response."@success"', self.data)
+        self.success_result = jmespath.search('pnp.response."@success"', self.data)
 
-        if self.response_result == "1":
-            self.response_result = "success"
+        self.success = False
+        if self.success_result == "1":
             self.success = True
 
         # Fault Message
         if jmespath.search("pnp.response.fault.faultstring", self.data):
             self.fault = True
             self.faultStr = jmespath.search("pnp.response.fault.faultstring", self.data)
-            self.response_result = self.faultStr
+            # self.response_result = self.faultStr
 
-        if jmespath.search("pnp.response.errorInfo", self.data):
-            self.error = True
-            self.errorStr = jmespath.search(
-                "pnp.response.errorInfo.errorMessage", self.data
-            )
-            self.response_result = self.errorStr
+        self.pnp_error_info = build_error_info(self.data)
+
+        # self.error = True
+        # self.errorStr = jmespath.search(
+        #     "pnp.response.errorInfo.errorMessage", self.data
+        # )
+        # self.response_result = self.errorStr
 
         self.pnp_topology: list[PnpTopologyElement] = []
 
@@ -254,6 +256,18 @@ class WorkResponseData(WorkBaseData):
                 #     }
                 # ]
             pass
+
+    @property
+    def response_result(self) -> str:
+        """
+        Returns success or an error message
+        """
+        if self.success:
+            return f"success (Service log: {self.service_log})"
+        else:
+            if self.pnp_error_info:
+                return f"{self.pnp_error_info.errorMessage} (Service log: {self.service_log})"
+        return "error"
 
 
 @dataclass

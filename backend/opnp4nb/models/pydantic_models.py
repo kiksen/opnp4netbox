@@ -277,3 +277,9 @@ class PnpTopologyRemote(BaseModel):
 class PnpTopologyElement(BaseModel):
     local: PnpTopologyLocal
     remote: PnpTopologyRemote
+
+
+class PnpErrorInfo(BaseModel):
+    errorSeverity: str
+    errorCode: str
+    errorMessage: str

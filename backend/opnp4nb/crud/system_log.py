@@ -1,10 +1,10 @@
 from typing import Any, Literal
 
-from helper.logging_config import logger
 from rich import print as print
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..helper.logging_config import logger
 from ..models import database_models as D
 from ..models import pydantic_models as P
 
