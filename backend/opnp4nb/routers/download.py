@@ -54,7 +54,7 @@ async def get_default_config(
 ):
     uuid_obj = UUID(uuid_str)
     uuid_str = str(uuid_obj)
-
+    print(uuid_str)
     try:
         device = await dev.exists_device_byUUID(db, uuid_obj)
     except NotFoundError as e:

@@ -37,11 +37,11 @@ class MSG:
 
         NETBOX_ACCESS_ERROR = "Error when accessing netbox {error} for device {hostname} / {serial}, try to assign it to {default_site}"
         NO_SITE_SLUG = "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE found!"
-        SITE_SLUG_FALLBACK = "PNP Request: Site_slug could not be found via IP address. Setting {default_site} as default slug!"
-        ASSIGNING_SITE = "PNP Response: assinging {serial} to {site_slug}"
+        SITE_SLUG_FALLBACK = "Site_slug could not be found via IP address. Setting {default_site} as default slug!"
+        ASSIGNING_SITE = "Assinging {serial} to {site_slug}"
         NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE configured."
 
-        DEVICE_CONFIG_INSTALL = "Device picked up a configuration and installed it, but an error occured: {message}."
+        DEVICE_CONFIG_INSTALL = "{message}"
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"

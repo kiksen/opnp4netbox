@@ -262,6 +262,8 @@ class WorkResponseData(WorkBaseData):
         """
         Returns success or an error message
         """
+        print("SERVICE LOG ", self.service_log)
+
         if self.success:
             return f"success (Service log: {self.service_log})"
         else:

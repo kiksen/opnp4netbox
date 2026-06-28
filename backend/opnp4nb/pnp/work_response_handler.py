@@ -105,20 +105,14 @@ async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
     """
 
     print(f"HANDLE CONFIG {str(ctx.data.pnp_error_info)}")
-    if ctx.data.pnp_error_info:
-        await devlog.add_log_device_id(
-            ctx.db,
-            ctx.device.id,
-            MSG.PNP.DEVICE_CONFIG_INSTALL.format(message=ctx.data.response_result),
-            preferred_username=C.PNP_SERVICE_USER,
-        )
-    else:
-        await devlog.add_log_device_id(
-            ctx.db,
-            ctx.device.id,
-            MSG.PNP.DEVICE_CONFIG_INSTALL.format(message=ctx.data.response_result),
-            preferred_username=C.PNP_SERVICE_USER,
-        )
+
+    # error messages from data.pnp_service_info will be reflected in response_result
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        MSG.PNP.DEVICE_CONFIG_INSTALL.format(message=ctx.data.response_result),
+        preferred_username=C.PNP_SERVICE_USER,
+    )
 
 
 async def handle_exec(ctx: WorkContext[WorkResponseData]) -> None:
