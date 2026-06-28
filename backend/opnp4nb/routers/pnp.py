@@ -90,11 +90,8 @@ async def post_work_request(
                 await devlog.add_log_device_id(
                     db,
                     device.id,
-                    f"Device picks up {device.work} (Work-Request)",
+                    MSG.PNP.WORK_REQUEST.format(device=device, work=device.work),
                     preferred_username="pnp-service",
-                )
-                logger.info(
-                    MSG.PNP.WORK_REQUEST.format(device=device, work=device.work)
                 )
 
             #

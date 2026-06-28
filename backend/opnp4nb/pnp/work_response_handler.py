@@ -8,7 +8,6 @@ from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..exceptions import ChangeError, NotFoundError
-from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models.pnp_models import WorkResponseData
 from ..models.pydantic_models import PnpTopologyElement
@@ -42,12 +41,8 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     except NotFoundError as e:
         message = f"Serial {ctx.device.serial_number} not found in netbox. {e}"
         await devlog.add_log_device_id(ctx.db, ctx.device.id, message)
-        logger.info(message)
 
     except Exception as e:
-        logger.warning(
-            MSG.PNP.SERIAL_LOOKUP_ERROR.format(serial=ctx.device.serial_number, error=e)
-        )
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
@@ -78,16 +73,13 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            f"{ctx.device.hostname}/{ctx.device.serial_number} was created in netbox.",
-            preferred_username="pnp-service",
-        )
-        logger.info(
             MSG.PNP.CREATED_IN_NETBOX.format(
                 hostname=ctx.device.hostname,
                 model=ctx.device.model_type,
                 serial=ctx.device.serial_number,
                 ip=ctx.device.ip_address,
-            )
+            ),
+            preferred_username="pnp-service",
         )
         # Now device exists in netbox!
         ctx.device.exists_in_netbox = True
@@ -96,7 +88,6 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         message = (
             f"Could not craete new device(s) in netbox! {ctx.device.serial_number} {e}"
         )
-        logger.warning(message)
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,

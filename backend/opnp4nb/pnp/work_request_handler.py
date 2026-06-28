@@ -35,7 +35,6 @@ async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
             serial=ctx.device.serial_number,
             hostname=ctx.device.hostname,
         )
-        logger.info(message)
         await dev_log.add_log_device_id(ctx.db, ctx.device.id, message)
 
     except (NotFoundError, MissingValueError) as e:
