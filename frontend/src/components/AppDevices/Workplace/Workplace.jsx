@@ -63,6 +63,13 @@ const Workplace = () => {
 
   const topology = deviceObj?.topology ? deviceObj.topology : [];
 
+  const groupedTopology = topology.reduce((acc, item) => {
+    const key = item.local.interface;
+    if (!acc[key]) acc[key] = { local: item.local, remotes: [] };
+    acc[key].remotes.push(item.remote);
+    return acc;
+  }, {});
+
   return (
     <>
       <Box
@@ -141,8 +148,8 @@ const Workplace = () => {
         <Typography variant="h6" sx={{ pt: 1, pb: 1 }}>
           Topology information (cdp/lldp):
         </Typography>
-        {topology.map((item, index) => (
-          <TopologyElement key={index} element={item} />
+        {Object.values(groupedTopology).map((group, index) => (
+          <TopologyElement key={index} element={group} />
         ))}
       </Box>
     </>
