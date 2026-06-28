@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import UUID4, BaseModel, EmailStr, Field
+from pydantic import UUID4, BaseModel, EmailStr, Field, model_validator
 from pydantic.types import StringConstraints
 
 from .. import constants as C
@@ -215,30 +215,6 @@ class SystemLog(BaseModelConfig):
     data: dict[str, Any] | None
 
 
-#
-# <interface>TwentyFiveGigE1/0/11</interface>
-# <macAddress>ccca.dd61.654b</macAddress>
-# <deviceName>SWITCH_3.local</deviceName>
-# <platform>cisco C9500-48Y4C</platform>
-# <version>Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)
-# Technical Support: http://www.cisco.com/techsupport
-# Copyright (c) 1986-2024 by Cisco Systems, Inc.
-# Compiled Tue 23-Jul-24 09:40 by mcpre</version>
-# <udi>PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_14</udi>
-#
-# class TopologyElement(BaseModel):
-#     local_interface: str
-#     local_short_int: str
-#     local_mac: str
-#     remote_interface: str
-#     remote_mac: str
-#     remote_hostname: str
-#     remote_platform: str
-#     remote_version: str
-#     remote_model_type: str
-#     remote_serial: str
-
-
 class ConfigJson(BaseModel):
     """
     Docstring for ConfigJson:
@@ -266,3 +242,38 @@ class DeviceType(BaseModelConfig):
     flash: str | None = ""
     error: str | None = ""
     image_server: str | None = ""
+
+
+class PnpTopologyLocal(BaseModel):
+    interface: str
+    shortInterface: str | None = None
+    macAddress: str
+
+
+class PnpTopologyRemote(BaseModel):
+    interface: str
+    shortInterface: str | None = None
+    macAddress: str
+    deviceName: str
+    platform: str
+    version: str
+
+    udi: str | None = None
+    model_type: str | None = None
+    hw_version: str | None = None
+    serial_number: str | None = None
+
+    @model_validator(mode="after")
+    def parse_udi(self) -> "PnpTopologyRemote":
+        if self.udi:
+            match = C.RE_UDI.match(self.udi)
+            if match:
+                self.model_type = match.group("model_type")
+                self.hw_version = match.group("hw_version")
+                self.serial_number = match.group("serial_number")
+        return self
+
+
+class PnpTopologyElement(BaseModel):
+    local: PnpTopologyLocal
+    remote: PnpTopologyRemote

@@ -138,7 +138,7 @@ async def post_work_request(
     return render_bye(data)
 
 
-@pnp.post("/WORK-RESPONSE", summary="Device  sends a response if it did somework.")
+@pnp.post("/WORK-RESPONSE", summary="Device  sends a response after it did some work.")
 async def post_work_response(
     request: Request,
     db: AsyncSession = Depends(get_db),
@@ -153,7 +153,7 @@ async def post_work_response(
     body = await request.body()
 
     xml_str = body.decode("utf-8")
-    dump_xml_to_file(xml_str)
+    dump_xml_to_file(xml_str, "resp")
 
     try:
         data = WorkResponseData(xml_str)

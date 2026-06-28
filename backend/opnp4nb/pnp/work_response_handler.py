@@ -1,6 +1,8 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from pydantic import RootModel
+
 from .. import constants as C
 from ..config import config
 from ..crud import device_log as devlog
@@ -9,6 +11,7 @@ from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models.pnp_models import WorkResponseData
+from ..models.pydantic_models import PnpTopologyElement
 from .work_context import WorkContext
 
 
@@ -130,8 +133,8 @@ async def handle_exec(ctx: WorkContext[WorkResponseData]) -> None:
 
 
 async def handle_topology(ctx: WorkContext[WorkResponseData]) -> None:
-    if ctx.data.topology:
-        ctx.device.topology = ctx.data.topology
+    if ctx.data.pnp_topology:
+        ctx.device.topology = [e.model_dump() for e in ctx.data.pnp_topology]
         await ctx.db.commit()
 
     await devlog.add_log_device_id(

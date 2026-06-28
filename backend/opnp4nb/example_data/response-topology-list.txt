@@ -1,0 +1,43 @@
+{
+    "pnp": {
+        "@xmlns": "urn:cisco:pnp",
+        "@version": "1.0",
+        "@udi": "PID:IOSv,VID:,SN:REMOVED_SECRET_2",
+        "response": {
+            "@correlator": "CiscoPnP-1.0-2243-86-F44677C-10",
+            "@success": "1",
+            "@xmlns": "urn:cisco:pnp:topology",
+            "topology": {
+                "element": [
+                    {
+                        "local": {
+                            "interface": "GigabitEthernet0/0",
+                            "shortInterface": "Gi0/0",
+                            "macAddress": "5254.009c.71c5"
+                        },
+                        "remote": {
+                            "interface": "GigabitEthernet0/0",
+                            "macAddress": "5254.0040.a1d7",
+                            "deviceName": "client-router1",
+                            "platform": "Cisco",
+                            "version": "Cisco IOS Software, IOSv Software(VIOS-ADVENTERPRISEK9-M), Version 15.9(3)M12, RELEASE SOFTWARE (fc1)\nTechnicalSupport: http://www.cisco.com/techsupport\nCopyright (c) 1986-2025 by CiscoSystems, Inc.\nCompiled Fri 19-Sep-25 07:49 by mcpre"
+                        }
+                    },                    {
+                        "local": {
+                            "interface": "GigabitEthernet0/0",
+                            "shortInterface": "Gi0/0",
+                            "macAddress": "5254.009c.71c5"
+                        },
+                        "remote": {
+                            "interface": "GigabitEthernet0/1",
+                            "macAddress": "5254.00b2.ea5f",
+                            "deviceName": "DHCP-Gateway",
+                            "platform": "Cisco",
+                            "version": "Cisco IOS Software, IOSv Software(VIOS-ADVENTERPRISEK9-M), Version 15.9(3)M12, RELEASE SOFTWARE (fc1)\nTechnicalSupport: http://www.cisco.com/techsupport\nCopyright (c) 1986-2025 by CiscoSystems, Inc.\nCompiled Fri 19-Sep-25 07:49 by mcpre"
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

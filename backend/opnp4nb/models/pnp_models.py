@@ -13,6 +13,8 @@ from rich import print as print
 
 from .. import constants as C
 from ..messages import MSG
+from ..models.pydantic_models import PnpTopologyElement
+from ..pnp.builders import build_topology
 from . import database_models as D
 
 
@@ -83,6 +85,7 @@ class WorkBaseData:
 class WorkResponseData(WorkBaseData):
     stack_info: dict[str, Any]
     stack_list: list[dict[str, Any]]
+    pnp_topology: list[PnpTopologyElement]
 
     software_version: str = ""
     image_file: str = ""
@@ -137,6 +140,8 @@ class WorkResponseData(WorkBaseData):
             )
             self.response_result = self.errorStr
 
+        self.pnp_topology: list[PnpTopologyElement] = []
+
         self.service_log = jmespath.search("pnp.response.serviceLog", self.data)
         if not self.service_log:
             self.service_log = ""
@@ -161,46 +166,8 @@ class WorkResponseData(WorkBaseData):
         # Topology information - always return a list, event  if  it is emtpy!
         #
         if self.response_urn == C.URN_TOPOLOGY:
-            # check if  list of elements if  found  in xml
-            t_list: list[dict[str, dict[str, str]]] = jmespath.search(
-                "pnp.response.topology.element", self.data
-            )
-
-            # clean up the list!
-            if t_list:
-                for element in t_list:
-                    if element["local"]:
-                        #  remove shortinterface
-                        element["local"].pop("shortInterface", None)
-
-                    if element["remote"]:
-                        # remove \n in version
-                        if element["remote"]["version"]:
-                            element["remote"]["version"] = element["remote"][
-                                "version"
-                            ].replace("\n", " ")
-
-                        # check if udi is  found and can be parsed and  added  back to remote
-                        if element["remote"]["udi"]:
-                            # parse udi
-                            ex = C.RE_UDI.match(element["remote"]["udi"])
-
-                            # could  udi  be parsed? Yes,  write back to remote
-                            if ex:
-                                element["remote"].update(ex.groupdict())
-                                # remove udi
-                            element["remote"].pop("udi", None)
-                            element["remote"].pop("hw_version", None)
-
-                            # wenn we have device_type, we  don't need platform anymore
-                            element["remote"].pop("platform", None)
-                        else:
-                            # remove emtyp udi elements - pnp hands over empty  udi elements
-                            element["remote"].pop("udi", None)
-
-                self.topology = t_list
-            else:
-                self.topology = []
+            pass
+            self.pnp_topology = build_topology(self.data)
         #
         # URN_DEVICE info found!
         #
