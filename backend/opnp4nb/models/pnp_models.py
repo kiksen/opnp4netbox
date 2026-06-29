@@ -262,13 +262,16 @@ class WorkResponseData(WorkBaseData):
         """
         Returns success or an error message
         """
-        print("SERVICE LOG ", self.service_log)
+        service = f"(Service log: {self.service_log})" if self.service_log else ""
 
         if self.success:
-            return f"success (Service log: {self.service_log})"
+            if self.response_urn == C.URN_CONFIG:
+                return MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
+
+            return f"success{service}"
         else:
             if self.pnp_error_info:
-                return f"{self.pnp_error_info.errorMessage} (Service log: {self.service_log})"
+                return f"{self.pnp_error_info.errorMessage}{service}"
         return "error"
 
 

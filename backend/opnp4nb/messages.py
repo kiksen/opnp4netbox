@@ -30,7 +30,7 @@ class MSG:
         ERROR_CREATING_DEVICE = (
             "PNP Response: [{serial}] error creating device in netbox {error}"
         )
-        SITE_FOUND = "PNP {site_slug} found (network: {subnet}). {serial} {hostname}"
+        SITE_FOUND = "Site {site_slug} found by network {subnet}"
         LOOKUP_ERROR = (
             "PNP Error when looking up site {message} Serial:{serial} IP:{ip}."
         )
@@ -41,7 +41,7 @@ class MSG:
         ASSIGNING_SITE = "Assinging {serial} to {site_slug}"
         NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE configured."
 
-        DEVICE_CONFIG_INSTALL = "{message}"
+        CONFIG_UPGRADE_SUCCESS = "Config upgrade was successfull! {message}"
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"

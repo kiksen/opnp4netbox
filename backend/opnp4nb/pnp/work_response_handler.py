@@ -110,7 +110,8 @@ async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
     await devlog.add_log_device_id(
         ctx.db,
         ctx.device.id,
-        MSG.PNP.DEVICE_CONFIG_INSTALL.format(message=ctx.data.response_result),
+        # message will be added in response_result
+        message=ctx.data.response_result,
         preferred_username=C.PNP_SERVICE_USER,
     )
 
