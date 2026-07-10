@@ -1,3 +1,5 @@
+# docker build -t opnp:latest .
+
 # Stage 1: Frontend Build
 FROM node:20-alpine AS frontend
 
