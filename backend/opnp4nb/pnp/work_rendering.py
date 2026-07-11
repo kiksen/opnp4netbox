@@ -119,7 +119,7 @@ class WorkDefaultStrategy(WorkBaseStrategy):
 
         self.jinja_data.update(
             {
-                "config_http_server": config.OPNP_URL,
+                "config_http_server": config.API_URL,
                 "default_config_file": f"download/default/{self.ctx.device.uuid}",
             }
         )
@@ -132,7 +132,7 @@ class WorkNetboxStrategy(WorkBaseStrategy):
 
         self.jinja_data.update(
             {
-                "config_http_server": config.OPNP_URL,
+                "config_http_server": config.API_URL,
                 "default_config_file": f"download/config/uuid/{self.ctx.device.uuid}",
             }
         )
