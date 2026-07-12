@@ -1,0 +1,17 @@
+# Ersetze 192.168.178.70 durch deine Server-IP oder deinen Hostnamen.
+# Zertifikat und Key müssen vorher mit den Skripten aus der Dokumentation
+# (documentation/caddy-cisco-pnp-setup.md) erstellt und in ./certs/ abgelegt werden:
+#   certs/server.crt
+#   certs/server.key
+{
+    debug
+    default_sni 192.168.178.70
+}
+
+192.168.178.70:5000, localhost:5000 {
+    tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key {
+        # Cisco IOS bietet nur alte CBC-SHA1-Suiten – ohne diese Zeile kein TLS-Handshake
+        ciphers TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+    }
+    reverse_proxy app:8000
+}

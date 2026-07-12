@@ -218,6 +218,7 @@ async def post_work_response(
     # call handler
     if handler is not None:
         await handler(ctx)
+
     #
     # update device. This call also updates data like hostname if urn:device_info was returned
     #

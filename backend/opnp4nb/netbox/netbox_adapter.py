@@ -1,6 +1,7 @@
 from typing import Any
 
 from netboxcustom.exceptions import (
+    NetboxCustomConnectionError,
     NetboxCustomCreateDeviceError,
     NetboxCustomFieldMissing,
     NetboxCustomLookupError,
@@ -9,7 +10,13 @@ from netboxcustom.exceptions import (
 )
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom, DeviceType
 
-from ..exceptions import ChangeError, MissingValueError, NotFoundError, WrongValueError
+from ..exceptions import (
+    ChangeError,
+    MissingValueError,
+    NotFoundError,
+    UnreachbleError,
+    WrongValueError,
+)
 from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
 
@@ -31,6 +38,8 @@ class NetBoxAdapter(InventoryPort):
             raise MissingValueError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
     # IP / Prefix → Site
@@ -45,6 +54,8 @@ class NetBoxAdapter(InventoryPort):
             raise MissingValueError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     async def find_site_for_ip_full(
         self, ip: str, prefix_filter: dict[str, str] | None = None
@@ -56,6 +67,8 @@ class NetBoxAdapter(InventoryPort):
             raise MissingValueError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
     # Device existence
@@ -70,6 +83,8 @@ class NetBoxAdapter(InventoryPort):
             raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
     # Device config (rendered)
@@ -82,6 +97,8 @@ class NetBoxAdapter(InventoryPort):
             raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
     # Device creation (incl. optional virtual-chassis / stack)
@@ -105,10 +122,13 @@ class NetBoxAdapter(InventoryPort):
             )
         except NetboxCustomNotFoundError as e:
             raise NotFoundError(str(e)) from e
+
         except NetboxCustomCreateDeviceError as e:
             raise ChangeError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
     # Firmware lookup
@@ -127,6 +147,8 @@ class NetBoxAdapter(InventoryPort):
             raise WrongValueError(str(e)) from e
         except NetboxCustomLookupError as e:
             raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
     # Model type bulk lookup (by slug)

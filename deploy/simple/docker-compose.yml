@@ -1,0 +1,13 @@
+services:
+  app:
+    image: opnp4netbox:latest
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../../backend/opnp4nb/.env
+    volumes:
+      - opnp4nb-db:/backend/opnp4nb/database
+    restart: unless-stopped
+
+volumes:
+  opnp4nb-db:

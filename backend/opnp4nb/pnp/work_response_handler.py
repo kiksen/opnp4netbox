@@ -7,7 +7,7 @@ from .. import constants as C
 from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
-from ..exceptions import ChangeError, NotFoundError
+from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
 from ..models.pnp_models import WorkResponseData
 from ..models.pydantic_models import PnpTopologyElement
@@ -84,7 +84,7 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         # Now device exists in netbox!
         ctx.device.exists_in_netbox = True
 
-    except ChangeError as e:
+    except (ChangeError, UnreachbleError) as e:
         message = (
             f"Could not craete new device(s) in netbox! {ctx.device.serial_number} {e}"
         )

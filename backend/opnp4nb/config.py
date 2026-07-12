@@ -106,7 +106,6 @@ class Netbox(BaseModel):
     TOKEN: str = "netbox-secret-token"
 
     # netbox custom fields attached to model_types!
-    CF_FIRMWARE_VERSION: str = "firmware_version"
     CF_FIRMWARE_FILENAME: str = "firmware_filename"
 
     # Site Assignment parameters!
@@ -143,10 +142,12 @@ class Settings(BaseSettings):
 
     REDIRECT_URL: str = "http://localhost:5173"
 
+    ENDPOINT_URL: str = "http://localhost:5173"
+
     @computed_field
     @property
     def API_URL(self) -> str:
-        return self.REDIRECT_URL.rstrip("/") + "/api/v1/"
+        return self.ENDPOINT_URL.rstrip("/") + "/api/v1/"
 
     STATIC_FILES_PATH: Path = GLOBAL_BASE_DIR / "static"
     SPA_PATH: Path = GLOBAL_BASE_DIR / "spa/assets"
@@ -161,7 +162,6 @@ class Settings(BaseSettings):
     DEFAULT_CONFIG_FILE: str = "default.txt"
     DEFAULT_CONFIG_FILE_FULL: Path = STATIC_FILES_PATH / DEFAULT_CONFIG_FILE
 
-    # OPNP_URL: str = "http://192.168.178.69:8000/api/v1"
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 
     ENTRA: EntraTokenSettings = EntraTokenSettings()

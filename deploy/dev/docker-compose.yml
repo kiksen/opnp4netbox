@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ../..
+      target: backend
+    working_dir: /backend
+    command: uv run uvicorn opnp4nb.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ../../backend/opnp4nb:/backend/opnp4nb
+      - opnp4nb-db:/backend/opnp4nb/database
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../../backend/opnp4nb/.env
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /frontend
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - ../../frontend:/frontend
+    ports:
+      - "5173:5173"
+
+volumes:
+  opnp4nb-db:

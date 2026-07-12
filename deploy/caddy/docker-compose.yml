@@ -1,0 +1,35 @@
+services:
+  app:
+    image: opnp4netbox:latest
+    env_file:
+      - ../../backend/opnp4nb/.env
+    volumes:
+      - opnp4nb-db:/backend/opnp4nb/database
+    networks:
+      - caddy-net
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11.4-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "5000:5000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/etc/caddy/ca:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - caddy-net
+    depends_on:
+      - app
+    restart: unless-stopped
+
+networks:
+  caddy-net:
+
+volumes:
+  opnp4nb-db:
+  caddy_data:
+  caddy_config:

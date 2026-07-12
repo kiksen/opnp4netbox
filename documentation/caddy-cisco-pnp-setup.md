@@ -17,7 +17,7 @@ Cisco IOS PnP-Agent  --HTTPS-->  Caddy (TLS-Terminierung)  --HTTP-->  Backend (u
 
 Wichtige Rahmenbedingungen, die die Konfiguration bestimmt haben:
 
-- Cisco IOS (älterer PnP-HTTP-Client) unterstützt **kein SNI**.
+- Cisco IOS (älterer PnP-HTTP-Client) unterstützt **kein SNI**. ([Wikipedia](https://de.wikipedia.org/wiki/Server_Name_Indication)])
 - Der Cisco-Client unterstützt **nur RSA-Zertifikate**, keine ECDSA-Zertifikate.
 - Der Cisco-Client bietet nur **alte CBC-SHA1-Cipher-Suiten** an (kein AES-GCM,
   keine ChaCha20-Suiten).
@@ -308,9 +308,16 @@ Trustpoint ROOT-CA:
 
 ### Unterstützte Cipher-Suiten/TLS-Version prüfen
 
+This output shows an old IOS C2960CX device (Version 15.2(7)E) It only can do quite old TLS cypers.
+```show ip http client secure status
+
+HTTP secure client ciphersuite:  aes-128-cbc-sha aes-256-cbc-sha
+        dhe-aes-128-cbc-sha edche-rsa-aes-256-cbc-sha
+HTTP secure client TLS version:  TLSv1.2 TLSv1.1 TLSv1.0
+HTTP secure client trustpoint: ROOT-CA
+
 ```
-show ip http client secure status
-```
+This 
 
 Diese Ausgabe zeigt, welche Cipher-Suiten und TLS-Versionen der Client
 anbietet – muss mit der `ciphers`-Zeile in der Caddyfile übereinstimmen.
