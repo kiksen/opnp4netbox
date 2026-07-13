@@ -32,9 +32,10 @@ dependencies = [
 
 [project.scripts]
 manager = "manager.manager:main"
+lookup = "tools.lookup:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["opnp4nb", "manager"]
+packages = ["opnp4nb", "manager", "tools"]
 
 [tool.uv.sources]
 netboxcustom = { git = "https://github.com/kiksen/netboxcustom.git" }
