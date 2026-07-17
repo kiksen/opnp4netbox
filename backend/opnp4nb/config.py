@@ -3,7 +3,7 @@
 import logging
 import secrets
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, computed_field
 from pydantic_settings import BaseSettings
@@ -27,6 +27,35 @@ def validate_database_url(database_url: str) -> None:
         if not db_path.exists():
             db_path.parent.mkdir(parents=True, exist_ok=True)
             print(f"Created database directory: {db_path.parent}")
+
+
+def build_database_url(settings: Settings) -> URL:
+    """
+    Bild an sqlalchemy URL object out of our DB information.
+    Works with all SQL Dialects:
+    * sqlite:///opnp4nb-database.db
+    * mysql+aiomysql://test:test@192.168.178.70/opnp4nb
+
+    """
+    if settings.DATABASE_DIALECT == "sqlite":
+        return URL.create(
+            drivername="sqlite",
+            database=f"{settings.DATABASE_NAME}.db",
+        )
+
+    driver_map = {
+        "mysql": "mysql+pymysql",
+        "postgres": "postgresql+psycopg",
+    }
+
+    return URL.create(
+        drivername=driver_map[settings.DATABASE_DIALECT],
+        username=settings.DATABASE_USER,
+        password=settings.DATABASE_PASSWORD,
+        host=settings.DATABASE_HOST,
+        port=int(settings.DATABASE_PORT) if settings.DATABASE_PORT else None,
+        database=settings.DATABASE_NAME,
+    )
 
 
 def create_directories(config: Settings) -> None:
@@ -138,10 +167,19 @@ class Settings(BaseSettings):
     def BASE_DIR(self) -> Path:
         return GLOBAL_BASE_DIR
 
-    DATABASE_URL: str = "sqlite:///opnp4nb-database.db"
+    DATABASE_DIALECT: Literal["mysql", "postgres", "sqlite"] = "mysql"
+    DATABASE_NAME: str = "opnp4nb"
+    DATABASE_HOST: str | None = "192.168.178.70"
+    DATABASE_PORT: str | None = "3306"
+    DATABASE_USER: str | None = None
+    DATABASE_PASSWORD: str | None = None
+
+    @computed_field
+    @property
+    def DATABASE_URL(self) -> str:
+        return build_database_url(self).render_as_string()
 
     REDIRECT_URL: str = "http://localhost:5173"
-
     ENDPOINT_URL: str = "http://localhost:5173"
 
     @computed_field
