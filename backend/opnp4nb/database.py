@@ -37,12 +37,14 @@ print("Database starting up....")
 # engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
 engine = create_async_engine(config.DATABASE_URL)
 
-# needed for sqlite to get delete contraints
-# @event.listens_for(engine, "connect")
-# def set_sqlite_pragma(dbapi_connection, connection_record):
-#     cursor = dbapi_connection.cursor()
-#     cursor.execute("PRAGMA foreign_keys=ON")
-#     cursor.close()
+if config.DATABASE_DIALECT == "sqlite":
+    from sqlalchemy import event
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 asyncLocalSession: async_sessionmaker[AsyncSession] = async_sessionmaker(

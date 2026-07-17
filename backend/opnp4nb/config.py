@@ -39,7 +39,7 @@ def build_database_url(settings: Settings) -> URL:
     """
     if settings.DATABASE_DIALECT == "sqlite":
         return URL.create(
-            drivername="sqlite",
+            drivername="sqlite+aiosqlite",
             database=f"{settings.DATABASE_NAME}.db",
         )
 
@@ -176,8 +176,8 @@ class Settings(BaseSettings):
 
     @computed_field
     @property
-    def DATABASE_URL(self) -> str:
-        return build_database_url(self).render_as_string()
+    def DATABASE_URL(self) -> URL:
+        return build_database_url(self)
 
     REDIRECT_URL: str = "http://localhost:5173"
     ENDPOINT_URL: str = "http://localhost:5173"
