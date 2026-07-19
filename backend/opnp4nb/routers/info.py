@@ -41,8 +41,7 @@ async def get_information(
     )
 
     # Remove  secrets from URLs
-    url = make_url(result["DATABASE_URL"])
-    result["DATABASE_URL"] = url.render_as_string(hide_password=True)
+    result["DATABASE_URL"] = config.DATABASE_URL.render_as_string(hide_password=True)
 
     url = make_url(result["IMAGE_SERVER"])
     result["IMAGE_SERVER"] = url.render_as_string(hide_password=True)

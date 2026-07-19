@@ -44,7 +44,7 @@ def build_database_url(settings: Settings) -> URL:
         )
 
     driver_map = {
-        "mysql": "mysql+pymysql",
+        "mysql": "mysql+aiomysql",
         "postgres": "postgresql+psycopg",
     }
 

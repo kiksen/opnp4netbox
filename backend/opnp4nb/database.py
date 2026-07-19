@@ -1,8 +1,10 @@
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from rich import print as print
-from sqlalchemy import delete, inspect
+from sqlalchemy import delete, inspect, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -32,24 +34,43 @@ from .models import pydantic_models as P
 # Sql-Alchemy https://praciano.com.br/fastapi-and-async-sqlalchemy-20-with-pytest-done-right.html
 #
 
-print("Database starting up....")
-
-# engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
-engine = create_async_engine(config.DATABASE_URL)
-
-if config.DATABASE_DIALECT == "sqlite":
-    from sqlalchemy import event
-
-    @event.listens_for(engine.sync_engine, "connect")
-    def set_sqlite_pragma(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+engine: AsyncEngine | None = None
+asyncLocalSession: async_sessionmaker[AsyncSession] | None = None
 
 
-asyncLocalSession: async_sessionmaker[AsyncSession] = async_sessionmaker(
-    bind=engine, class_=AsyncSession, autocommit=False, expire_on_commit=False
-)
+async def init_db() -> None:
+    global engine, asyncLocalSession
+    print("Database starting up....")
+
+    # create connection pool
+    engine = create_async_engine(config.DATABASE_URL)
+
+    # handle sqlite
+    if config.DATABASE_DIALECT == "sqlite":
+        from sqlalchemy import event
+
+        @event.listens_for(engine.sync_engine, "connect")
+        def set_sqlite_pragma(dbapi_connection, connection_record):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    # factory for db object
+    # don't expire objects after commit
+    asyncLocalSession = async_sessionmaker(
+        bind=engine, class_=AsyncSession, expire_on_commit=False
+    )
+
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except OperationalError as e:
+        print("[bold red]Database connection failed![/bold red]")
+        print(
+            f"[yellow]URL:[/yellow] {config.DATABASE_URL.render_as_string(hide_password=True)}"
+        )
+        print(f"[red]{e.orig}[/red]")
+        os._exit(1)
 
 
 async def create_db_and_tables(
@@ -287,6 +308,9 @@ async def get_db_cli() -> AsyncGenerator[AsyncSession, None]:
     """
     This is ued to get a db object outsite of FastAPI
     """
+    if engine is None:
+        # run init_db if not engin object is there
+        await init_db()
     async with asyncLocalSession() as db:
         yield db
     # remove all pool sessions as long event loop is running

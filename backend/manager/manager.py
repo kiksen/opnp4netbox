@@ -6,7 +6,8 @@ from rich.table import Table
 from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
-from opnp4nb.database import create_db_and_tables, engine, get_db_cli
+from opnp4nb import database
+from opnp4nb.database import get_db_cli
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
 from opnp4nb.helper.password import PasswordHash
 from opnp4nb.models import pydantic_models as P
@@ -215,7 +216,7 @@ async def dropdatabase(
         typer.confirm("This will delete ALL data. Continue?", abort=True)
 
     async with get_db_cli() as db:
-        await create_db_and_tables(db, engine, drop_tables=True)
+        await database.create_db_and_tables(db, database.engine, drop_tables=True)
 
     typer.echo("Database dropped and recreated.")
 

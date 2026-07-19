@@ -14,7 +14,8 @@ from rich import print as print
 
 from .config import config, create_directories, validate_database_url
 from .crud.site import sync_sites_with_netbox
-from .database import asyncLocalSession, create_db_and_tables, engine
+from . import database
+from .database import create_db_and_tables
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
 from .routers.device import device
@@ -30,17 +31,18 @@ from .routers.user import user
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await database.init_db()
     validate_database_url(config.DATABASE_URL)
     create_directories(config)
     setup_logging()
-    async with asyncLocalSession() as db:
-        await create_db_and_tables(asyncLocalSession(), engine, drop_tables=False)
+    async with database.asyncLocalSession() as db:
+        await create_db_and_tables(database.asyncLocalSession(), database.engine, drop_tables=False)
 
     try:
         async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
             # Load all sites from netbox
             nb_site_list = await nb.get_site_list()
-            async with asyncLocalSession() as db:
+            async with database.asyncLocalSession() as db:
                 await sync_sites_with_netbox(db, nb_site_list)
 
     except Exception as e:

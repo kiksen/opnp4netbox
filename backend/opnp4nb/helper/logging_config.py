@@ -42,11 +42,6 @@ def setup_logging():
     handler_console.setLevel(config.LOG.console_level)
     logger.handlers.append(handler_console)
 
-    # handler_db = db_log_handler(db)
-    # handler_db.setFormatter(generic_formatter)
-    # handler_db.setLevel(config.LOG.console_level)
-    # logger.handlers.append(handler_db)
-
     if config.LOG.syslog_enable:
         # https://rfc5424-logging-handler.readthedocs.io/en/latest/basics.html
         handler_syslog = Rfc5424SysLogHandler(
