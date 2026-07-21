@@ -283,3 +283,22 @@ class PnpErrorInfo(BaseModel):
     errorSeverity: str
     errorCode: str
     errorMessage: str
+
+
+# "profile": {
+#     "@profile-name": "TEST",
+#     "@discovery-created": "false",
+#     "@created-by": "User",
+#     "primary-server": {"protocol": "http", "server-address": {"ipv4": "192.168.178.33", "port": "5000"}}
+# }
+
+
+class PnpProfile(BaseModel):
+    # model_config = ConfigDict(populate_by_name=True)
+    profile_name: str = Field(alias="@profile-name")
+    discover_created: bool = Field(alias="@disovery-created")
+    created_by: str = Field(alias="@primary-server")
+
+
+class PnpDeviceInfo(BaseModel):
+    pass

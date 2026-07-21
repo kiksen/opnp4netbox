@@ -194,7 +194,7 @@ class Settings(BaseSettings):
     # set enable to true
     # if default_pnp_profile is found default config is send
     DEFAULT_SEND_DEFAULT_CONFIG: bool = False
-    DEFAULT_PNP_PROFILE: str = "pnp-zero-touch"
+    DEFAULT_PNP_PROFILES: list[str] = ["pnp-zero-touch"]
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
 
     DEFAULT_CONFIG_FILE: str = "default.txt"

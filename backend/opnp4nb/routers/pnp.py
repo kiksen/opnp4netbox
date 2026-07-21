@@ -4,6 +4,7 @@ from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
+from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log
 from ..crud.device import (
@@ -17,14 +18,27 @@ from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..messages import MSG
+from ..models.database_models import Device
 from ..models.pnp_models import WorkRequestData, WorkResponseData
 from ..pnp.work_context import WorkContext
-from ..pnp.work_rendering import render_bye, render_device_info, render_work
+from ..pnp.work_rendering import (
+    render_bye,
+    render_default_config,
+    render_device_info,
+    render_work,
+)
 from ..pnp.work_request_handler import determine_netbox_scope
 from ..pnp.work_response_handler import get_work_response_handler
 from ..ports.inventory_port import InventoryPort
 
 pnp = APIRouter(prefix="/pnp")
+
+
+def _device_ready_for_work(device: Device) -> bool:
+    """
+    A device can receive new work if it exists in netbox or the work task can be executed without netbox.
+    """
+    return device.exists_in_netbox or device.work in C.PnpWorkWithoutNetbox
 
 
 @pnp.get("/", summary="Returns {'Hello': 'World'}")
@@ -43,98 +57,54 @@ async def post_work_request(
 
     Check out Ciscos documentation!
     """
-    # print(datetime.now())
-
-    body = await request.body()  # bytes
+    body = await request.body()
     xml_str = body.decode("utf-8")
     dump_xml_to_file(xml_str, "get-wr")
 
     try:
+        # IP wird von außen gesetzt, damit der Konstruktor kein Request-Objekt braucht (einfacheres Testen)
         data = WorkRequestData(xml_str)
         data.set_ip_address(request)
     except ValueError as e:
         await system_log.add_log(db, f"{e}", preferred_username=C.PNP_SERVICE_USER)
         raise WrongValueError(f"{e}")
 
-    # we set the ip from outsite of data/WorkRequestDate, so we don't need to pass request to the constructor, which makes testing easier
-
-    # None or device!
     device = await exists_device(db, data, verbose=False)
 
-    #
-    # das device exitiert in der DB und in Netbox - Jetzt kann neue Arbeit verteilt werden!
-    #
-    # Außer das device existiert in der DB und NICHT in Netbox (oder device.exists_in_netbox == false),
-    # dann darf DEVICE_INFO laufen, sonst wird das device niemals angelegt. Dieser Zustand kann entstehen wenn Netbox nicht erreichbar ist
-    #
-    # Muss ein device überhaupt existieren damit man work ausführen
-    # kann?
-    # Ja, es macht Sinn, zwar laufen CDP oder ähnliche Dinge ohne Netbox, aber die Logic wird sonst schwer
-    #
-    if (device and device.exists_in_netbox) or (
-        device
-        and not device.exists_in_netbox
-        and device.work in C.PnpWorkWithoutNetbox
-        and device.work_status == C.PnpWorkStatus.WAITING
-    ):
-        #
-        # prüfen ob neue Arbeit vorliegt
-        #
-        # Status == Waiting.  Es ist möglich neue Arbeit ans Device zu schicken.
-        # Status == Working -> Das device ist gerade dabei einen Auftrag auszuführen
-        #
-        if device.work_status == C.PnpWorkStatus.WAITING:
-            #
-            # log only work which is not "BACKOFF" to not trash up our log db table
-            #
-            if device.work != C.PnpWork.BYE:
-                await devlog.add_log_device_id(
-                    db,
-                    device.id,
-                    MSG.PNP.WORK_REQUEST.format(
-                        device=device.hostname, work=device.work
-                    ),
-                    preferred_username=C.PNP_SERVICE_USER,
-                )
-
-            #
-            # bye zeigt nie working an. nur waiting
-            #
-            if device.work != C.PnpWork.BYE:
-                await update_device_work_status(
-                    db, device, device.work, C.PnpWorkStatus.WORKING, data
-                )
-            else:
-                await update_device_work_status(
-                    db, device, device.work, C.PnpWorkStatus.WAITING, data
-                )
-
-            ctx = WorkContext[WorkRequestData](nb, db, data, device)
-            return await render_work(ctx)
-
-    # Um einen neuen Arbeitsauftrag an das Device zu geben muss das Device in der DB und in Netbox vorhanden sein,
-    # da sonst keine Configs oder Firmware Infos vorliegen
-    # If device doesn't exist in database
+    # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, DEVICEINFO anfordern
     if not device:
-        # add device to DB. Deshalb ist die IP in device danach vorhanden.
         device = await add_device(db, data.create_device())
-
         ctx = WorkContext[WorkRequestData](nb, db, data, device)
-
-        # determine_netbox_scope (was here)
         await determine_netbox_scope(ctx)
-        # after the device was created in the database we ask for the DEVICEINFO to create the device in netbox
         await update_device_work_status(
             ctx.db, ctx.device, C.PnpWork.DEVICEINFO, C.PnpWorkStatus.WAITING, ctx.data
         )
-
         return render_device_info(data)
 
-    # Status auf waiting setzen wenn bye
+    # Pfad B: Bekanntes Gerät, bereit für neue Arbeit (WAITING + Netbox oder WorkWithoutNetbox)
+    if _device_ready_for_work(device) and device.work_status == C.PnpWorkStatus.WAITING:
+        if device.work != C.PnpWork.BYE:
+            await devlog.add_log_device_id(
+                db,
+                device.id,
+                MSG.PNP.WORK_REQUEST.format(device=device.hostname, work=device.work),
+                preferred_username=C.PNP_SERVICE_USER,
+            )
+        # BYE bleibt WAITING; sonst → WORKING
+        new_status = (
+            C.PnpWorkStatus.WAITING
+            if device.work == C.PnpWork.BYE
+            else C.PnpWorkStatus.WORKING
+        )
+        await update_device_work_status(db, device, device.work, new_status, data)
+        ctx = WorkContext[WorkRequestData](nb, db, data, device)
+        return await render_work(ctx)
+
+    # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
+    # update_device_work_status aktualisiert auch last_seen / ip_address / correlator
     await update_device_work_status(
         db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data
     )
-
     return render_bye(data)
 
 
@@ -151,45 +121,28 @@ async def post_work_response(
     """
 
     body = await request.body()
-
     xml_str = body.decode("utf-8")
     dump_xml_to_file(xml_str, "resp")
 
     try:
         data = WorkResponseData(xml_str)
-
+        # IP wird von außen gesetzt, damit der Konstruktor kein Request-Objekt braucht (einfacheres Testen)
+        data.set_ip_address(request)
     except (ValueError, ValidationError) as e:
-        print(xml_str)
-        dump_xml_to_file(xml_str, "resp")
         await system_log.add_log(db, f"{e}")
         raise WrongValueError(f"{e}")
 
-    # we set the ip from outsite of data/workResponseDate, so we don't need to pass request to the constructor, which makes testing easier
-    data.set_ip_address(request)
-
     device = await exists_device(db, data)
 
-    #
-    # Check if deice exists in database. It should be there
-    #
     if not device:
         await system_log.add_log(
             db,
             MSG.PNP.DEVICE_NOT_FOUND.format(
-                urn=data.response_urn,
-                serial=data.serial_number,
+                urn=data.response_urn, serial=data.serial_number
             ),
         )
-
         return render_bye(data)
 
-    # hier prüfen ob die response zur letzten Arbeit passt (sonst fixen)
-    print("DATA   >", data.response_urn)
-    print("DEVICE >", device.last_work_response_urn)
-    print("DATA   >", data.correlator)
-    print("DEVICE >", device.correlator)
-
-    # ok, device exists, create context
     ctx = WorkContext[WorkResponseData](nb, db, data, device)
 
     logger.info(
@@ -208,27 +161,47 @@ async def post_work_response(
             ip=data.ip_address,
         )
     )
+    logger.debug(
+        "DATA   response_urn=%s correlator=%s", data.response_urn, data.correlator
+    )
+    logger.debug(
+        "DEVICE response_urn=%s correlator=%s",
+        device.last_work_response_urn,
+        device.correlator,
+    )
 
-    #
-    # This call determines the needed response_handler and
-    # does something with the response. like handle cdp data from 'exec' or handle logging if a device was configured
-    #
     handler = get_work_response_handler(data.response_urn)
-
-    # call handler
     if handler is not None:
         await handler(ctx)
 
-    #
-    # update device. This call also updates data like hostname if urn:device_info was returned
-    #
-    await update_device(db, device, data, message=f"{data.response_urn}", verbose=True)
+    # aktualisiert u.a. hostname wenn urn:device_info zurückkam
+    await update_device(db, device, data, message=data.response_urn, verbose=True)
 
-    # device can pick up new work now!
-    # Status here is waiting, since the user needs to be able to set new work
+    # check if we need to send default config:
+    # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
+    # current work needs to URN_DEVICEINFO
+    # hostname and pnp profile needs to be both in the default list
+    print(data.hostname, "   ", data.pnp_profile_name)
+    if (
+        (config.DEFAULT_SEND_DEFAULT_CONFIG)
+        and (data.response_urn == C.URN_DEVICEINFO)
+        and (
+            data.hostname in config.DEFAULT_DEVICE_NAMES
+            and data.pnp_profile_name in config.DEFAULT_PNP_PROFILES
+        )
+    ):
+        await devlog.add_log_device_id(
+            db, device.id, "Sending default config - device has default settings!"
+        )
+
+        await update_device_work_status(
+            db, device, C.PnpWork.DEFAULT_CONFIG, C.PnpWorkStatus.WAITING, data
+        )
+        return render_default_config(data)
+
+    # Everything is finished. The device can take new work
     await update_device_work_status(
         db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data, verbose=True
     )
 
-    #
     return render_bye(data)

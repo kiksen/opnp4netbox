@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:IOSv,VID:,SN:REMOVED_SECRET_2">
+  <response xmlns="urn:cisco:pnp:device-info" correlator="CiscoPnP-1.0-54887-298-10B3BD9C-10" success="0">
+    <errorInfo>
+      <errorSeverity>ERROR</errorSeverity>
+      <errorCode>PnP Service Error 16</errorCode>
+      <errorMessage>Insufficient PnP Device-Info Service Privilege</errorMessage>
+    </errorInfo>
+  </response>
+</pnp>

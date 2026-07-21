@@ -2,7 +2,7 @@ from typing import Any
 
 import jmespath
 
-from ..models.pydantic_models import PnpErrorInfo, PnpTopologyElement
+from ..models.pydantic_models import PnpDeviceInfo, PnpErrorInfo, PnpTopologyElement
 
 
 def build_error_info(raw_xml: dict[str, Any]) -> PnpErrorInfo | None:
@@ -43,3 +43,7 @@ def build_topology(raw_xml: dict[str, Any]) -> list[PnpTopologyElement]:
     # print(json_string)
 
     return [PnpTopologyElement.model_validate(e) for e in elements]
+
+
+def build_device_info(raw_xml: dict[str, Any]) -> PnpDeviceInfo:
+    pass

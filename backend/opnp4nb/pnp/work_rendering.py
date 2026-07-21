@@ -202,3 +202,11 @@ def render_device_info(data: WorkRequestData) -> Response:
     Is used to render BYE if not device is existend in the database
     """
     return render_work_template(C.PnpWork.DEVICEINFO, data.get_pnp_info)
+
+
+def render_default_config(data: WorkRequestData | WorkResponseData) -> Response:
+    """
+    Is used to render default_config from work_response_data when a default device
+    is found and send_default_config is turned on
+    """
+    return render_work_template(C.PnpWork.DEFAULT_CONFIG, data.get_pnp_info)

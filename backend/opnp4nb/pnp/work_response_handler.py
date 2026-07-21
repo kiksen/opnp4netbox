@@ -1,8 +1,6 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from pydantic import RootModel
-
 from .. import constants as C
 from ..config import config
 from ..crud import device_log as devlog
@@ -10,7 +8,6 @@ from ..crud import system_log as system_log
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
 from ..models.pnp_models import WorkResponseData
-from ..models.pydantic_models import PnpTopologyElement
 from .work_context import WorkContext
 
 

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" version="21.0.0">
+  <diagram id="pnp-flow" name="post_work_request">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ===== START ===== -->
+        <mxCell id="start" value="POST /pnp/WORK-REQUEST" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="320" y="20" width="220" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ===== Parse XML ===== -->
+        <mxCell id="parse" value="body → UTF-8 dekodieren&#xa;dump_xml_to_file()&#xa;WorkRequestData(xml_str)&#xa;data.set_ip_address(request)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="305" y="100" width="250" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ===== Parse-Fehler? ===== -->
+        <mxCell id="parse_err" value="Parse-Fehler?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="335" y="200" width="190" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Error box -->
+        <mxCell id="wrong_val" value="system_log.add_log()&#xa;raise WrongValueError (HTTP 400)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="610" y="210" width="210" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ===== exists_device ===== -->
+        <mxCell id="exists" value="device = exists_device(db, data)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="325" y="305" width="210" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ===== Outer Condition ===== -->
+        <mxCell id="outer_cond" value="device in DB&#xa;AND&#xa;( exists_in_netbox&#xa;OR (work ∈ WorkWithoutNetbox&#xa;    AND status==WAITING) )?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="290" y="375" width="280" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- ============ LEFT BRANCH: condition TRUE ============ -->
+
+        <!-- work_status == WAITING? -->
+        <mxCell id="ws_waiting" value="work_status&#xa;== WAITING?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="525" width="165" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- work == BYE? -->
+        <mxCell id="work_bye" value="work == BYE?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="640" width="165" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- devlog -->
+        <mxCell id="devlog" value="devlog.add_log_device_id()&#xa;(work != BYE)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="-30" y="750" width="175" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- update_work_status -->
+        <mxCell id="upd_status" value="update_device_work_status()&#xa;BYE   → status = WAITING&#xa;sonst → status = WORKING" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="20" y="840" width="195" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- render_work -->
+        <mxCell id="render_work" value="WorkContext(nb, db, data, device)&#xa;return render_work(ctx)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="20" y="950" width="195" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ============ RIGHT BRANCH: condition FALSE ============ -->
+
+        <!-- not device? -->
+        <mxCell id="no_device" value="device nicht&#xa;in DB?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="610" y="525" width="165" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- add_device -->
+        <mxCell id="add_dev" value="device = add_device(db,&#xa;  data.create_device())" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="600" y="640" width="200" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- determine_netbox_scope -->
+        <mxCell id="det_nb" value="WorkContext(nb, db, data, device)&#xa;determine_netbox_scope(ctx)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="600" y="720" width="200" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- set DEVICEINFO/WAITING -->
+        <mxCell id="set_devinfo" value="update_device_work_status()&#xa;work = DEVICEINFO&#xa;status = WAITING" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="600" y="800" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- render_device_info -->
+        <mxCell id="render_devinfo" value="return render_device_info(data)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="600" y="910" width="200" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- ============ render_bye (shared: Pfad 4 + Pfad 5) ============ -->
+        <mxCell id="render_bye" value="update_device_work_status()&#xa;work = BYE, status = WAITING&#xa;return render_bye(data)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="325" y="950" width="220" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ===== LEGEND ===== -->
+        <mxCell id="legend_title" value="Legende" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="840" y="375" width="80" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg1" value="Startpunkt / Rückgabe" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="400" width="160" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="leg2" value="Prozessschritt" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="445" width="160" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="leg3" value="Entscheidung" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="490" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="leg4" value="Fehler / Abbruch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="555" width="160" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- ===== EDGES ===== -->
+
+        <!-- start → parse -->
+        <mxCell id="e1" edge="1" source="start" target="parse" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- parse → parse_err -->
+        <mxCell id="e2" edge="1" source="parse" target="parse_err" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- parse_err → JA → wrong_val -->
+        <mxCell id="e3" value="JA" edge="1" source="parse_err" target="wrong_val" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- parse_err → NEIN → exists -->
+        <mxCell id="e4" value="NEIN" edge="1" source="parse_err" target="exists" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- exists → outer_cond -->
+        <mxCell id="e5" edge="1" source="exists" target="outer_cond" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- outer_cond → JA (links) → ws_waiting -->
+        <mxCell id="e6" value="JA" edge="1" source="outer_cond" target="ws_waiting" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- outer_cond → NEIN (rechts) → no_device -->
+        <mxCell id="e7" value="NEIN" edge="1" source="outer_cond" target="no_device" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ws_waiting → WAITING → work_bye -->
+        <mxCell id="e8" value="WAITING" edge="1" source="ws_waiting" target="work_bye" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ws_waiting → WORKING → render_bye (Pfad 4) -->
+        <mxCell id="e9" value="WORKING&#xa;(fällt durch)" edge="1" source="ws_waiting" target="render_bye" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="285" y="562" />
+              <mxPoint x="285" y="980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- work_bye → !BYE → devlog -->
+        <mxCell id="e10" value="!BYE" edge="1" source="work_bye" target="devlog" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- devlog → upd_status -->
+        <mxCell id="e11" edge="1" source="devlog" target="upd_status" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- work_bye → BYE → upd_status (skip devlog) -->
+        <mxCell id="e12" value="BYE" edge="1" source="work_bye" target="upd_status" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="265" y="672" />
+              <mxPoint x="265" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- upd_status → render_work -->
+        <mxCell id="e13" edge="1" source="upd_status" target="render_work" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- no_device → JA (neu) → add_dev -->
+        <mxCell id="e14" value="JA (neu)" edge="1" source="no_device" target="add_dev" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- no_device → NEIN → render_bye (Pfad 5) -->
+        <mxCell id="e15" value="NEIN&#xa;(existiert, kein Scope)" edge="1" source="no_device" target="render_bye" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="562" />
+              <mxPoint x="550" y="980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- add_dev → det_nb -->
+        <mxCell id="e16" edge="1" source="add_dev" target="det_nb" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- det_nb → set_devinfo -->
+        <mxCell id="e17" edge="1" source="det_nb" target="set_devinfo" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- set_devinfo → render_devinfo -->
+        <mxCell id="e18" edge="1" source="set_devinfo" target="render_devinfo" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
