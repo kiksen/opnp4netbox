@@ -1,11 +1,24 @@
+import re
 from datetime import datetime
-from typing import Annotated, Any, Dict, List, Literal, Optional
+from re import Match
+from typing import Annotated, Any, ClassVar, Dict, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import UUID4, BaseModel, EmailStr, Field, model_validator
+from pydantic import (
+    UUID4,
+    AliasPath,
+    BaseModel,
+    EmailStr,
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from pydantic.types import StringConstraints
 
 from .. import constants as C
+from ..constants import RE_UDI
+from ..pnp.udi_parser import parse_udi
 
 
 class JWTHeaderEntra(BaseModel):
@@ -97,7 +110,7 @@ class BaseModelConfig(BaseModel):
     Base Class to have a global plase to configure the pydantic classes
     """
 
-    model_config = {"from_attributes": True}
+    model_config = {"from_attributes": True, "populate_by_name": True}
 
 
 class Site(BaseModelConfig):
@@ -244,10 +257,10 @@ class DeviceType(BaseModelConfig):
     image_server: str | None = ""
 
 
-class PnpTopologyLocal(BaseModel):
+class PnpTopologyLocal(BaseModelConfig):
     interface: str
-    shortInterface: str | None = None
-    macAddress: str
+    short_interface: str = Field(alias="shortInterface", default="")
+    mac_address: str = Field(alias="macAddress")
 
 
 class PnpTopologyRemote(BaseModel):
@@ -264,13 +277,11 @@ class PnpTopologyRemote(BaseModel):
     serial_number: str | None = None
 
     @model_validator(mode="after")
-    def parse_udi(self) -> "PnpTopologyRemote":
+    def parse_udi_values(self) -> "PnpTopologyRemote":
         if self.udi:
-            match = C.RE_UDI.match(self.udi)
-            if match:
-                self.model_type = match.group("model_type")
-                self.hw_version = match.group("hw_version")
-                self.serial_number = match.group("serial_number")
+            self.model_type = parse_udi(self.udi, "model_type")
+            self.hw_version = parse_udi(self.udi, "hw_version")
+            self.serial_number = parse_udi(self.udi, "serial_number")
         return self
 
 
@@ -300,5 +311,97 @@ class PnpProfile(BaseModel):
     created_by: str = Field(alias="@primary-server")
 
 
-class PnpDeviceInfo(BaseModel):
-    pass
+class PnpStackMember(BaseModel):
+    slot: int = 0
+    role: str = ""
+    udi: str
+    mode: str = ""
+    priority: int = 0
+    mac_address: str = Field(alias="macAddress", default="")
+    last_reload_reason: str = Field(alias="lastReloadReason", default="")
+
+    # Regex als Klassenvariable, kein Pydantic-Feld
+
+    @computed_field
+    @property
+    def model_type(self) -> str:
+        return parse_udi(self.udi, "model_type")
+
+    @computed_field
+    @property
+    def serial(self) -> str:
+        return parse_udi(self.udi, "serial_number")
+
+
+class PnpStackInfo(BaseModelConfig):
+    stackable: bool
+    stacked_count: int = Field(alias="stackedCount")
+    stack: list[PnpStackMember] = Field(default_factory=list[PnpStackMember])
+
+
+class PnpDeviceInfo(BaseModelConfig):
+    software_version: str
+
+    image_file: str
+
+    pnp_profile_name: str  # = Field(alias="this_profile_name")
+
+    primary_chassis_udi: str
+    hostname: str
+    primary_chassis_udi: str
+
+    @computed_field
+    @property
+    def model_type(self) -> str | None:
+        return parse_udi(self.primary_chassis_udi, "model_type")
+
+    @computed_field
+    @property
+    def serial(self) -> str | None:
+        return parse_udi(self.primary_chassis_udi, "serial_number")
+
+    stack_info: PnpStackInfo
+
+
+class PnpResponse(BaseModelConfig):
+    udi: str = Field(
+        validation_alias=AliasPath(
+            "pnp",
+            "@udi",
+        ),
+    )
+
+    correlator: str | None = Field(
+        default=None,
+        validation_alias=AliasPath(
+            "pnp",
+            "response",
+            "@correlator",
+        ),
+    )
+
+    response_urn: str | None = Field(
+        default=None,
+        validation_alias=AliasPath(
+            "pnp",
+            "response",
+            "@xmlns",
+        ),
+    )
+
+    success: bool = Field(validation_alias=AliasPath("pnp", "response", "@success"))
+
+    @field_validator("success", mode="before")
+    @classmethod
+    def parse_success(cls, value: str) -> bool:
+        return value == "1"
+
+    @computed_field
+    @property
+    def model_type(self) -> str:
+        return parse_udi(self.udi, "model_type")
+
+    @computed_field
+    @property
+    def serial(self) -> str | None:
+        return parse_udi(self.udi, "serial_number")

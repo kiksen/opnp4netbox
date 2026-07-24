@@ -218,7 +218,7 @@ class WorkResponseData(WorkBaseData):
 
             # stack_list von wird von pnp als liste >0 oder als single device zurückgegeben (wenn kein Stack, daher  prüfen ob es eine liste ist)
             # weiter Funktionen erwarten immer eine Liste, daher diese sicherstellen
-            if isinstance(self.stack_list, list) and len(self.stack_list) > 0:
+            if self.stack_list is not None and len(self.stack_list) > 0:
                 for member in self.stack_list:
                     sw_udi = C.RE_UDI.match(member["udi"])
                     member["device_type"] = sw_udi.group("model_type")

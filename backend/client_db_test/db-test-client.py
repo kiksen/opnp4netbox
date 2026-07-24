@@ -1,17 +1,14 @@
-import asyncio
 import json
-
-from pydantic import RootModel
 
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 # from pydantic import BaseModel
 from rich import print as print
 
-from opnp4nb.crud.base import GetUserType, get_user_or_none
-from opnp4nb.crud.device import get_all_model_types
-from opnp4nb.database import get_db_cli
-from opnp4nb.models.pydantic_models import PnpTopologyElement
-from opnp4nb.pnp.builders import build_topology
+# from opnp4nb.crud.base import GetUserType, get_user_or_none
+# from opnp4nb.crud.device import get_all_model_types
+# from opnp4nb.database import get_db_cli
+from opnp4nb.models.pydantic_models import PnpDeviceInfo, PnpStackInfo
+from opnp4nb.pnp.builders import build_device_info
 
 # async def databaseZeug():
 #     async with get_db_cli() as db:
@@ -33,13 +30,14 @@ from opnp4nb.pnp.builders import build_topology
 #     asyncio.run(main())
 
 # filename = "./opnp4nb/example_data/response-topology-list.txt"
-filename = "./opnp4nb/example_data/response-topology-no-list.txt"
-
+filename = "./opnp4nb/example_data/response-dev-info-C9200.txt"
+# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-one-profile.txt"
+# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-two-profiles.txt"
 
 with open(filename) as f:
     d = json.load(f)
     print(d)
-    res = build_topology(d)
+    res = build_device_info(d)
 
     print(res)
 

@@ -16,11 +16,11 @@ from enum import Enum, StrEnum
 # r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]+),SN:(?P<serial_number>\w+)"
 
 # VID kann "" sein, also ohne Inhalt.
-RE_UDI = re.compile(
+RE_UDI: re.Pattern[str] = re.compile(
     r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]*),SN:(?P<serial_number>\w+)"
 )
 
-PNP_SERVICE_USER = "pnp-service"
+PNP_SERVICE_USER: str = "pnp-service"
 
 URN_DEVICEINFO: str = "urn:cisco:pnp:device-info"
 URN_IMAGE: str = "urn:cisco:pnp:image-install"

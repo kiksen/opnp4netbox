@@ -1,8 +1,46 @@
-from typing import Any
+from typing import Any, Literal
 
 import jmespath
 
-from ..models.pydantic_models import PnpDeviceInfo, PnpErrorInfo, PnpTopologyElement
+from ..models.pydantic_models import (
+    PnpDeviceInfo,
+    PnpErrorInfo,
+    PnpStackInfo,
+    PnpStackMember,
+    PnpTopologyElement,
+)
+
+
+def _first_or_self(value: dict[str, Any] | list[dict[str, Any]]) -> dict[str, Any]:
+    """
+    Checks if value is a list an returns the first elment.
+    Otherwise it returns value again
+    """
+    if isinstance(value, list):
+        if len(value) > 0:
+            return value[0]
+    if isinstance(value, dict):
+        return value
+    return {}
+
+
+def _ensure_list(
+    value: dict[str, Any] | list[dict[str, Any]] | None,
+) -> list[dict[str, Any]]:
+    """
+    Ensures that value is a list!
+    If value == None an empty list is returend
+    """
+    if isinstance(value, list):
+        return value
+    if value is None:
+        return []
+
+    return [value]
+
+
+def build_pnp_response(raw_xml: dict[str, Any]) -> PnpResponse:
+    pass
 
 
 def build_error_info(raw_xml: dict[str, Any]) -> PnpErrorInfo | None:
@@ -46,4 +84,51 @@ def build_topology(raw_xml: dict[str, Any]) -> list[PnpTopologyElement]:
 
 
 def build_device_info(raw_xml: dict[str, Any]) -> PnpDeviceInfo:
-    pass
+
+    # if response_urn == C.URN_DEVICEINFO:
+    software_version = jmespath.search("pnp.response.imageInfo.versionString", raw_xml)
+    image_file = jmespath.search("pnp.response.imageInfo.imageFile", raw_xml)
+    if image_file:
+        image = image_file.split("/")
+        image_file = image[-1]
+
+    pnp_profile_name = jmespath.search("pnp.response.thisProfileName", raw_xml)
+
+    primary_chassis_udi = jmespath.search('pnp.response.udi."primary-chassis"', raw_xml)
+
+    # thisProfileName not found. IOS-XE seems to have it, IOS not.
+    #
+    if not pnp_profile_name:
+        profile: dict[str, Any] = jmespath.search(
+            "pnp.response.profileInfo.profile", raw_xml
+        )
+        profile = _first_or_self(profile)
+        # profile can be a list or an object
+        pnp_profile_name = profile.get("@profile-name", "")
+
+    # primary_chassis_udi = jmespath.search('pnp.response.udi."primary-chassis"', raw_xml)
+
+    hostname = jmespath.search("pnp.response.hardwareInfo.hostname", raw_xml)
+
+    # get list of stack members or an empty list
+    stack_list = jmespath.search("pnp.response.stackInfo.stack", raw_xml)
+    stack_list = _ensure_list(stack_list)
+    stack = [PnpStackMember.model_validate(member) for member in stack_list]
+
+    stack_info = jmespath.search("pnp.response.stackInfo", raw_xml)
+
+    if stack_info is None:
+        stack_info = PnpStackInfo(stackable=False, stackedCount=0, stack=[])
+    else:
+        # overwrite dict stack list with object list PnpStackMember
+        stack_info["stack"] = stack
+        stack_info = PnpStackInfo.model_validate(stack_info)
+
+    return PnpDeviceInfo(
+        software_version=software_version,
+        image_file=image_file,
+        pnp_profile_name=pnp_profile_name,
+        hostname=hostname,
+        primary_chassis_udi=primary_chassis_udi,
+        stack_info=stack_info,
+    )
