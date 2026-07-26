@@ -1,11 +1,11 @@
 import re
 from datetime import datetime
-from re import Match
-from typing import Annotated, Any, ClassVar, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional, TypeAlias
 from uuid import UUID
 
 from pydantic import (
     UUID4,
+    AliasChoices,
     AliasPath,
     BaseModel,
     EmailStr,
@@ -17,8 +17,18 @@ from pydantic import (
 from pydantic.types import StringConstraints
 
 from .. import constants as C
-from ..constants import RE_UDI
 from ..pnp.udi_parser import parse_udi
+
+type ResponseUrn = Literal[
+    "urn:cisco:pnp:device-info",
+    "urn:cisco:pnp:image-install",
+    "urn:cisco:pnp:config-upgrade",
+    "urn:cisco:pnp:fault",
+    "urn:cisco:pnp:cli-exec",
+    "urn:cisco:pnp:capability",
+    "urn:cisco:pnp:reload",
+    "urn:cisco:pnp:topology",
+]
 
 
 class JWTHeaderEntra(BaseModel):
@@ -257,6 +267,56 @@ class DeviceType(BaseModelConfig):
     image_server: str | None = ""
 
 
+class PnpResponse(BaseModelConfig):
+    udi: str = Field(
+        validation_alias=AliasPath(
+            "pnp",
+            "@udi",
+        ),
+    )
+    # correclator needs to be str | None -> "fault" has no correlator
+    correlator: str | None = Field(
+        default=None,
+        validation_alias=AliasPath(
+            "pnp",
+            "response",
+            "@correlator",
+        ),
+    )
+
+    response_urn: ResponseUrn = Field(
+        validation_alias=AliasPath(
+            "pnp",
+            "response",
+            "@xmlns",
+        ),
+    )
+
+    success: bool = Field(
+        validation_alias=AliasPath("pnp", "response", "@success"),
+        default=False,
+    )
+
+    error_info: PnpErrorInfo | None = Field(
+        validation_alias=AliasPath("pnp", "response", "errorInfo"), default=None
+    )
+
+    @field_validator("success", mode="before")
+    @classmethod
+    def parse_success(cls, value: str) -> bool:
+        return value == "1"
+
+    @computed_field
+    @property
+    def model_type(self) -> str:
+        return parse_udi(self.udi, "model_type")
+
+    @computed_field
+    @property
+    def serial(self) -> str:
+        return parse_udi(self.udi, "serial_number")
+
+
 class PnpTopologyLocal(BaseModelConfig):
     interface: str
     short_interface: str = Field(alias="shortInterface", default="")
@@ -296,19 +356,17 @@ class PnpErrorInfo(BaseModel):
     errorMessage: str
 
 
-# "profile": {
-#     "@profile-name": "TEST",
-#     "@discovery-created": "false",
-#     "@created-by": "User",
-#     "primary-server": {"protocol": "http", "server-address": {"ipv4": "192.168.178.33", "port": "5000"}}
-# }
-
-
 class PnpProfile(BaseModel):
-    # model_config = ConfigDict(populate_by_name=True)
     profile_name: str = Field(alias="@profile-name")
-    discover_created: bool = Field(alias="@disovery-created")
-    created_by: str = Field(alias="@primary-server")
+    discover_created: bool = Field(alias="@discovery-created", default=False)
+    created_by: str = Field(alias="@created-by", default="")
+
+    @field_validator("discover_created", mode="before")
+    @classmethod
+    def parse_bool(cls, value: Any) -> bool:
+        if isinstance(value, str):
+            return value.lower() == "true"
+        return bool(value)
 
 
 class PnpStackMember(BaseModel):
@@ -339,69 +397,157 @@ class PnpStackInfo(BaseModelConfig):
     stack: list[PnpStackMember] = Field(default_factory=list[PnpStackMember])
 
 
-class PnpDeviceInfo(BaseModelConfig):
-    software_version: str
+class PnpDeviceInfoResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:device-info"
 
-    image_file: str
-
-    pnp_profile_name: str  # = Field(alias="this_profile_name")
-
-    primary_chassis_udi: str
-    hostname: str
-    primary_chassis_udi: str
-
-    @computed_field
-    @property
-    def model_type(self) -> str | None:
-        return parse_udi(self.primary_chassis_udi, "model_type")
-
-    @computed_field
-    @property
-    def serial(self) -> str | None:
-        return parse_udi(self.primary_chassis_udi, "serial_number")
-
-    stack_info: PnpStackInfo
-
-
-class PnpResponse(BaseModelConfig):
-    udi: str = Field(
-        validation_alias=AliasPath(
-            "pnp",
-            "@udi",
-        ),
+    software_version: str = Field(
+        validation_alias=AliasPath("pnp", "response", "imageInfo", "versionString"),
+        default="",
+    )
+    image_file: str = Field(
+        validation_alias=AliasPath("pnp", "response", "imageInfo", "imageFile"),
+        default="",
     )
 
-    correlator: str | None = Field(
-        default=None,
-        validation_alias=AliasPath(
-            "pnp",
-            "response",
-            "@correlator",
-        ),
+    hostname: str = Field(
+        validation_alias=AliasPath("pnp", "response", "hardwareInfo", "hostname"),
+        default="",
     )
 
-    response_urn: str | None = Field(
-        default=None,
-        validation_alias=AliasPath(
-            "pnp",
-            "response",
-            "@xmlns",
+    pnp_profile_name: str = Field(
+        validation_alias=AliasChoices(
+            AliasPath("pnp", "response", "thisProfileName"),
+            AliasPath("pnp", "response", "profileInfo", "profile", "@profile-name"),
+            AliasPath("pnp", "response", "profileInfo", "profile", 0, "@profile-name"),
         ),
+        default="",
     )
 
-    success: bool = Field(validation_alias=AliasPath("pnp", "response", "@success"))
+    # returns always a list
+    profile_list: list[PnpProfile] = Field(
+        validation_alias=AliasPath("pnp", "response", "profileInfo", "profile"),
+        default_factory=list[PnpProfile],
+    )
 
-    @field_validator("success", mode="before")
+    @field_validator("profile_list", mode="before")
     @classmethod
-    def parse_success(cls, value: str) -> bool:
-        return value == "1"
+    def ensure_list(cls, value: Any) -> list[Any]:
+        if isinstance(value, list):
+            return value
+        else:
+            return [value]
 
-    @computed_field
-    @property
-    def model_type(self) -> str:
-        return parse_udi(self.udi, "model_type")
+    @field_validator("image_file", mode="before")
+    @classmethod
+    def parse_image_file(cls, value: str):
+        if value:
+            lvalue = value.split("/")
+            return lvalue[-1]
+        return value
 
-    @computed_field
-    @property
-    def serial(self) -> str | None:
-        return parse_udi(self.udi, "serial_number")
+    # primary_chassis_udi: str | None = None
+    # if no stackInfo is found return an empty stackInfo Object
+    stack_info: PnpStackInfo = Field(
+        validation_alias=AliasPath("pnp", "response", "stackInfo"),
+        default=PnpStackInfo(stackable=False, stackedCount=0, stack=[]),
+    )
+
+
+class PnpTopologyResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:topology"
+
+    elements: list[PnpTopologyElement] = Field(
+        validation_alias=AliasPath("pnp", "response", "topology", "element"),
+        default_factory=list[PnpTopologyElement],
+    )
+
+    @field_validator("elements", mode="before")
+    @classmethod
+    def ensure_list(cls, value: Any) -> list[Any]:
+        if isinstance(value, list):
+            return value
+        else:
+            return [value]
+
+
+class PnpExecResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:cli-exec"
+
+    exec_send: str = Field(
+        validation_alias=AliasPath("pnp", "response", "execLog", "dialogueLog", "sent"),
+        default="",
+    )
+    received_text: str = Field(
+        validation_alias=AliasPath(
+            "pnp", "response", "execLog", "dialogueLog", "received", "text"
+        ),
+        default="",
+    )
+
+
+class PnpImageResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:image-install"
+
+
+class PnpReloadResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:reload"
+
+
+class PnpFaultResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:fault"
+
+    faultcode: str = Field(
+        validation_alias=AliasPath("pnp", "response", "fault", "faultcode"),
+        default="",
+    )
+    faultstring: str = Field(
+        validation_alias=AliasPath("pnp", "response", "fault", "faultstring"),
+        default="",
+    )
+    details: str = Field(
+        validation_alias=AliasPath(
+            "pnp", "response", "fault", "detail", "XSVC-ERR:error", "XSVC-ERR:details"
+        ),
+        default="",
+    )
+
+
+class PnpConfigResponse(PnpResponse):
+    response_urn: ResponseUrn = "urn:cisco:pnp:config-upgrade"
+
+    service_log: str = Field(
+        validation_alias=AliasPath("pnp", "response", "serviceLog"),
+        default="",
+    )
+
+
+class PnpEnvelope(BaseModel):
+    root: Annotated[
+        PnpDeviceInfoResponse
+        | PnpExecResponse
+        | PnpTopologyResponse
+        | PnpImageResponse
+        | PnpReloadResponse
+        | PnpFaultResponse
+        | PnpConfigResponse,
+        Field(discriminator="response_urn"),
+    ]
+
+    @model_validator(mode="before")
+    @classmethod
+    def inject_response_urn(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "pnp" in data:
+            urn = (data.get("pnp") or {}).get("response", {}).get("@xmlns")
+            return {"root": {**data, "response_urn": urn}}
+        return data
+
+
+PnpResponseT: TypeAlias = (
+    PnpDeviceInfoResponse
+    | PnpTopologyResponse
+    | PnpExecResponse
+    | PnpImageResponse
+    | PnpReloadResponse
+    | PnpFaultResponse
+    | PnpConfigResponse
+)

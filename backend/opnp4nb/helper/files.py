@@ -1,6 +1,8 @@
+import json
 import os
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import xmltodict
 from lxml import etree
@@ -124,3 +126,13 @@ def get_log_directory_list(directory: Path) -> list[P.FileListEntry]:
         )
 
     return result
+
+
+def test_file_loader(filename: Path) -> dict[str, Any]:
+    with open(filename.resolve()) as f:
+        text = f.read()
+    if filename.suffix == ".json":
+        return json.loads(text)
+    elif filename.suffix == ".xml":
+        return xmltodict.parse(text)
+    raise ValueError(f"Unsupported file extension: {filename.suffix}")

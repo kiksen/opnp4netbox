@@ -1,14 +1,21 @@
 import json
+from pathlib import Path
 
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 # from pydantic import BaseModel
 from rich import print as print
 
+from opnp4nb.helper.files import test_file_loader
+
 # from opnp4nb.crud.base import GetUserType, get_user_or_none
 # from opnp4nb.crud.device import get_all_model_types
 # from opnp4nb.database import get_db_cli
-from opnp4nb.models.pydantic_models import PnpDeviceInfo, PnpStackInfo
-from opnp4nb.pnp.builders import build_device_info
+from opnp4nb.models.pydantic_models import (
+    PnpDeviceInfoResponse,
+    PnpEnvelope,
+    PnpResponse,
+)
+from opnp4nb.pnp.builders import build_device_info, build_pnp_response
 
 # async def databaseZeug():
 #     async with get_db_cli() as db:
@@ -29,16 +36,24 @@ from opnp4nb.pnp.builders import build_device_info
 # if __name__ == "__main__":
 #     asyncio.run(main())
 
-# filename = "./opnp4nb/example_data/response-topology-list.txt"
-filename = "./opnp4nb/example_data/response-dev-info-C9200.txt"
-# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-one-profile.txt"
-# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-two-profiles.txt"
+# filename = "./opnp4nb/example_data/response-topology-list.json"
+filename = "./opnp4nb/example_data/response-dev-info-C9200stack-C9200L-48P-4G.json"
+filename = "./opnp4nb/example_data/response-topology-list.json"
+filename = "./opnp4nb/example_data/response-topology-no-list.json"
+# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-one-profile.json"
+# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-two-profiles.json"
+# filename = "./opnp4nb/example_data/response-dev-info-ERROR-IOSv-urn_cisco_pnp_device-info-response.xml"
+filename = "./opnp4nb/example_data/response-config-success-2960X.json"
 
-with open(filename) as f:
-    d = json.load(f)
-    print(d)
-    res = build_device_info(d)
+data = test_file_loader(Path(filename))
 
-    print(res)
 
-    pass
+res = PnpEnvelope.model_validate(data).root
+
+
+#     res = build_device_info(d)
+#     res = build_pnp_response(d)
+#     print(res)
+# s
+
+pass

@@ -3,8 +3,10 @@ from typing import Any, Literal
 import jmespath
 
 from ..models.pydantic_models import (
-    PnpDeviceInfo,
+    PnpDeviceInfoResponse,
     PnpErrorInfo,
+    PnpExecResponse,
+    PnpResponse,
     PnpStackInfo,
     PnpStackMember,
     PnpTopologyElement,
@@ -39,8 +41,12 @@ def _ensure_list(
     return [value]
 
 
-def build_pnp_response(raw_xml: dict[str, Any]) -> PnpResponse:
-    pass
+def build_exec(raw_xml: dict[str, Any]) -> PnpExecResponse:
+    exec_send = jmespath.search("pnp.response.execLog.dialogueLog.sent", raw_xml)
+    received_text = jmespath.search(
+        "pnp.response.execLog.dialogueLog.received.text", raw_xml
+    )
+    return PnpExecResponse(exec_send=exec_send, received_text=received_text)
 
 
 def build_error_info(raw_xml: dict[str, Any]) -> PnpErrorInfo | None:
@@ -83,7 +89,7 @@ def build_topology(raw_xml: dict[str, Any]) -> list[PnpTopologyElement]:
     return [PnpTopologyElement.model_validate(e) for e in elements]
 
 
-def build_device_info(raw_xml: dict[str, Any]) -> PnpDeviceInfo:
+def build_device_info(raw_xml: dict[str, Any]) -> PnpDeviceInfoResponse:
 
     # if response_urn == C.URN_DEVICEINFO:
     software_version = jmespath.search("pnp.response.imageInfo.versionString", raw_xml)
@@ -124,7 +130,7 @@ def build_device_info(raw_xml: dict[str, Any]) -> PnpDeviceInfo:
         stack_info["stack"] = stack
         stack_info = PnpStackInfo.model_validate(stack_info)
 
-    return PnpDeviceInfo(
+    return PnpDeviceInfoResponse(
         software_version=software_version,
         image_file=image_file,
         pnp_profile_name=pnp_profile_name,
@@ -132,3 +138,8 @@ def build_device_info(raw_xml: dict[str, Any]) -> PnpDeviceInfo:
         primary_chassis_udi=primary_chassis_udi,
         stack_info=stack_info,
     )
+
+
+def build_pnp_response(raw_xml: dict[str, Any]) -> PnpResponse:
+    res = PnpResponse.model_validate(raw_xml)
+    return res

@@ -15,6 +15,7 @@ from .. import constants as C
 from ..messages import MSG
 from ..models.pydantic_models import PnpErrorInfo, PnpTopologyElement
 from ..pnp.builders import build_error_info, build_topology
+from ..pnp.udi_parser import parse_udi
 from . import database_models as D
 
 
@@ -36,14 +37,8 @@ class WorkBaseData:
         if not self.udi:
             raise ValueError(MSG.MODELS.UDI_MISSING)
 
-        udi_match = C.RE_UDI.search(self.udi)
-
-        if not udi_match:
-            raise ValueError(MSG.MODELS.INVALID_UDI.format(udi=self.udi))
-
-        if udi_match:
-            self.serial_number = udi_match.group("serial_number")
-            self.model_type = udi_match.group("model_type")
+        self.serial_number = parse_udi(self.udi, "serial_number")
+        self.model_type = parse_udi(self.udi, "model_type")
 
         self.ip_address = "0.0.0.0"
 
@@ -220,9 +215,8 @@ class WorkResponseData(WorkBaseData):
             # weiter Funktionen erwarten immer eine Liste, daher diese sicherstellen
             if self.stack_list is not None and len(self.stack_list) > 0:
                 for member in self.stack_list:
-                    sw_udi = C.RE_UDI.match(member["udi"])
-                    member["device_type"] = sw_udi.group("model_type")
-                    member["serial"] = sw_udi.group("serial_number")
+                    member["device_type"] = parse_udi(member["udi"], "model_type")
+                    member["serial"] = parse_udi(member["udi"], "serial_number")
                     member["name"] = self.hostname
 
             else:
