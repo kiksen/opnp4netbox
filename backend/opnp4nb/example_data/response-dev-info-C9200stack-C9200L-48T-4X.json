@@ -1,0 +1,175 @@
+{
+        "pnp": {
+            "@xmlns": "urn:cisco:pnp",
+            "@version": "1.0",
+            "@udi": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_36",
+            "response": {
+                "@correlator": "CiscoPnP-1.0-R35.201014-I3-P451-T-1-4",
+                "@success": "1",
+                "@xmlns": "urn:cisco:pnp:device-info",
+                "thisProfileName": "TEST",
+                "udi": {
+                    "primary-chassis": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_36",
+                    "stacked-switch": {"member-udi": {"@slot": "2", "#text": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_37"}}
+                },
+                "imageInfo": {
+                    "versionString": "17.9.6a",
+                    "imageFile": "flash:packages.conf",
+                    "imageHash": null,
+                    "returnToRomReason": "Image Install",
+                    "bootVariable": "flash:packages.conf;",
+                    "bootLdrVariable": null,
+                    "configVariable": null,
+                    "configReg": "0x102",
+                    "configRegNext": null
+                },
+                "hardwareInfo": {
+                    "hostname": "SZDEKAESSS01-1",
+                    "vendor": "cisco",
+                    "platformName": "C9200L-48T-4X",
+                    "processorType": "ARM64",
+                    "hwRevision": null,
+                    "mainMemSize": "531886536",
+                    "ioMemSize": "3145264",
+                    "boardId": "REMOVED_SECRET_36",
+                    "boardReworkId": null,
+                    "processorRev": null,
+                    "midplaneVersion": null,
+                    "location": null,
+                    "deviceType": null
+                },
+                "fileSystemList": {
+                    "fileSystem": [
+                        {
+                            "@name": "crashinfo",
+                            "@type": "disk",
+                            "@size": "825638912",
+                            "@freespace": "756617216",
+                            "@readable": "true",
+                            "@writable": "false"
+                        },
+                        {
+                            "@name": "crashinfo-1",
+                            "@type": "disk",
+                            "@size": "825753600",
+                            "@freespace": "760741888",
+                            "@readable": "true",
+                            "@writable": "false"
+                        },
+                        {
+                            "@name": "flash",
+                            "@type": "disk",
+                            "@size": "1956839424",
+                            "@freespace": "335847424",
+                            "@readable": "true",
+                            "@writable": "true"
+                        },
+                        {
+                            "@name": "flash-1",
+                            "@type": "disk",
+                            "@size": "1956904960",
+                            "@freespace": "338165760",
+                            "@readable": "true",
+                            "@writable": "true"
+                        },
+                        {
+                            "@name": "webui",
+                            "@type": "disk",
+                            "@size": "1319133184",
+                            "@freespace": "1184169984",
+                            "@readable": "true",
+                            "@writable": "false"
+                        },
+                        {
+                            "@name": "nvram",
+                            "@type": "nvram",
+                            "@size": "2097152",
+                            "@freespace": "2067679",
+                            "@readable": "true",
+                            "@writable": "false"
+                        },
+                        {
+                            "@name": "stby-nvram",
+                            "@type": "nvram",
+                            "@size": "2097152",
+                            "@freespace": "2067679",
+                            "@readable": "true",
+                            "@writable": "false"
+                        }
+                    ]
+                },
+                "profileInfo": {
+                    "profile": {
+                        "@profile-name": "TEST",
+                        "@discovery-created": "false",
+                        "@created-by": "User",
+                        "primary-server": {"protocol": "http", "server-address": {"ipv4": "10.194.3.40", "port": "8000"}}
+                    }
+                },
+                "stackInfo": {
+                    "stackable": "true",
+                    "stackedCount": "2",
+                    "stack": [
+                        {
+                            "slot": "1",
+                            "role": "Standby",
+                            "udi": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_37",
+                            "mode": "INSTALLED",
+                            "priority": "1",
+                            "macAddress": "7885.1789.ee80",
+                            "lastReloadReason": "Image Install"
+                        },
+                        {
+                            "slot": "2",
+                            "role": "Active",
+                            "udi": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_36",
+                            "mode": "INSTALLED",
+                            "priority": "1",
+                            "macAddress": "7885.1783.a880",
+                            "lastReloadReason": "Image Install"
+                        }
+                    ]
+                },
+                "deviceModeInfo": {
+                    "isControllerManaged": "false",
+                    "mustReloadToChange": "false",
+                    "initialDeviceMode": "autonomous",
+                    "newDeviceMode": "autonomous"
+                }
+            }
+        }
+    },
+    udi="PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_36",
+    correlator="CiscoPnP-1.0-R35.201014-I3-P451-T-1-4",
+    ip_address="10.207.3.6",
+    response_urn="urn:cisco:pnp:device-info",
+    response_result="success",
+    software_version="17.9.6a",
+    pnp_profile_name="TEST",
+    stack_info={
+        "stackable": "true",
+        "stackedCount": "2",
+        "stack": [
+            {
+                "slot": "1",
+                "role": "Standby",
+                "udi": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_37",
+                "mode": "INSTALLED",
+                "priority": "1",
+                "macAddress": "7885.1789.ee80",
+                "lastReloadReason": "Image Install"
+            },
+            {
+                "slot": "2",
+                "role": "Active",
+                "udi": "PID:C9200L-48T-4X,VID:G0,SN:REMOVED_SECRET_36",
+                "mode": "INSTALLED",
+                "priority": "1",
+                "macAddress": "7885.1783.a880",
+                "lastReloadReason": "Image Install"
+            }
+        ]
+    }
+}
+
+	

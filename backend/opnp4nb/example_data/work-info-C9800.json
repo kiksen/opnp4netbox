@@ -1,0 +1,67 @@
+{
+    "pnp": {
+        "@xmlns": "urn:cisco:pnp",
+        "@version": "1.0",
+        "@udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4",
+        "info": {
+            "@xmlns": "urn:cisco:pnp:work-info",
+            "@correlator": "CiscoPnP-1.0-R35.201014-I259-P530-T153414045-226",
+            "deviceId": {"udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4", "macAddress": null, "hostname": "pnp-was-thereWW", "authRequired": "false", "viaProxy": "false", "securityAdvise": "Password in clear text in unsecured transport"},
+            "lastResponse": {
+                "pnp": {
+                    "@xmlns": "urn:cisco:pnp",
+                    "@version": "1.0",
+                    "@udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4",
+                    "response": {
+                        "@correlator": "CiscoPnP-1.0-R35.201014-I258-P530-T153408597-225",
+                        "@success": "1",
+                        "@xmlns": "urn:cisco:pnp:device-info",
+                        "thisProfileName": "laptop",
+                        "udi": {"primary-chassis": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4"},
+                        "imageInfo": {
+                            "versionString": "17.9.5",
+                            "imageFile": "cdrom0:packages.conf",
+                            "imageHash": null,
+                            "returnToRomReason": "reload",
+                            "bootVariable": "cdrom0:packages.conf,12;",
+                            "bootLdrVariable": null,
+                            "configVariable": null,
+                            "configReg": "0x2102",
+                            "configRegNext": null
+                        },
+                        "hardwareInfo": {
+                            "hostname": "pnp-was-thereWW",
+                            "vendor": "cisco",
+                            "platformName": "C9800-CL",
+                            "processorType": "VXE",
+                            "hwRevision": "VXE",
+                            "mainMemSize": "-321777332",
+                            "ioMemSize": "3149400",
+                            "boardId": "REMOVED_SECRET_4",
+                            "boardReworkId": null,
+                            "processorRev": null,
+                            "midplaneVersion": null,
+                            "location": null,
+                            "deviceType": null
+                        },
+                        "fileSystemList": {
+                            "fileSystem": [
+                                {"@name": "bootflash", "@type": "disk", "@size": "11340935168", "@freespace": "5241008128", "@readable": "true", "@writable": "true"},
+                                {"@name": "webui", "@type": "disk", "@size": "8337637376", "@freespace": "8216645632", "@readable": "true", "@writable": "false"},
+                                {"@name": "nvram", "@type": "nvram", "@size": "33554432", "@freespace": "33518335", "@readable": "true", "@writable": "false"}
+                            ]
+                        },
+                        "profileInfo": {
+                            "profile": [
+                                {"@profile-name": "TEST", "@discovery-created": "false", "@created-by": "User", "primary-server": {"protocol": "http", "server-address": {"ipv4": "192.168.178.33", "port": "8000"}}},
+                                {"@profile-name": "laptop", "@discovery-created": "false", "@created-by": "User", "primary-server": {"protocol": "http", "server-address": {"ipv4": "192.168.178.74", "port": "8000"}}}
+                            ]
+                        },
+                        "stackInfo": {"stackable": "false"},
+                        "deviceModeInfo": {"isControllerManaged": "false", "mustReloadToChange": "false", "initialDeviceMode": "autonomous", "newDeviceMode": "autonomous"}
+                    }
+                }
+            }
+        }
+    }
+}
