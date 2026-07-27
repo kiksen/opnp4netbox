@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <response xmlns="urn:cisco:pnp:device-info" correlator="CiscoPnP-1.0-R22.80719-I32866-P378-T1033416185-9" success="1">
+    <udi>
+      <primary-chassis>PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28</primary-chassis>
+    </udi>
+    <imageInfo>
+      <versionString>15.2(7)E</versionString>
+      <imageFile>flash:/c2960cx-universalk9-mz.152-7.E/c2960cx-universalk9-mz.152-7.E.bin</imageFile>
+      <imageHash/>
+      <returnToRomReason>power-on</returnToRomReason>
+      <bootVariable/>
+      <bootLdrVariable/>
+      <configVariable/>
+      <configReg>0xF</configReg>
+      <configRegNext/>
+    </imageInfo>
+    <hardwareInfo>
+      <hostname>switch</hostname>
+      <vendor>cisco</vendor>
+      <platformName>WS-C2960CX-8PC-L</platformName>
+      <processorType>APM86XXX</processorType>
+      <hwRevision>A0</hwRevision>
+      <mainMemSize>536870912</mainMemSize>
+      <ioMemSize>0</ioMemSize>
+      <boardId>REMOVED_SECRET_28</boardId>
+      <boardReworkId/>
+      <processorRev/>
+      <midplaneVersion/>
+      <location/>
+      <deviceType/>
+    </hardwareInfo>
+    <fileSystemList>
+      <fileSystem name="flash" type="flash" size="122185728" freespace="91542016" readable="true" writable="true"/>
+      <fileSystem name="nvram" type="nvram" size="524288" freespace="512376" readable="true" writable="true"/>
+    </fileSystemList>
+    <profileInfo>
+      <profile profile-name="test" discovery-created="false" created-by="User">
+        <primary-server>
+          <protocol>http</protocol>
+          <server-address>
+            <ipv4>192.168.178.70</ipv4>
+            <port>8000</port>
+          </server-address>
+        </primary-server>
+        <backup-server>
+          <protocol>http</protocol>
+          <server-address>
+            <ipv4>192.168.178.70</ipv4>
+            <port>8000</port>
+          </server-address>
+        </backup-server>
+      </profile>
+    </profileInfo>
+  </response>
+</pnp>

@@ -38,7 +38,9 @@ def load_config_file(
     return device_config
 
 
-def dump_xml_to_file(xml_data: str, get: str = "", force: bool = False) -> None:
+def dump_xml_to_file(
+    xml_data: str, get: str = "", force: bool = False, verbose: bool = False
+) -> None:
     """
     Pretty-printet einen XML-String und schreibt ihn in eine Datei.
 
@@ -69,7 +71,9 @@ def dump_xml_to_file(xml_data: str, get: str = "", force: bool = False) -> None:
 
     # print("---->", data.packet_type)
     dict_xml = xmltodict.parse(xml_data)
-    print(dict_xml)
+
+    if verbose:
+        print(dict_xml)
 
     if data.packet_type == C.PnpPacketType.RESPONSE:
         # need the final model to get response_urn

@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <response xmlns="urn:cisco:pnp:topology" correlator="CiscoPnP-1.0-R22.80719-I101512-P378-T1310124839-10" success="1"/>
+</pnp>

@@ -6,6 +6,7 @@
 			<delayIn>15</delayIn>
 			<user>opnp4nb</user>
 			<saveConfig>false</saveConfig>
+			<!--             <eraseConfig>true</eraseConfig> -->
 		</reload>
   </request>
 </pnp>

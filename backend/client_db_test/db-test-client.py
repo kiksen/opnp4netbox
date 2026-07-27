@@ -44,6 +44,8 @@ filename = "./opnp4nb/example_data/response-topology-no-list.json"
 # filename = "./opnp4nb/example_data/response-dev-info-C2960cx-two-profiles.json"
 # filename = "./opnp4nb/example_data/response-dev-info-ERROR-IOSv-urn_cisco_pnp_device-info-response.xml"
 filename = "./opnp4nb/example_data/response-config-success-2960X.json"
+filename = "./opnp4nb/example_data/response-topology-no-Elements.xml"
+
 
 data = test_file_loader(Path(filename))
 

@@ -398,7 +398,7 @@ class PnpStackInfo(BaseModelConfig):
 
 
 class PnpDeviceInfoResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:device-info"
+    response_urn: Literal["urn:cisco:pnp:device-info"] = "urn:cisco:pnp:device-info"
 
     software_version: str = Field(
         validation_alias=AliasPath("pnp", "response", "imageInfo", "versionString"),
@@ -454,7 +454,7 @@ class PnpDeviceInfoResponse(PnpResponse):
 
 
 class PnpTopologyResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:topology"
+    response_urn: Literal["urn:cisco:pnp:topology"] = "urn:cisco:pnp:topology"
 
     elements: list[PnpTopologyElement] = Field(
         validation_alias=AliasPath("pnp", "response", "topology", "element"),
@@ -471,7 +471,7 @@ class PnpTopologyResponse(PnpResponse):
 
 
 class PnpExecResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:cli-exec"
+    response_urn: Literal["urn:cisco:pnp:cli-exec"] = "urn:cisco:pnp:cli-exec"
 
     exec_send: str = Field(
         validation_alias=AliasPath("pnp", "response", "execLog", "dialogueLog", "sent"),
@@ -486,15 +486,23 @@ class PnpExecResponse(PnpResponse):
 
 
 class PnpImageResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:image-install"
+    """
+    No further fields required
+    """
+
+    response_urn: Literal["urn:cisco:pnp:image-install"] = "urn:cisco:pnp:image-install"
 
 
 class PnpReloadResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:reload"
+    """
+    No further fields required
+    """
+
+    response_urn: Literal["urn:cisco:pnp:reload"] = "urn:cisco:pnp:reload"
 
 
 class PnpFaultResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:fault"
+    response_urn: Literal["urn:cisco:pnp:fault"] = "urn:cisco:pnp:fault"
 
     faultcode: str = Field(
         validation_alias=AliasPath("pnp", "response", "fault", "faultcode"),
@@ -513,7 +521,7 @@ class PnpFaultResponse(PnpResponse):
 
 
 class PnpConfigResponse(PnpResponse):
-    response_urn: ResponseUrn = "urn:cisco:pnp:config-upgrade"
+    response_urn: Literal["urn:cisco:pnp:config-upgrade"] = "urn:cisco:pnp:config-upgrade"
 
     service_log: str = Field(
         validation_alias=AliasPath("pnp", "response", "serviceLog"),

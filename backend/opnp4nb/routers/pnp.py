@@ -1,3 +1,4 @@
+import xmltodict
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import ValidationError
 from rich import print as print
@@ -20,6 +21,7 @@ from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models.database_models import Device
 from ..models.pnp_models import WorkRequestData, WorkResponseData
+from ..models.pydantic_models import PnpEnvelope, PnpResponseT
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import (
     render_bye,
@@ -123,6 +125,15 @@ async def post_work_response(
     body = await request.body()
     xml_str = body.decode("utf-8")
     dump_xml_to_file(xml_str, "resp")
+
+    try:
+        dict_data = xmltodict.parse(xml_str)
+        res = PnpEnvelope.model_validate(dict_data).root
+
+        print("RES RES RES :", res)
+    except ValidationError as e:
+        print("pydantic error ----> ", e)
+        dump_xml_to_file(xml_str, "pydantic", force=True)
 
     try:
         data = WorkResponseData(xml_str)
