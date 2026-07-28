@@ -43,6 +43,19 @@ def _device_ready_for_work(device: Device) -> bool:
     return device.exists_in_netbox or device.work in C.PnpWorkWithoutNetbox
 
 
+def _set_ip_address(request: Request):
+    """
+    sets an ip address. Gets information from request.
+
+    :param self: Description
+    :param request: Description
+    :type request: Request
+    """
+    if hasattr(request.client, "host"):
+        return request.client.host
+    return "0.0.0.0"
+
+
 @pnp.get("/", summary="Returns {'Hello': 'World'}")
 async def read_root():
     return {"Hello": "World"}
@@ -130,10 +143,11 @@ async def post_work_response(
         dict_data = xmltodict.parse(xml_str)
         res = PnpEnvelope.model_validate(dict_data).root
 
+        res.ip_addr = _set_ip_address(request)
         print("RES RES RES :", res)
     except ValidationError as e:
         print("pydantic error ----> ", e)
-        dump_xml_to_file(xml_str, "pydantic", force=True)
+        dump_xml_to_file(xml_str, "pydantic", force=True, verbose=False)
 
     try:
         data = WorkResponseData(xml_str)

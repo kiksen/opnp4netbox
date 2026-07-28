@@ -301,6 +301,8 @@ class PnpResponse(BaseModelConfig):
         validation_alias=AliasPath("pnp", "response", "errorInfo"), default=None
     )
 
+    ip_addr: str = Field(default="0.0.0.0")
+
     @field_validator("success", mode="before")
     @classmethod
     def parse_success(cls, value: str) -> bool:
@@ -521,7 +523,9 @@ class PnpFaultResponse(PnpResponse):
 
 
 class PnpConfigResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:config-upgrade"] = "urn:cisco:pnp:config-upgrade"
+    response_urn: Literal["urn:cisco:pnp:config-upgrade"] = (
+        "urn:cisco:pnp:config-upgrade"
+    )
 
     service_log: str = Field(
         validation_alias=AliasPath("pnp", "response", "serviceLog"),
