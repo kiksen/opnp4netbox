@@ -275,8 +275,8 @@ class PnpResponse(BaseModelConfig):
         ),
     )
     # correclator needs to be str | None -> "fault" has no correlator
-    correlator: str | None = Field(
-        default=None,
+    correlator: str = Field(
+        default="",
         validation_alias=AliasPath(
             "pnp",
             "response",
@@ -301,7 +301,7 @@ class PnpResponse(BaseModelConfig):
         validation_alias=AliasPath("pnp", "response", "errorInfo"), default=None
     )
 
-    ip_addr: str = Field(default="0.0.0.0")
+    ip_address: str = Field(default="0.0.0.0")
 
     @field_validator("success", mode="before")
     @classmethod

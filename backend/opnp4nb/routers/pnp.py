@@ -157,7 +157,7 @@ async def post_work_response(
         await system_log.add_log(db, f"{e}")
         raise WrongValueError(f"{e}")
 
-    device = await exists_device(db, data)
+    device = await exists_device(db, res.udi)
 
     if not device:
         await system_log.add_log(

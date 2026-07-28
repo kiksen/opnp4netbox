@@ -56,7 +56,7 @@ class MSG:
 
     class DEVICE:
         # crud/device.py
-        EXISTS_DEVICE = "Exists_device: {device}"
+        EXISTS_DEVICE = "Exists_device: {udi}"
         NOT_FOUND_UDI = "[exists_device] Device not found! '{udi}'"
         CREATE_DEVICE = "Lege neues Device an: {hostname} / {ip} / {udi}"
         UPDATE_DEVICE = "{message}Aktualisieres Device: {device} "

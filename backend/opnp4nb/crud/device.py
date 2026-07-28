@@ -17,23 +17,30 @@ from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..models.pnp_models import WorkBaseData, WorkRequestData, WorkResponseData
+from ..models.pydantic_models import (
+    PnpConfigResponse,
+    PnpDeviceInfoResponse,
+    PnpExecResponse,
+    PnpResponse,
+    PnpResponseT,
+)
 
 
 async def exists_device(
-    db: AsyncSession, data: WorkRequestData | WorkResponseData, verbose: bool = False
+    db: AsyncSession, udi: str, verbose: bool = False
 ) -> D.Device | None:
     """
     Checks if an device/device exists in the database!
     """
-    query = select(D.Device).where(D.Device.udi == data.udi)
+    query = select(D.Device).where(D.Device.udi == udi)
     result = await db.execute(query)
     device = result.scalars().one_or_none()
 
     if verbose:
         if device:
-            print(MSG.DEVICE.EXISTS_DEVICE.format(device=device))
+            print(MSG.DEVICE.EXISTS_DEVICE.format(udi=udi))
         else:
-            print(MSG.DEVICE.NOT_FOUND_UDI.format(udi=data.udi))
+            print(MSG.DEVICE.NOT_FOUND_UDI.format(udi=udi))
 
     return device
 
@@ -87,10 +94,37 @@ async def add_device(
     return device
 
 
+def _build_response_result(pnpResponse: PnpResponseT) -> str:
+    """
+    Helps to build a decent result message for the user log
+    """
+    response_result = ""
+    service = ""
+    if isinstance(pnpResponse, PnpConfigResponse):
+        service = (
+            f"(Service log: {pnpResponse.service_log})"
+            if pnpResponse.service_log
+            else ""
+        )
+
+    if pnpResponse.success:
+        if isinstance(pnpResponse, PnpConfigResponse):
+            response_result = MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
+        else:
+            response_result = f"success{service}"
+    else:
+        if pnpResponse.error_info:
+            response_result = f"{pnpResponse.error_info.errorMessage}{service}"
+        else:
+            response_result = "error"
+
+    return response_result
+
+
 async def update_device(
     session: AsyncSession,
     device: D.Device,
-    data: WorkRequestData | WorkResponseData,
+    pnpResponse: PnpResponseT,
     message: str = "",
     verbose: bool = False,
 ) -> D.Device:
@@ -111,27 +145,35 @@ async def update_device(
 
     # device aktualisieren
     device.last_seen = datetime.now()
-    device.ip_address = data.ip_address
+    device.ip_address = pnpResponse.ip_address
 
     # if data.correlator:
-    device.correlator = data.correlator
+    device.correlator = pnpResponse.correlator
 
-    # wenn Data is a Reponse Data Object
-    if isinstance(data, WorkResponseData):
-        device.last_work_response_str = data.response_result
+    #         service = f"(Service log: {self.service_log})" if self.service_log else ""
+    #         if self.success:
+    #             if self.response_urn == C.URN_CONFIG:
+    #                 return MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
+    #             return f"success{service}"
+    #         else:
+    #             if self.pnp_error_info:
+    #                 return f"{self.pnp_error_info.errorMessage}{service}"
+    #         return "error"
 
-        if data.response_urn:
-            device.last_work_response_urn = data.response_urn
+    device.last_work_response_str = _build_response_result(pnpResponse)
 
-        if data.response_urn == C.URN_DEVICEINFO:
-            if data.hostname:
-                device.hostname = data.hostname
+    if pnpResponse.response_urn:
+        device.last_work_response_urn = pnpResponse.response_urn
 
-            if data.software_version:
-                device.software_version = data.software_version
+    if isinstance(pnpResponse, PnpDeviceInfoResponse):
+        if pnpResponse.hostname:
+            device.hostname = pnpResponse.hostname
 
-            if data.pnp_profile_name:
-                device.pnp_profile_name = data.pnp_profile_name
+        if pnpResponse.software_version:
+            device.software_version = pnpResponse.software_version
+
+        if pnpResponse.pnp_profile_name:
+            device.pnp_profile_name = pnpResponse.pnp_profile_name
 
     if verbose:
         print(MSG.DEVICE.UPDATE_DEVICE.format(message=message, device=device))
@@ -161,13 +203,16 @@ async def create_device_if_needed(db: AsyncSession, new_device: D.Device) -> D.D
 
 
 async def create_or_update_device(
-    db: AsyncSession, data: WorkRequestData, message: str = "", verbose: bool = False
+    db: AsyncSession,
+    pnpResponse: PnpResponseT,
+    message: str = "",
+    verbose: bool = False,
 ) -> D.Device:
     """
     creates a new device or updates an existing one.
     input data :
     """
-    device = await exists_device(db, data, verbose)
+    device = await exists_device(db, pnpResponse.udi, verbose)
     if device:
         device = await update_device(db, device, data, message, verbose)
     else:
