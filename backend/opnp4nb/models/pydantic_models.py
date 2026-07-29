@@ -1,4 +1,3 @@
-import re
 from datetime import datetime
 from typing import Annotated, Any, Dict, List, Literal, Optional, TypeAlias
 from uuid import UUID
@@ -17,6 +16,8 @@ from pydantic import (
 from pydantic.types import StringConstraints
 
 from .. import constants as C
+from ..messages import MSG
+from ..models import database_models as D
 from ..pnp.udi_parser import parse_udi
 
 type ResponseUrn = Literal[
@@ -29,6 +30,8 @@ type ResponseUrn = Literal[
     "urn:cisco:pnp:reload",
     "urn:cisco:pnp:topology",
 ]
+
+type RequestUrn = Literal["urn:cisco:pnp:work-info"]
 
 
 class JWTHeaderEntra(BaseModel):
@@ -267,6 +270,56 @@ class DeviceType(BaseModelConfig):
     image_server: str | None = ""
 
 
+class PnpWorkRequest(BaseModelConfig):
+    udi: str = Field(
+        validation_alias=AliasPath("pnp", "@udi"),
+    )
+    correlator: str = Field(
+        default="",
+        validation_alias=AliasPath("pnp", "info", "@correlator"),
+    )
+    request_urn: RequestUrn = Field(
+        validation_alias=AliasPath("pnp", "info", "@xmlns"),
+    )
+    hostname: str = Field(
+        default="",
+        validation_alias=AliasPath("pnp", "info", "deviceId", "hostname"),
+    )
+    mac_address: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("pnp", "info", "deviceId", "macAddress"),
+    )
+    ip_address: str = Field(default="0.0.0.0")
+
+    @computed_field
+    @property
+    def model_type(self) -> str:
+        return parse_udi(self.udi, "model_type")
+
+    @computed_field
+    @property
+    def serial(self) -> str:
+        return parse_udi(self.udi, "serial_number")
+
+    @property
+    def get_pnp_info(self) -> dict[str, Any]:
+        return {"correlator": self.correlator, "udi": self.udi}
+
+    def create_device(self) -> D.Device:
+        device = D.Device()
+        device.udi = self.udi
+        device.serial_number = self.serial
+        device.model_type = self.model_type
+        device.ip_address = self.ip_address
+        device.correlator = self.correlator
+        device.work = C.PnpWork.BACKOFF
+        device.work_status = C.PnpWorkStatus.WAITING
+        if self.hostname:
+            device.hostname = self.hostname
+
+        return device
+
+
 class PnpResponse(BaseModelConfig):
     udi: str = Field(
         validation_alias=AliasPath(
@@ -318,6 +371,19 @@ class PnpResponse(BaseModelConfig):
     def serial(self) -> str:
         return parse_udi(self.udi, "serial_number")
 
+    @computed_field
+    @property
+    def response_result(self) -> str:
+        if self.success:
+            return "success"
+        if self.error_info:
+            return self.error_info.error_message
+        return "error"
+
+    @property
+    def get_pnp_info(self) -> dict[str, Any]:
+        return {"correlator": self.correlator, "udi": self.udi}
+
 
 class PnpTopologyLocal(BaseModelConfig):
     interface: str
@@ -353,9 +419,9 @@ class PnpTopologyElement(BaseModel):
 
 
 class PnpErrorInfo(BaseModel):
-    errorSeverity: str
-    errorCode: str
-    errorMessage: str
+    error_severity: str = Field(alias="errorSeverity")
+    error_code: str = Field(alias="errorCode")
+    error_message: str = Field(alias="errorMessage")
 
 
 class PnpProfile(BaseModel):
@@ -506,11 +572,11 @@ class PnpReloadResponse(PnpResponse):
 class PnpFaultResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:fault"] = "urn:cisco:pnp:fault"
 
-    faultcode: str = Field(
+    fault_code: str = Field(
         validation_alias=AliasPath("pnp", "response", "fault", "faultcode"),
         default="",
     )
-    faultstring: str = Field(
+    fault_string: str = Field(
         validation_alias=AliasPath("pnp", "response", "fault", "faultstring"),
         default="",
     )
@@ -531,6 +597,17 @@ class PnpConfigResponse(PnpResponse):
         validation_alias=AliasPath("pnp", "response", "serviceLog"),
         default="",
     )
+
+    @computed_field
+    @property
+    def response_result(self) -> str:
+        service = f"(Service log: {self.service_log})" if self.service_log else ""
+
+        if self.success:
+            return MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
+        if self.error_info:
+            return f"{self.error_info.error_message}{service}"
+        return "error"
 
 
 class PnpEnvelope(BaseModel):

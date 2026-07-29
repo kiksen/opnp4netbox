@@ -8,7 +8,7 @@ from netboxcustom.netboxcustom_async import DeviceType
 from .. import constants as C
 from ..config import config
 from ..helper.files import dump_xml_to_file
-from ..models.pnp_models import WorkRequestData, WorkResponseData
+from ..models.pydantic_models import PnpResponseT, PnpWorkRequest
 from .work_context import WorkContext
 
 # from ..pnp.response_factory import ResponseFactory
@@ -47,10 +47,10 @@ def render_work_template(work: C.PnpWork, jinja_data: dict[str, Any]) -> Respons
 
 class WorkBaseStrategy(ABC):
     jinja_data: dict[str, Any]
-    ctx: WorkContext[WorkRequestData] | WorkContext[WorkResponseData]
+    ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT]
 
     def __init__(
-        self, ctx: WorkContext[WorkRequestData] | WorkContext[WorkResponseData]
+        self, ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT]
     ):
         self.jinja_data: dict[str, Any] = ctx.data.get_pnp_info
         self.ctx = ctx
@@ -170,7 +170,7 @@ class WorkFiletransferStrategy(WorkBaseStrategy):
 
 
 async def render_work(
-    ctx: WorkContext[WorkRequestData] | WorkContext[WorkResponseData],
+    ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT],
 ) -> Response:
 
     # we are using the type here to not create all objects for nothing
@@ -190,23 +190,13 @@ async def render_work(
     return await mapping[ctx.device.work](ctx).render_response_object()
 
 
-def render_bye(data: WorkRequestData | WorkResponseData) -> Response:
-    """
-    Is used to render BYE if not device is existend in the database
-    """
+def render_bye(data: PnpWorkRequest | PnpResponseT) -> Response:
     return render_work_template(C.PnpWork.BYE, data.get_pnp_info)
 
 
-def render_device_info(data: WorkRequestData) -> Response:
-    """
-    Is used to render BYE if not device is existend in the database
-    """
+def render_device_info(data: PnpWorkRequest) -> Response:
     return render_work_template(C.PnpWork.DEVICEINFO, data.get_pnp_info)
 
 
-def render_default_config(data: WorkRequestData | WorkResponseData) -> Response:
-    """
-    Is used to render default_config from work_response_data when a default device
-    is found and send_default_config is turned on
-    """
+def render_default_config(data: PnpWorkRequest | PnpResponseT) -> Response:
     return render_work_template(C.PnpWork.DEFAULT_CONFIG, data.get_pnp_info)

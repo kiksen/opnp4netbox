@@ -7,11 +7,20 @@ from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
-from ..models.pnp_models import WorkResponseData
+from ..models.pydantic_models import (
+    PnpConfigResponse,
+    PnpDeviceInfoResponse,
+    PnpExecResponse,
+    PnpFaultResponse,
+    PnpImageResponse,
+    PnpReloadResponse,
+    PnpResponseT,
+    PnpTopologyResponse,
+)
 from .work_context import WorkContext
 
 
-async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     #
     # Check if device exists in netbox!
     # The database is the source of truth if the device exists in netbox!
@@ -25,15 +34,9 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
     device: dict[str, Any] | None = None
 
     try:
+        # lookup device in netbox
         device = await ctx.nb.device_exists(ctx.device.serial_number)
         ctx.device.exists_in_netbox = True
-
-        # Logentry is not needed
-        # await dev.add_log_device_id(
-        #     ctx.db,
-        #     ctx.device.id,
-        #     f"Device {ctx.device.hostname}/{ctx.device.serial_number} already exists!",
-        # )
 
     except NotFoundError as e:
         message = f"Serial {ctx.device.serial_number} not found in netbox. {e}"
@@ -49,19 +52,44 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
             preferred_username=C.PNP_SERVICE_USER,
         )
 
-    # if device exists, return
+    # if device exists in netbox. Nothign to do! return
     if device:
         return
 
-        #
-        # data füllen
-        #
+    # create device in netbox
     try:
         # load sites, since they are not loaded by device_exists
         await ctx.db.refresh(ctx.device, ["site"])
 
+        # slot: int = 0
+        # role: str = ""
+        # udi: str
+        # mode: str = ""
+        # priority: int = 0
+
+        device_info_list: list[dict[str, Any]] = []
+        for m in ctx.data.stack_info.stack:
+            device_info_list.append(
+                {
+                    "name": ctx.data.hostname,
+                    "slot": m.slot,
+                    "priority": m.priority,
+                    "serial": m.serial,
+                    "device_type": m.model_type,
+                }
+            )
+        # no stack information found, take the primary device information
+        if len(device_info_list) == 0:
+            device_info_list.append(
+                {
+                    "name": ctx.data.hostname,
+                    "serial": ctx.data.serial,
+                    "device_type": ctx.data.model_type,
+                }
+            )
+
         await ctx.nb.create_devices(
-            ctx.data.stack_list,
+            device_info_list,
             ctx.device.site.slug or config.NETBOX.DEFAULT_SITE_SLUG,
             config.NETBOX.DEVICE_ROLE_SLUG,
             config.NETBOX.DEVICE_CREATION_DEFAULTS,
@@ -93,15 +121,15 @@ async def handle_deviceinfo(ctx: WorkContext[WorkResponseData]) -> None:
         )
 
 
-async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
     """
     this method writes a log information to the device log
 
     :param ctx: Description
-    :type ctx: WorkContext[WorkResponseData]
+    :type ctx: WorkContext[PnpResponseT]
     """
 
-    print(f"HANDLE CONFIG {str(ctx.data.pnp_error_info)}")
+    print(f"HANDLE CONFIG {str(ctx.data.response_result)}")
 
     # error messages from data.pnp_service_info will be reflected in response_result
     await devlog.add_log_device_id(
@@ -113,13 +141,15 @@ async def handle_config(ctx: WorkContext[WorkResponseData]) -> None:
     )
 
 
-async def handle_exec(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
     pass
 
 
-async def handle_topology(ctx: WorkContext[WorkResponseData]) -> None:
-    if ctx.data.pnp_topology:
-        ctx.device.topology = [e.model_dump() for e in ctx.data.pnp_topology]
+async def handle_topology(ctx: WorkContext[PnpTopologyResponse]) -> None:
+
+    if ctx.data.elements:
+        # write topology data to database
+        ctx.device.topology = [e.model_dump() for e in ctx.data.elements]
         await ctx.db.commit()
 
     await devlog.add_log_device_id(
@@ -130,19 +160,28 @@ async def handle_topology(ctx: WorkContext[WorkResponseData]) -> None:
     )
 
 
-async def handle_backoff(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_backoff(ctx: WorkContext[PnpResponseT]) -> None:
     pass
 
 
-async def handle_capability(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_capability(ctx: WorkContext[PnpResponseT]) -> None:
     pass
 
 
-async def handle_fault(ctx: WorkContext[WorkResponseData]) -> None:
-    pass
+async def handle_fault(ctx: WorkContext[PnpFaultResponse]) -> None:
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        MSG.PNP.FAULT.format(
+            fault_string=ctx.data.fault_string,
+            fault_code=ctx.data.fault_code,
+            details=ctx.data.details,
+        ),
+        preferred_username=C.PNP_SERVICE_USER,
+    )
 
 
-async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_reload(ctx: WorkContext[PnpReloadResponse]) -> None:
     await devlog.add_log_device_id(
         ctx.db,
         ctx.device.id,
@@ -151,19 +190,19 @@ async def handle_reload(ctx: WorkContext[WorkResponseData]) -> None:
     )
 
 
-async def handle_image(ctx: WorkContext[WorkResponseData]) -> None:
+async def handle_image(ctx: WorkContext[PnpImageResponse]) -> None:
 
-    if ctx.data.pnp_error_info:
+    if ctx.data.error_info:
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            f"Firmware install error: {ctx.data.pnp_error_info.errorMessage}",
+            f"Firmware install error: {ctx.data.error_info.error_message}",
             preferred_username=C.PNP_SERVICE_USER,
         )
 
 
 # :Mapping[str, WorkResponseHandler]
-URN_WORK_RESPONSE_HANDLERS = {
+URN_WORK_RESPONSE_HANDLERS: dict[str, Any] = {
     C.URN_DEVICEINFO: handle_deviceinfo,
     C.URN_CONFIG: handle_config,
     C.URN_EXEC: handle_exec,
@@ -178,7 +217,7 @@ URN_WORK_RESPONSE_HANDLERS = {
 
 def get_work_response_handler(
     urn: str,
-) -> Callable[[WorkContext[WorkResponseData]], Awaitable[None]] | None:
+) -> Callable[[WorkContext[PnpResponseT]], Awaitable[None]] | None:
 
     # returns None if urn is not found
     return URN_WORK_RESPONSE_HANDLERS.get(urn)

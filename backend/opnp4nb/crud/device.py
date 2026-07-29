@@ -16,12 +16,8 @@ from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
-from ..models.pnp_models import WorkBaseData, WorkRequestData, WorkResponseData
 from ..models.pydantic_models import (
-    PnpConfigResponse,
     PnpDeviceInfoResponse,
-    PnpExecResponse,
-    PnpResponse,
     PnpResponseT,
 )
 
@@ -94,33 +90,6 @@ async def add_device(
     return device
 
 
-def _build_response_result(pnpResponse: PnpResponseT) -> str:
-    """
-    Helps to build a decent result message for the user log
-    """
-    response_result = ""
-    service = ""
-    if isinstance(pnpResponse, PnpConfigResponse):
-        service = (
-            f"(Service log: {pnpResponse.service_log})"
-            if pnpResponse.service_log
-            else ""
-        )
-
-    if pnpResponse.success:
-        if isinstance(pnpResponse, PnpConfigResponse):
-            response_result = MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
-        else:
-            response_result = f"success{service}"
-    else:
-        if pnpResponse.error_info:
-            response_result = f"{pnpResponse.error_info.errorMessage}{service}"
-        else:
-            response_result = "error"
-
-    return response_result
-
-
 async def update_device(
     session: AsyncSession,
     device: D.Device,
@@ -150,17 +119,7 @@ async def update_device(
     # if data.correlator:
     device.correlator = pnpResponse.correlator
 
-    #         service = f"(Service log: {self.service_log})" if self.service_log else ""
-    #         if self.success:
-    #             if self.response_urn == C.URN_CONFIG:
-    #                 return MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
-    #             return f"success{service}"
-    #         else:
-    #             if self.pnp_error_info:
-    #                 return f"{self.pnp_error_info.errorMessage}{service}"
-    #         return "error"
-
-    device.last_work_response_str = _build_response_result(pnpResponse)
+    device.last_work_response_str = pnpResponse.response_result
 
     if pnpResponse.response_urn:
         device.last_work_response_urn = pnpResponse.response_urn
@@ -183,7 +142,7 @@ async def update_device(
     except OperationalError:
         logger.warning(MSG.DEVICE.DB_LOCKED)
     except PendingRollbackError:
-        logger.warning(MSG.DEVICE.PENDING_ROLLBACK.format(udi=data.udi))
+        logger.warning(MSG.DEVICE.PENDING_ROLLBACK.format(udi=pnpResponse.udi))
 
     return device
 
@@ -214,7 +173,7 @@ async def create_or_update_device(
     """
     device = await exists_device(db, pnpResponse.udi, verbose)
     if device:
-        device = await update_device(db, device, data, message, verbose)
+        device = await update_device(db, device, pnpResponse, message, verbose)
     else:
         device = await add_device(db, data.create_device(), verbose)
 
@@ -246,7 +205,8 @@ async def update_device_work_status(
     device: D.Device,
     work: C.PnpWork,
     status: C.PnpWorkStatus,
-    data: WorkBaseData,
+    ip_address: str,
+    correlator: str,
     verbose: bool = False,
 ) -> None:
     """
@@ -254,10 +214,10 @@ async def update_device_work_status(
     """
     # device aktualisieren
     device.last_seen = datetime.now()
-    device.ip_address = data.ip_address
+    device.ip_address = ip_address
 
     # if data.correlator:
-    device.correlator = data.correlator
+    device.correlator = correlator
 
     device.work = work
     device.work_status = status

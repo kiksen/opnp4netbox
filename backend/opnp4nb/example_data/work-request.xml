@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+  <info xmlns="urn:cisco:pnp:work-info" correlator="CiscoPnP-1.0-R22.80719-I112830-P378-T1466521194-27">
+    <deviceId>
+      <udi>PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28</udi>
+      <macAddress/>
+      <hostname>MitUpForLife</hostname>
+      <authRequired>false</authRequired>
+      <viaProxy>false</viaProxy>
+      <securityAdvise>Password in clear text in unsecured transport</securityAdvise>
+    </deviceId>
+  </info>
+</pnp>

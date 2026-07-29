@@ -5,11 +5,11 @@ from ..crud import system_log as system_log
 from ..exceptions import MissingValueError, NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
-from ..models.pnp_models import WorkRequestData
+from ..models.pydantic_models import PnpWorkRequest
 from .work_context import WorkContext
 
 
-async def determine_netbox_scope(ctx: WorkContext[WorkRequestData]) -> None:
+async def determine_netbox_scope(ctx: WorkContext[PnpWorkRequest]) -> None:
     """
     determine_netbox_scope uses the current device IP to determin the scope of the device. currenly only the "site" is supported,
     but future scopes should support all other scope type as well.

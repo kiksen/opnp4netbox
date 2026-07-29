@@ -42,6 +42,7 @@ class MSG:
         NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE configured."
 
         CONFIG_UPGRADE_SUCCESS = "Config upgrade was successfull! {message}"
+        FAULT = "Something went very wrong! {fault_code} {fault_string} {details}"
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"

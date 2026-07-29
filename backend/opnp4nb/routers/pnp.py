@@ -20,8 +20,14 @@ from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models.database_models import Device
-from ..models.pnp_models import WorkRequestData, WorkResponseData
-from ..models.pydantic_models import PnpEnvelope, PnpResponseT
+
+# from ..models.pnp_models import WorkResponseData
+from ..models.pydantic_models import (
+    PnpDeviceInfoResponse,
+    PnpEnvelope,
+    PnpResponseT,
+    PnpWorkRequest,
+)
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import (
     render_bye,
@@ -77,24 +83,29 @@ async def post_work_request(
     dump_xml_to_file(xml_str, "get-wr")
 
     try:
-        # IP wird von außen gesetzt, damit der Konstruktor kein Request-Objekt braucht (einfacheres Testen)
-        data = WorkRequestData(xml_str)
-        data.set_ip_address(request)
-    except ValueError as e:
-        await system_log.add_log(db, f"{e}", preferred_username=C.PNP_SERVICE_USER)
+        raw_xml = xmltodict.parse(xml_str)
+        pnp_request = PnpWorkRequest.model_validate(raw_xml)
+        pnp_request.ip_address = _set_ip_address(request)
+    except ValidationError as e:
+        logger.debug(e)
         raise WrongValueError(f"{e}")
 
-    device = await exists_device(db, data, verbose=False)
+    device = await exists_device(db, pnp_request.udi, verbose=False)
 
     # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, DEVICEINFO anfordern
     if not device:
-        device = await add_device(db, data.create_device())
-        ctx = WorkContext[WorkRequestData](nb, db, data, device)
+        device = await add_device(db, pnp_request.create_device())
+        ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
         await update_device_work_status(
-            ctx.db, ctx.device, C.PnpWork.DEVICEINFO, C.PnpWorkStatus.WAITING, ctx.data
+            ctx.db,
+            ctx.device,
+            C.PnpWork.DEVICEINFO,
+            C.PnpWorkStatus.WAITING,
+            pnp_request.ip_address,
+            pnp_request.correlator,
         )
-        return render_device_info(data)
+        return render_device_info(pnp_request)
 
     # Pfad B: Bekanntes Gerät, bereit für neue Arbeit (WAITING + Netbox oder WorkWithoutNetbox)
     if _device_ready_for_work(device) and device.work_status == C.PnpWorkStatus.WAITING:
@@ -111,16 +122,28 @@ async def post_work_request(
             if device.work == C.PnpWork.BYE
             else C.PnpWorkStatus.WORKING
         )
-        await update_device_work_status(db, device, device.work, new_status, data)
-        ctx = WorkContext[WorkRequestData](nb, db, data, device)
+        await update_device_work_status(
+            db,
+            device,
+            device.work,
+            new_status,
+            pnp_request.ip_address,
+            pnp_request.correlator,
+        )
+        ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         return await render_work(ctx)
 
     # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
     # update_device_work_status aktualisiert auch last_seen / ip_address / correlator
     await update_device_work_status(
-        db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data
+        db,
+        device,
+        C.PnpWork.BYE,
+        C.PnpWorkStatus.WAITING,
+        pnp_request.ip_address,
+        pnp_request.correlator,
     )
-    return render_bye(data)
+    return render_bye(pnp_request)
 
 
 @pnp.post("/WORK-RESPONSE", summary="Device  sends a response after it did some work.")
@@ -141,92 +164,87 @@ async def post_work_response(
 
     try:
         dict_data = xmltodict.parse(xml_str)
-        res = PnpEnvelope.model_validate(dict_data).root
-
-        res.ip_addr = _set_ip_address(request)
-        print("RES RES RES :", res)
+        pnp_response = PnpEnvelope.model_validate(dict_data).root
+        pnp_response.ip_address = _set_ip_address(request)
+        print("--------------------:", pnp_response)
     except ValidationError as e:
         print("pydantic error ----> ", e)
         dump_xml_to_file(xml_str, "pydantic", force=True, verbose=False)
+        raise WrongValueError(str(e))
 
-    try:
-        data = WorkResponseData(xml_str)
-        # IP wird von außen gesetzt, damit der Konstruktor kein Request-Objekt braucht (einfacheres Testen)
-        data.set_ip_address(request)
-    except (ValueError, ValidationError) as e:
-        await system_log.add_log(db, f"{e}")
-        raise WrongValueError(f"{e}")
-
-    device = await exists_device(db, res.udi)
+    device = await exists_device(db, pnp_response.udi)
 
     if not device:
+        # This should never happen!
         await system_log.add_log(
             db,
             MSG.PNP.DEVICE_NOT_FOUND.format(
-                urn=data.response_urn, serial=data.serial_number
+                urn=pnp_response.response_urn, serial=pnp_response.serial
             ),
         )
-        return render_bye(data)
+        return render_bye(pnp_response)
 
-    ctx = WorkContext[WorkResponseData](nb, db, data, device)
+    ctx = WorkContext[PnpResponseT](nb, db, pnp_response, device)
 
     logger.info(
         MSG.PNP.RESPONSE_INFO.format(
-            urn=data.response_urn,
+            urn=pnp_response.response_urn,
             result="Success"
-            if data.success
+            if pnp_response.success
             else (
-                data.pnp_error_info.errorMessage
-                if data.pnp_error_info
-                else "Error - pnp_error_info empty"
+                pnp_response.error_info.error_message
+                if pnp_response.error_info
+                else "Error - error_info empty"
             ),
-            hostname=data.hostname,
-            model=data.model_type,
-            serial=data.serial_number,
-            ip=data.ip_address,
+            hostname=getattr(pnp_response, "hostname", ""),
+            model=pnp_response.model_type,
+            serial=pnp_response.serial,
+            ip=pnp_response.ip_address,
         )
     )
-    logger.debug(
-        "DATA   response_urn=%s correlator=%s", data.response_urn, data.correlator
-    )
-    logger.debug(
-        "DEVICE response_urn=%s correlator=%s",
-        device.last_work_response_urn,
-        device.correlator,
-    )
 
-    handler = get_work_response_handler(data.response_urn)
+    handler = get_work_response_handler(pnp_response.response_urn)
     if handler is not None:
         await handler(ctx)
 
     # aktualisiert u.a. hostname wenn urn:device_info zurückkam
-    await update_device(db, device, data, message=data.response_urn, verbose=True)
+    await update_device(
+        db, device, pnp_response, message=pnp_response.response_urn, verbose=True
+    )
 
     # check if we need to send default config:
     # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
     # current work needs to URN_DEVICEINFO
     # hostname and pnp profile needs to be both in the default list
-    print(data.hostname, "   ", data.pnp_profile_name)
     if (
-        (config.DEFAULT_SEND_DEFAULT_CONFIG)
-        and (data.response_urn == C.URN_DEVICEINFO)
-        and (
-            data.hostname in config.DEFAULT_DEVICE_NAMES
-            and data.pnp_profile_name in config.DEFAULT_PNP_PROFILES
-        )
+        config.DEFAULT_SEND_DEFAULT_CONFIG
+        and isinstance(pnp_response, PnpDeviceInfoResponse)
+        and pnp_response.hostname in config.DEFAULT_DEVICE_NAMES
+        and pnp_response.pnp_profile_name in config.DEFAULT_PNP_PROFILES
     ):
         await devlog.add_log_device_id(
             db, device.id, "Sending default config - device has default settings!"
         )
 
         await update_device_work_status(
-            db, device, C.PnpWork.DEFAULT_CONFIG, C.PnpWorkStatus.WAITING, data
+            db,
+            device,
+            C.PnpWork.DEFAULT_CONFIG,
+            C.PnpWorkStatus.WAITING,
+            pnp_response.ip_address,
+            pnp_response.correlator,
         )
-        return render_default_config(data)
+        return render_default_config(pnp_response)
 
     # Everything is finished. The device can take new work
     await update_device_work_status(
-        db, device, C.PnpWork.BYE, C.PnpWorkStatus.WAITING, data, verbose=True
+        db,
+        device,
+        C.PnpWork.BYE,
+        C.PnpWorkStatus.WAITING,
+        pnp_response.ip_address,
+        pnp_response.correlator,
+        verbose=True,
     )
 
-    return render_bye(data)
+    return render_bye(pnp_response)

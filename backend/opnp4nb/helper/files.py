@@ -6,6 +6,7 @@ from typing import Any
 
 import xmltodict
 from lxml import etree
+from pydantic import ValidationError
 from rich import print as print
 
 from .. import constants as C
@@ -13,7 +14,6 @@ from ..config import config
 from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
-from ..models import pnp_models as pnp
 from ..models import pydantic_models as P
 
 
@@ -52,35 +52,30 @@ def dump_xml_to_file(
         if not config.XML_DUMP:
             return
 
-    data = pnp.WorkBaseData(xml_data)
-
-    # if len(filter) > 0:
-    #     if data.packet_type == C.PnpPacketType.RESPONSE:
-    #         if
-
-    # if data.response_urn in (
-    #     C.URN_DEVICEINFO,
-    #     C.URN_EXEC,
-    #     C.URN_CONFIG,
-    #     C.URN_IMAGE,
-    #     C.URN_FAULT,
-    #     C.URN_TOPOLOGY,
-    # ):
-
-    path = config.XML_PATH
-
-    # print("---->", data.packet_type)
     dict_xml = xmltodict.parse(xml_data)
 
     if verbose:
         print(dict_xml)
 
-    if data.packet_type == C.PnpPacketType.RESPONSE:
-        # need the final model to get response_urn
-        data = pnp.WorkResponseData(xml_data)
-        filename = f"{datetime.now()}-{data.model_type}-{data.response_urn}-response"
+    pnp_data = dict_xml.get("pnp", {})
+    if pnp_data.get("response"):
+        packet_type = C.PnpPacketType.RESPONSE
+    elif pnp_data.get("request"):
+        packet_type = C.PnpPacketType.REQUEST
+    elif pnp_data.get("info"):
+        packet_type = C.PnpPacketType.INFO
+    else:
+        packet_type = None
 
-    elif data.packet_type == C.PnpPacketType.INFO:
+    path = config.XML_PATH
+
+    if packet_type == C.PnpPacketType.RESPONSE:
+        try:
+            response = P.PnpEnvelope.model_validate(dict_xml).root
+            filename = f"{datetime.now()}-{response.model_type}-{response.response_urn}-response"
+        except ValidationError:
+            filename = f"{datetime.now()}-response-{get}"
+    elif packet_type == C.PnpPacketType.INFO:
         filename = f"{datetime.now()}-info-{get}"
     else:
         filename = f"{datetime.now()}-{get}"
