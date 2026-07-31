@@ -223,7 +223,9 @@ async def post_work_response(
         and pnp_response.pnp_profile_name in config.DEFAULT_PNP_PROFILES
     ):
         await devlog.add_log_device_id(
-            db, device.id, "Sending default config - device has default settings!"
+            db,
+            device.id,
+            MSG.PNP.DEFAULT_CONFIG,
         )
 
         await update_device_work_status(
@@ -234,7 +236,8 @@ async def post_work_response(
             pnp_response.ip_address,
             pnp_response.correlator,
         )
-        return render_default_config(pnp_response)
+
+        return render_bye(pnp_response)
 
     # Everything is finished. The device can take new work
     await update_device_work_status(

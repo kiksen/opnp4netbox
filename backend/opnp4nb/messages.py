@@ -43,6 +43,7 @@ class MSG:
 
         CONFIG_UPGRADE_SUCCESS = "Config upgrade was successfull! {message}"
         FAULT = "Something went very wrong! {fault_code} {fault_string} {details}"
+        DEFAULT_CONFIG = "Sending default config - The device meets all the criteria for the default configuration to be sent."
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"

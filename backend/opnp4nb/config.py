@@ -131,7 +131,7 @@ class LocalTokenSettings(BaseModel):
 
 
 class Netbox(BaseModel):
-    ENDPOINT: str = "http://localhost:9000"
+    ENDPOINT: str = "http://localhost:1234"
     TOKEN: str = "netbox-secret-token"
 
     # netbox custom fields attached to model_types!
@@ -169,7 +169,7 @@ class Settings(BaseSettings):
 
     DATABASE_DIALECT: Literal["mysql", "postgres", "sqlite"] = "mysql"
     DATABASE_NAME: str = "opnp4nb"
-    DATABASE_HOST: str | None = "192.168.178.70"
+    DATABASE_HOST: str | None = "10.1.1.10"
     DATABASE_PORT: str | None = "3306"
     DATABASE_USER: str | None = None
     DATABASE_PASSWORD: str | None = None
