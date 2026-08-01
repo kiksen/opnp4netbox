@@ -16,9 +16,9 @@ from pydantic import (
 from pydantic.types import StringConstraints
 
 from .. import constants as C
+from ..helper.udi_parser import parse_udi
 from ..messages import MSG
 from ..models import database_models as D
-from ..pnp.udi_parser import parse_udi
 
 type ResponseUrn = Literal[
     "urn:cisco:pnp:device-info",

@@ -5,6 +5,7 @@ from pathlib import Path
 # from pydantic import BaseModel
 from rich import print as print
 
+from opnp4nb.helper.data_helper import build_device_info, build_pnp_response
 from opnp4nb.helper.files import test_file_loader
 
 # from opnp4nb.crud.base import GetUserType, get_user_or_none
@@ -15,7 +16,6 @@ from opnp4nb.models.pydantic_models import (
     PnpEnvelope,
     PnpResponse,
 )
-from opnp4nb.pnp.builders import build_device_info, build_pnp_response
 
 # async def databaseZeug():
 #     async with get_db_cli() as db:
