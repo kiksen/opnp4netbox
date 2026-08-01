@@ -31,8 +31,8 @@ from ..models.pydantic_models import (
 from ..pnp.work_context import WorkContext
 from ..pnp.work_rendering import (
     render_bye,
-    render_default_config,
     render_device_info,
+    render_jinja_template,
     render_work,
 )
 from ..pnp.work_request_handler import determine_netbox_scope
@@ -105,7 +105,7 @@ async def post_work_request(
             pnp_request.ip_address,
             pnp_request.correlator,
         )
-        return render_device_info(pnp_request)
+        return render_device_info(ctx)
 
     # Pfad B: Bekanntes Gerät, bereit für neue Arbeit (WAITING + Netbox oder WorkWithoutNetbox)
     if _device_ready_for_work(device) and device.work_status == C.PnpWorkStatus.WAITING:
@@ -143,7 +143,7 @@ async def post_work_request(
         pnp_request.ip_address,
         pnp_request.correlator,
     )
-    return render_bye(pnp_request)
+    return render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
 
 
 @pnp.post("/WORK-RESPONSE", summary="Device  sends a response after it did some work.")
@@ -182,7 +182,7 @@ async def post_work_response(
                 urn=pnp_response.response_urn, serial=pnp_response.serial
             ),
         )
-        return render_bye(pnp_response)
+        return render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
 
     ctx = WorkContext[PnpResponseT](nb, db, pnp_response, device)
 
@@ -237,7 +237,7 @@ async def post_work_response(
             pnp_response.correlator,
         )
 
-        return render_bye(pnp_response)
+        return render_bye(ctx)
 
     # Everything is finished. The device can take new work
     await update_device_work_status(
@@ -250,4 +250,4 @@ async def post_work_response(
         verbose=True,
     )
 
-    return render_bye(pnp_response)
+    return render_bye(ctx)
