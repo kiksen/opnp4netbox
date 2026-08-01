@@ -169,25 +169,73 @@ class WorkFiletransferStrategy(WorkBaseStrategy):
         return render_work_template(C.PnpWork.FILETRANSFER, self.jinja_data)
 
 
-async def render_work(
-    ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT],
-) -> Response:
+# async def render_work(
+#     ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT],
+# ) -> Response:
 
-    # we are using the type here to not create all objects for nothing
-    mapping: dict[C.PnpWork, type[WorkBaseStrategy]] = {
-        C.PnpWork.BYE: WorkByeStrategy,
-        C.PnpWork.DEVICEINFO: WorkDeviceInfoStrategy,
-        C.PnpWork.IMAGE: WorkImageStrategy,
-        C.PnpWork.NETBOX_CONFIG: WorkNetboxStrategy,
-        C.PnpWork.DEFAULT_CONFIG: WorkDefaultStrategy,
-        C.PnpWork.RELOAD: WorkReloadStrategy,
-        C.PnpWork.BACKOFF: WorkRequestBackOffStrategy,
-        C.PnpWork.TERMINATE: WorkTerminateStrategy,
-        C.PnpWork.EXEC: WorkExecStrategy,
-        C.PnpWork.FILETRANSFER: WorkFiletransferStrategy,
-        C.PnpWork.TOPOLOGY: WorkTopologyStrategy,
-    }
-    return await mapping[ctx.device.work](ctx).render_response_object()
+#     # we are using the type here to not create all objects for nothing
+#     mapping: dict[C.PnpWork, type[WorkBaseStrategy]] = {
+#         C.PnpWork.BYE: WorkByeStrategy,
+#         C.PnpWork.DEVICEINFO: WorkDeviceInfoStrategy,
+#         C.PnpWork.IMAGE: WorkImageStrategy,
+#         C.PnpWork.NETBOX_CONFIG: WorkNetboxStrategy,
+#         C.PnpWork.DEFAULT_CONFIG: WorkDefaultStrategy,
+#         C.PnpWork.RELOAD: WorkReloadStrategy,
+#         C.PnpWork.BACKOFF: WorkRequestBackOffStrategy,
+#         C.PnpWork.TERMINATE: WorkTerminateStrategy,
+#         C.PnpWork.EXEC: WorkExecStrategy,
+#         C.PnpWork.FILETRANSFER: WorkFiletransferStrategy,
+#         C.PnpWork.TOPOLOGY: WorkTopologyStrategy,
+#     }
+#     return await mapping[ctx.device.work](ctx).render_response_object()
+
+
+class WorkImageStrategy(WorkBaseStrategy):
+    async def render_response_object(self) -> Response:
+
+        # infos = nbc.lookup_firmware_by_model_type(
+        #     self.ctx.nb, self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
+        # )
+
+        infos: DeviceType = await self.ctx.nb.find_firmware_for_model(
+            self.ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
+        )
+        print(infos)
+        sourceFilename: str = config.IMAGE_SERVER + infos.firmware_filename
+
+        destFilename: str = f"{infos.flash}{infos.firmware_filename}"
+
+        self.jinja_data.update(
+            {
+                "reason": "Software installed via opnp4nb",
+                "source": sourceFilename,
+                "destination": destFilename,
+            }
+        )
+        print("JINJA for Netbox: ", self.jinja_data)
+        return render_work_template(C.PnpWork.IMAGE, self.jinja_data)
+
+
+async def render_work(ctx : WorkContext[PnpWorkRequest]):
+ C.PnpWork.BYE: WorkByeStrategy,
+
+
+
+#         C.PnpWork.DEVICEINFO: WorkDeviceInfoStrategy,
+#         C.PnpWork.IMAGE: WorkImageStrategy,
+#         C.PnpWork.NETBOX_CONFIG: WorkNetboxStrategy,
+#         C.PnpWork.DEFAULT_CONFIG: WorkDefaultStrategy,
+#         C.PnpWork.RELOAD: WorkReloadStrategy,
+#         C.PnpWork.BACKOFF: WorkRequestBackOffStrategy,
+#         C.PnpWork.TERMINATE: WorkTerminateStrategy,
+#         C.PnpWork.EXEC: WorkExecStrategy,
+#         C.PnpWork.FILETRANSFER: WorkFiletransferStrategy,
+#         C.PnpWork.TOPOLOGY: WorkTopologyStrategy,
+
+
+
+
+
 
 
 def render_bye(data: PnpWorkRequest | PnpResponseT) -> Response:
