@@ -16,7 +16,7 @@ from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
-from ..models.pydantic_models import (
+from ..models.pnp_models import (
     PnpDeviceInfoResponse,
     PnpResponseT,
 )
@@ -117,7 +117,7 @@ async def update_device(
     device.ip_address = pnpResponse.ip_address
 
     # if data.correlator:
-    device.correlator = pnpResponse.correlator
+    # device.correlator = pnpResponse.correlator
 
     device.last_work_response_str = pnpResponse.response_result
 
@@ -161,23 +161,23 @@ async def create_device_if_needed(db: AsyncSession, new_device: D.Device) -> D.D
     return new_device
 
 
-async def create_or_update_device(
-    db: AsyncSession,
-    pnpResponse: PnpResponseT,
-    message: str = "",
-    verbose: bool = False,
-) -> D.Device:
-    """
-    creates a new device or updates an existing one.
-    input data :
-    """
-    device = await exists_device(db, pnpResponse.udi, verbose)
-    if device:
-        device = await update_device(db, device, pnpResponse, message, verbose)
-    else:
-        device = await add_device(db, data.create_device(), verbose)
+# async def create_or_update_device(
+#     db: AsyncSession,
+#     pnpResponse: PnpResponseT,
+#     message: str = "",
+#     verbose: bool = False,
+# ) -> D.Device:
+#     """
+#     creates a new device or updates an existing one.
+#     input data :
+#     """
+#     device = await exists_device(db, pnpResponse.udi, verbose)
+#     if device:
+#         device = await update_device(db, device, pnpResponse, message, verbose)
+#     else:
+#         device = await add_device(db, pnpResponse.create_device(), verbose)
 
-    return device
+#     return device
 
 
 async def update_device_site_by_siteSlug2(

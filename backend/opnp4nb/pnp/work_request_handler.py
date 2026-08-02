@@ -5,8 +5,8 @@ from ..crud import system_log as system_log
 from ..exceptions import MissingValueError, NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
-from ..models.pydantic_models import PnpWorkRequest
-from .work_context import WorkContext
+from ..models.pnp_models import PnpWorkRequest
+from ..models.work_pnp_context import WorkContext
 
 
 async def determine_netbox_scope(ctx: WorkContext[PnpWorkRequest]) -> None:

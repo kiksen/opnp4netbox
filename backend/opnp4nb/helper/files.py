@@ -14,6 +14,7 @@ from ..config import config
 from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
+from ..models import pnp_models as PNP
 from ..models import pydantic_models as P
 
 
@@ -71,7 +72,7 @@ def dump_xml_to_file(
 
     if packet_type == C.PnpPacketType.RESPONSE:
         try:
-            response = P.PnpEnvelope.model_validate(dict_xml).root
+            response = PNP.PnpEnvelope.model_validate(dict_xml).root
             filename = f"{datetime.now()}-{response.model_type}-{response.response_urn}-response"
         except ValidationError:
             filename = f"{datetime.now()}-response-{get}"

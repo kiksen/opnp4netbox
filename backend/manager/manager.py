@@ -4,9 +4,9 @@ from rich.console import Console
 from rich.table import Table
 
 from opnp4nb import constants as C
+from opnp4nb import database
 from opnp4nb.crud import base as B
 from opnp4nb.crud import user as U
-from opnp4nb import database
 from opnp4nb.database import get_db_cli
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
 from opnp4nb.helper.password import PasswordHash

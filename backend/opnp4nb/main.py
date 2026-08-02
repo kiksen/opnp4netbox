@@ -12,9 +12,9 @@ from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from rich import print as print
 
+from . import database
 from .config import config, create_directories, validate_database_url
 from .crud.site import sync_sites_with_netbox
-from . import database
 from .database import create_db_and_tables
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging

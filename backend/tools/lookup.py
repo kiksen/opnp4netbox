@@ -1,14 +1,13 @@
 import asyncio
 
 import typer
-from rich.console import Console
-
 from netboxcustom.exceptions import (
     NetboxCustomConnectionError,
     NetboxCustomLookupError,
     NetboxScopeTypeNotFound,
 )
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom
+from rich.console import Console
 
 from opnp4nb.config import config
 

@@ -19,6 +19,7 @@ from ..helper.password import PasswordHash
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..models.jwt_model import JWTTokenBase
 from . import base as B
 
 
@@ -187,7 +188,7 @@ async def login_user(
     if not logged_in:
         raise PermissionDeniedError(MSG.USER.LOGIN_FAILED)
 
-    access_token_model = P.JWTTokenBase(
+    access_token_model = JWTTokenBase(
         aud="local",
         iss=config.LOCAL_TOKEN.ISS_LOCAL,
         exp=int((datetime.now() + timedelta(hours=8)).timestamp()),
@@ -203,7 +204,7 @@ async def login_user(
         access_token_dict, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG
     )
 
-    refresh_token_model = P.JWTTokenBase(
+    refresh_token_model = JWTTokenBase(
         aud="local",
         iss=config.LOCAL_TOKEN.ISS_LOCAL,
         exp=int((datetime.now() + timedelta(hours=24 * 3)).timestamp()),

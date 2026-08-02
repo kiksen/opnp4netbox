@@ -1,4 +1,3 @@
-import inspect
 from typing import Any
 
 from fastapi import Response
@@ -8,15 +7,15 @@ from netboxcustom.models import DeviceType
 from .. import constants as C
 from ..config import config
 from ..helper.files import dump_xml_to_file
-from ..models.pydantic_models import PnpResponseT, PnpWorkRequest
-from .work_context import WorkContext
+from ..models.pnp_models import PnpResponseT, PnpWorkRequest
+from ..models.work_pnp_context import WorkContext
 
 jinja_templates: Jinja2Templates = Jinja2Templates(
     directory=str(config.BASE_DIR / "templates")
 )
 
 
-def render_jinja_template(work: C.PnpWork, jinja_data: dict[str, Any]) -> Response:
+async def render_jinja_template(work: C.PnpWork, jinja_data: dict[str, Any]) -> Response:
     """
     Renderes the work template using jinja data as data-parameter
     Returns a FastAPI Response Object
@@ -43,22 +42,22 @@ def render_jinja_template(work: C.PnpWork, jinja_data: dict[str, Any]) -> Respon
     return Response(content=rendered_xml_str, media_type="application/xml")
 
 
-def render_bye(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
-    return render_jinja_template(C.PnpWork.BYE, ctx.data.get_pnp_info)
+async def render_bye(ctx: WorkContext[PnpResponseT]) -> Response:
+    return await render_jinja_template(C.PnpWork.BYE, ctx.data.get_pnp_info)
 
 
-def render_device_info(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return render_jinja_template(C.PnpWork.DEVICEINFO, ctx.data.get_pnp_info)
+async def render_device_info(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    return await render_jinja_template(C.PnpWork.DEVICEINFO, ctx.data.get_pnp_info)
 
 
-def render_topology(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return render_jinja_template(C.PnpWork.TOPOLOGY, ctx.data.get_pnp_info)
+async def render_topology(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    return await render_jinja_template(C.PnpWork.TOPOLOGY, ctx.data.get_pnp_info)
 
 
-def render_backoff(ctx: WorkContext[PnpWorkRequest]) -> Response:
+async def render_backoff(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data["seconds"] = 2
-    return render_jinja_template(C.PnpWork.BACKOFF, jinja_data)
+    return await render_jinja_template(C.PnpWork.BACKOFF, jinja_data)
 
 
 async def render_image(ctx: WorkContext[PnpWorkRequest]) -> Response:
@@ -78,10 +77,10 @@ async def render_image(ctx: WorkContext[PnpWorkRequest]) -> Response:
         }
     )
     print("JINJA for Netbox: ", jinja_data)
-    return render_jinja_template(C.PnpWork.IMAGE, jinja_data)
+    return await render_jinja_template(C.PnpWork.IMAGE, jinja_data)
 
 
-def render_default_config(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
+async def render_default_config(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
         {
@@ -89,10 +88,10 @@ def render_default_config(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Re
             "default_config_file": f"download/default/{ctx.device.uuid}",
         }
     )
-    return render_jinja_template(C.PnpWork.DEFAULT_CONFIG, jinja_data)
+    return await render_jinja_template(C.PnpWork.DEFAULT_CONFIG, jinja_data)
 
 
-def render_netbox_config(ctx: WorkContext[PnpWorkRequest]) -> Response:
+async def render_netbox_config(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
         {
@@ -100,28 +99,28 @@ def render_netbox_config(ctx: WorkContext[PnpWorkRequest]) -> Response:
             "default_config_file": f"download/config/uuid/{ctx.device.uuid}",
         }
     )
-    return render_jinja_template(C.PnpWork.NETBOX_CONFIG, jinja_data)
+    return await render_jinja_template(C.PnpWork.NETBOX_CONFIG, jinja_data)
 
 
-def render_reload(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return render_jinja_template(C.PnpWork.RELOAD, ctx.data.get_pnp_info)
+async def render_reload(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    return await render_jinja_template(C.PnpWork.RELOAD, ctx.data.get_pnp_info)
 
 
-def render_terminate(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return render_jinja_template(C.PnpWork.TERMINATE, ctx.data.get_pnp_info)
+async def render_terminate(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    return await render_jinja_template(C.PnpWork.TERMINATE, ctx.data.get_pnp_info)
 
 
-def render_exec(ctx: WorkContext[PnpWorkRequest]) -> Response:
+async def render_exec(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data["command"] = "show cdp neighbors"
-    return render_jinja_template(C.PnpWork.EXEC, jinja_data)
+    return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
 
 
-def render_filetransfer(ctx: WorkContext[PnpWorkRequest]) -> Response:
+async def render_filetransfer(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data["source"] = ""
     jinja_data["destination"] = ""
-    return render_jinja_template(C.PnpWork.FILETRANSFER, jinja_data)
+    return await render_jinja_template(C.PnpWork.FILETRANSFER, jinja_data)
 
 
 async def render_work(ctx: WorkContext[PnpWorkRequest]) -> Response:
@@ -139,6 +138,6 @@ async def render_work(ctx: WorkContext[PnpWorkRequest]) -> Response:
         C.PnpWork.TOPOLOGY: render_topology,
     }
     handler = mapping[ctx.device.work]
-    if inspect.iscoroutinefunction(handler):
-        return await handler(ctx)
-    return handler(ctx)
+    # if inspect.iscoroutinefunction(handler):
+    #     return await handler(ctx)
+    return await handler(ctx)

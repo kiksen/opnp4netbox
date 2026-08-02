@@ -17,14 +17,14 @@ from .exceptions import NotFoundError, WrongValueError
 from .helper.logging_config import logger
 from .messages import MSG
 from .models import database_models as D
-from .models import pydantic_models as P
+from .models.jwt_model import JWTTokenBase
 
 entra_jwks_client = PyJWKClient(config.ENTRA.KEY_URL, cache_keys=True)
 user_cache = TTLCache(maxsize=config.CACHE.USER_SIZE, ttl=config.CACHE.USER_TTL)
 http_bearer = HTTPBearer()
 
 
-def decode_token(token_str: str) -> P.JWTTokenBase:
+def decode_token(token_str: str) -> JWTTokenBase:
     """
     Checks if we have a valid token, but do not check signature.
     Decode the token. This is needed to get access to iss to check if what kind of token we have.
@@ -42,7 +42,7 @@ def decode_token(token_str: str) -> P.JWTTokenBase:
         )
 
         # validate token against pydantic
-        py_token = P.JWTTokenBase(**decoded_token)
+        py_token = JWTTokenBase(**decoded_token)
 
     except (PyJWTError, ValidationError) as e:
         logger.warning("JWT unverfication failed %s", e)
@@ -57,7 +57,7 @@ def verify_signature(
     algorithm: list[str],
     audience: str,
     verbose: bool = False,
-) -> P.JWTTokenBase:
+) -> JWTTokenBase:
     """
     validates the token using the key!
     Returns a Pydantic structure
@@ -67,7 +67,7 @@ def verify_signature(
             token, secret, algorithms=algorithm, audience=audience
         )
 
-        decoded_token = P.JWTTokenBase(**decoded_token)
+        decoded_token = JWTTokenBase(**decoded_token)
 
         if verbose:
             print(MSG.AUTH.TOKEN_VALID.format(decoded_token=decoded_token))

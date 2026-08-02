@@ -22,13 +22,13 @@ from ..messages import MSG
 from ..models.database_models import Device
 
 # from ..models.pnp_models import WorkResponseData
-from ..models.pydantic_models import (
+from ..models.pnp_models import (
     PnpDeviceInfoResponse,
     PnpEnvelope,
     PnpResponseT,
     PnpWorkRequest,
 )
-from ..pnp.work_context import WorkContext
+from ..models.work_pnp_context import WorkContext
 from ..pnp.work_rendering import (
     render_bye,
     render_device_info,
@@ -57,8 +57,8 @@ def _set_ip_address(request: Request):
     :param request: Description
     :type request: Request
     """
-    if hasattr(request.client, "host"):
-        return request.client.host
+    if request.client is not None:
+            return request.client.host
     return "0.0.0.0"
 
 
@@ -105,7 +105,12 @@ async def post_work_request(
             pnp_request.ip_address,
             pnp_request.correlator,
         )
-        return render_device_info(ctx)
+        return await render_device_info(ctx)
+
+    # create context - so we can render bye
+    ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
+
+
 
     # Pfad B: Bekanntes Gerät, bereit für neue Arbeit (WAITING + Netbox oder WorkWithoutNetbox)
     if _device_ready_for_work(device) and device.work_status == C.PnpWorkStatus.WAITING:
@@ -134,16 +139,19 @@ async def post_work_request(
         return await render_work(ctx)
 
     # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
-    # update_device_work_status aktualisiert auch last_seen / ip_address / correlator
+    # update_device_work_status aktualisiert auch last_seen und ip_address 
+    # bye doesn't need acorreclator ("")
     await update_device_work_status(
         db,
         device,
         C.PnpWork.BYE,
         C.PnpWorkStatus.WAITING,
         pnp_request.ip_address,
-        pnp_request.correlator,
+        "",
     )
-    return render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
+    # render_bye would create a type problem in VScode, becasue it is only for Pnp
+    return await render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
+    #return await render_bye(ctx)
 
 
 @pnp.post("/WORK-RESPONSE", summary="Device  sends a response after it did some work.")
@@ -182,7 +190,11 @@ async def post_work_response(
                 urn=pnp_response.response_urn, serial=pnp_response.serial
             ),
         )
-        return render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
+        return await render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
+
+
+    if device.correlator == pnp_response.correlator:
+        print("YES CORRELATOR PASST :) :) :)")
 
     ctx = WorkContext[PnpResponseT](nb, db, pnp_response, device)
 
@@ -237,7 +249,7 @@ async def post_work_response(
             pnp_response.correlator,
         )
 
-        return render_bye(ctx)
+        return await render_bye(ctx)
 
     # Everything is finished. The device can take new work
     await update_device_work_status(
@@ -250,4 +262,4 @@ async def post_work_response(
         verbose=True,
     )
 
-    return render_bye(ctx)
+    return await render_bye(ctx)

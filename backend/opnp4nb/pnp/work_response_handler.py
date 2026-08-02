@@ -7,7 +7,7 @@ from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
-from ..models.pydantic_models import (
+from ..models.pnp_models import (
     PnpConfigResponse,
     PnpDeviceInfoResponse,
     PnpExecResponse,
@@ -17,7 +17,7 @@ from ..models.pydantic_models import (
     PnpResponseT,
     PnpTopologyResponse,
 )
-from .work_context import WorkContext
+from ..models.work_pnp_context import WorkContext
 
 
 async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
