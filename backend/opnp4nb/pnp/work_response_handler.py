@@ -199,6 +199,13 @@ async def handle_image(ctx: WorkContext[PnpImageResponse]) -> None:
             f"Firmware install error: {ctx.data.error_info.error_message}",
             preferred_username=C.PNP_SERVICE_USER,
         )
+    else:
+        await devlog.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            f"Firmware installation was successfull! {ctx.data.success}",
+            preferred_username=C.PNP_SERVICE_USER,
+        )
 
 
 # :Mapping[str, WorkResponseHandler]
