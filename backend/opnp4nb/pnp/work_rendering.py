@@ -138,6 +138,4 @@ async def render_work(ctx: WorkContext[PnpWorkRequest]) -> Response:
         C.PnpWork.TOPOLOGY: render_topology,
     }
     handler = mapping[ctx.device.work]
-    # if inspect.iscoroutinefunction(handler):
-    #     return await handler(ctx)
     return await handler(ctx)

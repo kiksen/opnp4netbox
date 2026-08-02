@@ -143,7 +143,7 @@ class Netbox(BaseModel):
 
     # if the IP lookup didn't work the default site will be used.
     # This is the slug which needs to be found in the database!
-    DEFAULT_SITE: str = "dahn"
+    DEFAULT_SITE_SLUG: str = "dahn"
 
     # Defaults for device creation (used in helper/netbox.py)
     DEVICE_CREATION_DEFAULTS: dict[str, Any] = {"config_template_id": 6}

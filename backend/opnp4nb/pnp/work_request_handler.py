@@ -51,22 +51,22 @@ async def determine_netbox_scope(ctx: WorkContext[PnpWorkRequest]) -> None:
             error=e,
             hostname=ctx.device.hostname,
             serial=ctx.device.serial_number,
-            default_site=config.NETBOX.DEFAULT_SITE,
+            default_site_slug=config.NETBOX.DEFAULT_SITE_SLUG,
         )
         await system_log.add_log(ctx.db, message)
         site_slug = ""
     #
     # Site slug nicht gefunden und default_site ist gesetzt
     #
-    if not site_slug and not config.NETBOX.DEFAULT_SITE:
+    if not site_slug and not config.NETBOX.DEFAULT_SITE_SLUG:
         logger.warning(MSG.PNP.NO_SITE_SLUG)
 
         raise ValueError(MSG.PNP.NO_SITE_CONFIGURED)
-    elif not site_slug and config.NETBOX.DEFAULT_SITE:
+    elif not site_slug and config.NETBOX.DEFAULT_SITE_SLUG:
         logger.warning(
-            MSG.PNP.SITE_SLUG_FALLBACK.format(default_site=config.NETBOX.DEFAULT_SITE)
+            MSG.PNP.SITE_SLUG_FALLBACK.format(default_site_slug=config.NETBOX.DEFAULT_SITE_SLUG)
         )
-        site_slug = config.NETBOX.DEFAULT_SITE
+        site_slug = config.NETBOX.DEFAULT_SITE_SLUG
 
     # hier das Device dem Slug zuordnen
     ctx.device = await dev.update_device_site_by_siteSlug2(

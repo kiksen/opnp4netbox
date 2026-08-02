@@ -318,13 +318,13 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
     """
     fixed_device_list: list[str] = list()
 
-    query = select(D.Site).where(D.Site.slug == config.NETBOX.DEFAULT_SITE)
+    query = select(D.Site).where(D.Site.slug == config.NETBOX.DEFAULT_SITE_SLUG)
     result = await db.execute(query)
-    default_site = result.scalars().one_or_none()
+    default_site_slug = result.scalars().one_or_none()
 
-    if not default_site:
+    if not default_site_slug:
         raise NotFoundError(
-            MSG.DEVICE.DEFAULT_SITE_NOT_FOUND.format(site=config.NETBOX.DEFAULT_SITE)
+            MSG.DEVICE.DEFAULT_SITE_SLUG_NOT_FOUND.format(site=config.NETBOX.DEFAULT_SITE_SLUG)
         )
 
     query = select(D.Device)
@@ -334,7 +334,7 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
     # fix null devices
     for device in device_list:
         if not device.site_id:
-            device.site = default_site
+            device.site = default_site_slug
             await db.commit()
             fixed_device_list.append(device.hostname)
 

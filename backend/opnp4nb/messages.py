@@ -35,11 +35,11 @@ class MSG:
             "PNP Error when looking up site {message} Serial:{serial} IP:{ip}."
         )
 
-        NETBOX_ACCESS_ERROR = "Error when accessing netbox {error} for device {hostname} / {serial}, try to assign it to {default_site}"
+        NETBOX_ACCESS_ERROR = "Error when accessing netbox {error} for device {hostname} / {serial}, try to assign it to {default_site_slug}"
         NO_SITE_SLUG = "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE found!"
-        SITE_SLUG_FALLBACK = "Site_slug could not be found via IP address. Setting {default_site} as default slug!"
+        SITE_SLUG_FALLBACK = "Site_slug could not be found via IP address. Setting {default_site_slug} as default slug!"
         ASSIGNING_SITE = "Assinging {serial} to {site_slug}"
-        NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE configured."
+        NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE_SLUG configured."
 
         CONFIG_UPGRADE_SUCCESS = "Config upgrade was successfull! {message}"
         FAULT = "Something went very wrong! {fault_code} {fault_string} {details}"
@@ -84,7 +84,7 @@ class MSG:
         # routers/device.py
         DEBUG_HALLO = "Hallo"
         DELETED_BY_ID = "{username} deleted device {hostname}/{serial_number}"
-        DEFAULT_SITE_NOT_FOUND = "{site} not found! Fix this!"
+        DEFAULT_SITE_SLUG_NOT_FOUND = "{site} not found! Fix this!"
         FIX_DEVICES_NONE = "No devices wihtout a site assigned found!"
         FIX_DEVICES_FIXED = "Fixed: {count} - {devices}"
 
