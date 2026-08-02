@@ -11,7 +11,7 @@ from pydantic import (
 )
 
 from .. import constants as C
-from ..helper.udi_parser import parse_udi
+from ..helper.udi_parser import parse_udi, parse_udi_or_none
 from ..messages import MSG
 from ..models import database_models as D
 from ..models.pydantic_models import BaseModelConfig
@@ -86,8 +86,6 @@ class PnpWorkRequest(BaseModelConfig):
         return device
 
 
-
-
 class PnpResponse(BaseModelConfig):
     udi: str = Field(
         validation_alias=AliasPath(
@@ -151,6 +149,7 @@ class PnpResponse(BaseModelConfig):
     def get_pnp_info(self) -> dict[str, Any]:
         return {"correlator": self.correlator, "udi": self.udi}
 
+
 class PnpProfile(BaseModel):
     profile_name: str = Field(alias="@profile-name")
     discover_created: bool = Field(alias="@discovery-created", default=False)
@@ -185,8 +184,8 @@ class PnpStackMember(BaseModel):
 
 
 class PnpStackInfo(BaseModelConfig):
-    stackable: bool
-    stacked_count: int = Field(alias="stackedCount")
+    stackable: bool = Field(default=False)
+    stacked_count: int = Field(alias="stackedCount", default=0)
     stack: list[PnpStackMember] = Field(default_factory=list[PnpStackMember])
 
 
@@ -198,30 +197,41 @@ class PnpTopologyLocal(BaseModelConfig):
 
 class PnpTopologyRemote(BaseModel):
     interface: str
-    shortInterface: str | None = None
+    shortInterface: str = Field(default="")
     macAddress: str
     deviceName: str
     platform: str
     version: str
 
-    udi: str | None = None
-    model_type: str | None = None
-    hw_version: str | None = None
-    serial_number: str | None = None
+    # udi is not always provided
+    udi: str = Field(default="")
 
-    @model_validator(mode="after")
-    def parse_udi_values(self) -> "PnpTopologyRemote":
-        if self.udi:
-            self.model_type = parse_udi(self.udi, "model_type")
-            self.hw_version = parse_udi(self.udi, "hw_version")
-            self.serial_number = parse_udi(self.udi, "serial_number")
-        return self
+    @field_validator("udi", mode="before")
+    @classmethod
+    def ensure_string(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        return str(v)
+
+    @computed_field
+    @property
+    def model_type(self) -> str | None:
+        return parse_udi_or_none(self.udi, "model_type")
+
+    @computed_field
+    @property
+    def serial_number(self) -> str | None:
+        return parse_udi_or_none(self.udi, "serial_number")
+
+    @computed_field
+    @property
+    def hw_version(self) -> str | None:
+        return parse_udi_or_none(self.udi, "hw_version")
 
 
 class PnpTopologyElement(BaseModel):
     local: PnpTopologyLocal
     remote: PnpTopologyRemote
-
 
 
 class PnpDeviceInfoResponse(PnpResponse):

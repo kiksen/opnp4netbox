@@ -9,7 +9,7 @@ from opnp4nb.helper.files import test_file_loader
 # from opnp4nb.crud.base import GetUserType, get_user_or_none
 # from opnp4nb.crud.device import get_all_model_types
 # from opnp4nb.database import get_db_cli
-from opnp4nb.models.pydantic_models import (
+from opnp4nb.models.pnp_models import (
     PnpEnvelope,
 )
 
@@ -40,8 +40,7 @@ filename = "./opnp4nb/example_data/response-topology-no-list.json"
 # filename = "./opnp4nb/example_data/response-dev-info-C2960cx-two-profiles.json"
 # filename = "./opnp4nb/example_data/response-dev-info-ERROR-IOSv-urn_cisco_pnp_device-info-response.xml"
 filename = "./opnp4nb/example_data/response-config-success-2960X.json"
-filename = "./opnp4nb/example_data/response-topology-no-Elements.xml"
-
+filename = "./opnp4nb/example_data/response-topology-no-UDI-in-Element.xml"
 
 data = test_file_loader(Path(filename))
 

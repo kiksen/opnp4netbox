@@ -36,7 +36,7 @@ class MSG:
         )
 
         NETBOX_ACCESS_ERROR = "Error when accessing netbox {error} for device {hostname} / {serial}, try to assign it to {default_site_slug}"
-        NO_SITE_SLUG = "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE found!"
+        NO_SITE_SLUG = "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE_SLUG found!"
         SITE_SLUG_FALLBACK = "Site_slug could not be found via IP address. Setting {default_site_slug} as default slug!"
         ASSIGNING_SITE = "Assinging {serial} to {site_slug}"
         NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE_SLUG configured."
@@ -62,7 +62,7 @@ class MSG:
         NOT_FOUND_UDI = "[exists_device] Device not found! '{udi}'"
         CREATE_DEVICE = "Lege neues Device an: {hostname} / {ip} / {udi}"
         UPDATE_DEVICE = "{message}Aktualisieres Device: {device} "
-        UPDATING_SITE = "[blue]Device found! Updating site to {site}"
+        UPDATING_SITE = "Device found! Updating site to {site}"
         NOT_FOUND_BY_UDI = "Device {udi} not found in database!"
         NOT_FOUND_BY_UUID = "device using {uuid} not found!"
         WORK_IN_PROGRESS = "Anther work is currently executed! {work}->{status}"
