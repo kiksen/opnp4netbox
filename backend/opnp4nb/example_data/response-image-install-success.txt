@@ -1,0 +1,11 @@
+PnpImageResponse(
+    udi='PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28',
+    correlator='CiscoPnP-1.0-R22.80719-I13692-P425-T66822900-16',
+    response_urn='urn:cisco:pnp:image-install',
+    success=True,
+    error_info=None,
+    ip_address='192.168.178.66',
+    model_type='WS-C2960CX-8PC-L',
+    serial='REMOVED_SECRET_28',
+    response_result='success'
+)

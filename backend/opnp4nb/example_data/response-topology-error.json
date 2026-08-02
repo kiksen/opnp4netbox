@@ -1,0 +1,17 @@
+PnpTopologyResponse(
+    udi='PID:IOSv,VID:,SN:REMOVED_SECRET_2',
+    correlator='CiscoPnP-1.0-54887-298-10B3BD9C-10',
+    response_urn='urn:cisco:pnp:topology',
+    success=False,
+    error_info=PnpErrorInfo(
+        error_severity='ERROR',
+        error_code='PnP Service Error 16',
+        error_message='Insufficient PnP Topology Service Privilege'
+    ),
+    ip_address='192.168.99.15',
+    elements=[],
+    model_type='IOSv',
+    serial='REMOVED_SECRET_2',
+    response_result='Insufficient PnP Topology Service Privilege'
+)
+

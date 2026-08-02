@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:IOSv,VID:1.0,SN:9QS5ZME0GDBD2LEETDYXU">
+  <response xmlns="urn:cisco:pnp:topology" correlator="CiscoPnP-1.0-R33.200930-I7-P229-T1431557-8" success="1">
+    <topology>
+      <element>
+        <local>
+          <interface>GigabitEthernet0/0</interface>
+          <shortInterface>Gi0/0</shortInterface>
+          <macAddress>5254.0040.a1d7</macAddress>
+        </local>
+        <remote>
+          <interface>GigabitEthernet0/0</interface>
+          <macAddress>5254.009c.71c5</macAddress>
+          <deviceName>switch1</deviceName>
+          <platform>Cisco </platform>
+          <version>Cisco IOS Software, vios_l2 Software (vios_l2-ADVENTERPRISEK9-M), Experimental Version 15.2(20200924:215240) [sweickge-sep24-2020-l2iol-release 135]
+Copyright (c) 1986-2020 by Cisco Systems, Inc.
+Compiled Tue 29-Sep-20 11:53 by sweickge</version>
+          <udi/>
+        </remote>
+      </element>
+      <element>
+        <local>
+          <interface>GigabitEthernet0/0</interface>
+          <shortInterface>Gi0/0</shortInterface>
+          <macAddress>5254.0040.a1d7</macAddress>
+        </local>
+        <remote>
+          <interface>GigabitEthernet0/0</interface>
+          <macAddress>5254.0095.0ff9</macAddress>
+          <deviceName>inserthostname-here</deviceName>
+          <platform>Cisco </platform>
+          <version>Cisco IOS Software, vios_l2 Software (vios_l2-ADVENTERPRISEK9-M), Experimental Version 15.2(20200924:215240) [sweickge-sep24-2020-l2iol-release 135]
+Copyright (c) 1986-2020 by Cisco Systems, Inc.
+Compiled Tue 29-Sep-20 11:53 by sweickge</version>
+          <udi/>
+        </remote>
+      </element>
+      <element>
+        <local>
+          <interface>GigabitEthernet0/0</interface>
+          <shortInterface>Gi0/0</shortInterface>
+          <macAddress>5254.0040.a1d7</macAddress>
+        </local>
+        <remote>
+          <interface>GigabitEthernet0/1</interface>
+          <macAddress>5254.00b2.ea5f</macAddress>
+          <deviceName>DHCP-Gateway</deviceName>
+          <platform>Cisco </platform>
+          <version>Cisco IOS Software, IOSv Software (VIOS-ADVENTERPRISEK9-M), Version 15.9(3)M12, RELEASE SOFTWARE (fc1)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2025 by Cisco Systems, Inc.
+Compiled Fri 19-Sep-25 07:49 by mcpre</version>
+          <udi/>
+        </remote>
+      </element>
+    </topology>
+  </response>
+</pnp>
