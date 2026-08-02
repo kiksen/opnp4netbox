@@ -74,8 +74,8 @@ const DeviceList = () => {
             <TableRow>
               <TableCell sx={{ width: "15%" }}>Hostname</TableCell>
               <TableCell sx={{ width: "12%" }}>Serial</TableCell>
-              <TableCell sx={{ width: "12%" }}>IP address</TableCell>
-              <TableCell sx={{ width: "18%" }}>Model Type</TableCell>
+              <TableCell sx={{ width: "12%", ...onlyXL }}>IP address</TableCell>
+              <TableCell sx={{ width: "18%", ...onlyXL }}>Model Type</TableCell>
               <TableCell sx={{ width: "8%", ...onlyXL }}>Version</TableCell>
               <TableCell sx={{ width: "8%" }}>Netbox</TableCell>
               <TableCell sx={{ width: "20%" }}>Workflow</TableCell>

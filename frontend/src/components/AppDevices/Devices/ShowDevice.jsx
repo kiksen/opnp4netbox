@@ -91,13 +91,14 @@ const ShowDevice = ({ device }) => {
       >
         <TableCell className="devices_column">{device.hostname}</TableCell>
         <TableCell className="devices_column">{device.serial_number}</TableCell>
-        <TableCell className="devices_column">{device.ip_address}</TableCell>
-        <TableCell className="devices_column">{device.model_type}</TableCell>
+        <TableCell className="devices_column" sx={onlyXL}>
+          {device.ip_address}
+        </TableCell>
+        <TableCell className="devices_column" sx={onlyXL}>
+          {device.model_type}
+        </TableCell>
 
-        <TableCell
-          className="devices_column device_column_software_version"
-          sx={onlyXL}
-        >
+        <TableCell className="devices_column" sx={onlyXL}>
           {device.software_version ? device.software_version : "0.0"}
         </TableCell>
         <TableCell>
