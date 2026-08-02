@@ -26,7 +26,7 @@ function ImageUpgradeDialog({
       skip: !device_obj,
     },
   );
-  console.log(data);
+
   return (
     <Dialog
       open={open}
