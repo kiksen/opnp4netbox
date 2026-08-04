@@ -28,3 +28,10 @@ def _ensure_list(
 
     return [value]
 
+
+def _cut_message(s: str, max_length: int = 255) -> str:
+    """Kürzt einen String auf max_length Zeichen und hängt '...' an,
+    falls er abgeschnitten wurde."""
+    if len(s) <= max_length:
+        return s
+    return s[: max_length - 3] + "..."

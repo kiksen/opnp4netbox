@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
+from ..helper.data_helper import _cut_message
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import database_models as D
@@ -101,7 +102,7 @@ async def add_log_device_id(
     log = D.DeviceLog(
         device_id=device_id,
         level=level,
-        message=message,
+        message=_cut_message(message),
         preferred_username=preferred_username or "",
     )
 

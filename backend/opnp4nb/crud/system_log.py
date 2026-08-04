@@ -4,6 +4,7 @@ from rich import print as print
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..helper.data_helper import _cut_message
 from ..helper.logging_config import logger
 from ..models import database_models as D
 from ..models import pydantic_models as P
@@ -30,7 +31,7 @@ async def add_log(
 
     log = D.SystemLog(
         preferred_username=preferred_username,
-        message=message,
+        message=_cut_message(message),
         data=data,
     )
 
@@ -70,7 +71,7 @@ async def add_user_log(
 
     log = D.SystemLog(
         preferred_username=user.preferred_username,
-        message=message,
+        message=_cut_message(message),
         data=data,
     )
 

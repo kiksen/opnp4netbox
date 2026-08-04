@@ -372,7 +372,7 @@ class DeviceLog(Base):
         String(20), nullable=True, unique=False, default=""
     )
     message: Mapped[str] = mapped_column(
-        String(350), nullable=True, unique=False, default=""
+        String(255), nullable=True, unique=False, default=""
     )
 
     def __repr__(self):
