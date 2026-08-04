@@ -6,6 +6,7 @@ from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
+from ..helper.data_helper import parse_service_log
 from ..messages import MSG
 from ..models.pnp_models import (
     PnpConfigResponse,

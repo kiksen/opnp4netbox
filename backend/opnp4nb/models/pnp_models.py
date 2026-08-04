@@ -11,6 +11,7 @@ from pydantic import (
 )
 
 from .. import constants as C
+from ..helper.data_helper import parse_service_log
 from ..helper.udi_parser import parse_udi, parse_udi_or_none
 from ..messages import MSG
 from ..models import database_models as D
@@ -368,6 +369,11 @@ class PnpConfigResponse(PnpResponse):
     @property
     def response_result(self) -> str:
         service = f"(Service log: {self.service_log})" if self.service_log else ""
+
+        service_log_data = parse_service_log(self.service_log)
+
+        if "status" in service_log_data:
+            service = service_log_data.get("status")
 
         if self.success:
             return MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)
