@@ -41,6 +41,7 @@ class NetBoxAdapter(InventoryPort):
         except NetboxCustomConnectionError as e:
             raise UnreachbleError(str(e))
 
+
     # ------------------------------------------------------------------
     # IP / Prefix → Site
     # ------------------------------------------------------------------

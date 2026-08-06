@@ -5,7 +5,6 @@ from uuid import UUID
 from pydantic import (
     UUID4,
     BaseModel,
-    EmailStr,
     Field,
 )
 from pydantic.types import StringConstraints
@@ -119,7 +118,7 @@ class Role(BaseModelConfig):
 
 
 class LoginUser(BaseModel):
-    preferred_username: EmailStr
+    preferred_username: str
     password_clear: Annotated[
         str, StringConstraints(min_length=4, strip_whitespace=True)
     ]
@@ -141,7 +140,7 @@ class User(BaseModelConfig):
     id: int
     oid: UUID
     name: str
-    preferred_username: EmailStr
+    preferred_username: str
     user_type: C.UserType
     role: Role | None
 
@@ -203,7 +202,7 @@ class DeviceType(BaseModelConfig):
     # netbox custom field to find the firmeware_filename -> on a netbox modeltype
     firmware_custom_field: str
     firmware_filename: str | None = ""
-    # ios or ios-xe 
+    # ios or ios-xe
     platform: str | None = ""
     flash: str | None = ""
     error: str | None = ""

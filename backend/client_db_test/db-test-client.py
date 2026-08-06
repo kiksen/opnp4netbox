@@ -51,18 +51,11 @@ filename = "./opnp4nb/example_data/response-topology-no-UDI-in-Element.xml"
 #     res = build_pnp_response(d)
 #     print(res)
 # s
-
-s = "PNP-BK-UTIL (2): status=[PnP Running Config Upgrade Service done via backup successfully.], run-by=[pid=618, pname=XEP_wlc, time=18:20:12 UTC Mon Aug 3 2026], src-file-path=[http://192.168.178.70:8000/api/v1/download/config/uuid/183c7e11-bfcf-4ba7-9bfd-0af0031dcb68] (name-len=91), src-backup-path=[/pnp-info/pnp-tmp-config-backup] (backup-size=209), dest-backup-path=[-] (backup-size=0), dest-file-path=[system:/running-config], dst-filesize=[1], expected-filesize=[0], filesize-matched=[No], filesize-failure=[0], get-checksum=[No], verify-checksum=[No], file-checksum=[-], expected-checksum=[-], checksum-matched=[No], checksum-failure=[0], err=0 [PnP Running Config Upgrade Service done via backup successfully.], (elapsed-time=0 sec)"
-
-reg = r"([\w+\-]+)\=\[([^\[\]]+)\]"
+from pydantic import BaseModel, EmailStr
 
 
-all = re.findall(reg, s)
+class User(BaseModel):
+    email: EmailStr
 
-data = {}
 
-for a in all:
-    if len(a) == 2:
-        data[a[0]] = a[1]
-
-print(data)
+print(User(email="test@server.local"))  # sollte durchgehen

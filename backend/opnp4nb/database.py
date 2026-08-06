@@ -308,7 +308,7 @@ async def create_initial_admin(db: AsyncSession, verbose: bool = False):
 
     admin = P.NewUser(
         name="Initial Admin",
-        preferred_username="admin@example.com",
+        preferred_username="admin",
         password_clear="admin",
         role=C.UserRoles.Admin,
     )
@@ -316,10 +316,9 @@ async def create_initial_admin(db: AsyncSession, verbose: bool = False):
     try:
         await U.create_local_user(db, admin)
     except AlreadyExistsError:
-        logger.info(f"{admin.preferred_username} already exists! If you want to change the password your the manager!")
-
-
-
+        logger.info(
+            f"{admin.preferred_username} already exists! If you want to change the password your the manager!"
+        )
 
 
 @asynccontextmanager
