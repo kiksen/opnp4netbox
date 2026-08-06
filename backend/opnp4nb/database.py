@@ -308,7 +308,7 @@ async def create_initial_admin(db: AsyncSession, verbose: bool = False):
 
     admin = P.NewUser(
         name="Initial Admin",
-        preferred_username="admin@admin.local",
+        preferred_username="admin@example.com",
         password_clear="admin",
         role=C.UserRoles.Admin,
     )
