@@ -48,7 +48,7 @@ async def setup_db() -> None:
         await database.create_db_and_tables(session, engine, drop_tables=True)
     # frische Session, da create_db_and_tables die vorige geschlossen hat
     async with LocalTestSession() as session:
-        await database.create_test_user(session)
+        await database.create_test_data(session)
 
 
 @pytest.fixture(scope="session")

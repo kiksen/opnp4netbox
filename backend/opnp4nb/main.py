@@ -15,7 +15,7 @@ from rich import print as print
 from . import database
 from .config import config, create_directories, validate_database_url
 from .crud.site import sync_sites_with_netbox
-from .database import create_db_and_tables
+from .database import create_db_and_tables, create_initial_admin
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
 from .routers.device import device
@@ -37,6 +37,7 @@ async def lifespan(app: FastAPI):
     setup_logging()
     async with database.asyncLocalSession() as db:
         await create_db_and_tables(database.asyncLocalSession(), database.engine, drop_tables=False)
+        await create_initial_admin(db)
 
     try:
         async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:

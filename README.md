@@ -17,7 +17,7 @@ If you are a netbox user and Cisco administrator you might need a way to create 
 * automatically create new devices in netbox 
 * assign devices to the correct netbox site automatically
 * local and entra ID authentication
-* see cdp/lldp information in the web-ui
+* see topology (cdp/lldp) information in the web-ui
 
 For deployment you need a database (mysql or postgres) and one docker container. You could run opnp4netbox without netbox but you can only deploy the default configuration file.
 
@@ -33,7 +33,8 @@ The device polls the pnp server (in this case opnp4netbox) regularly and asks fo
 
 This is archived by the pnp profile configuration on the ios/ios-xe device. 
 
-```pnp profile laptop
+```
+pnp profile laptop
  transport http ipv4 192.168.178.70 port 8000
  reconnect 30```
 
@@ -42,16 +43,25 @@ The configuration can also be deployed via DHCP option 43.
 
 ## Docker
 
+Docker is the most easy way to test opnp4netbox
+
 ### Build the container!
 
 ```bash
 
 git clone https://github.com/kiksen/opnp4netbox.git
 
-docker build -t opnp4netbox .
+docker build -t opnp4netbox:latest .
 ```
 
 This will put together a container which includes everything you need to start!
+
+Run the container:
+
+```
+docker compose up
+```
+
 
 ## Configuration
 

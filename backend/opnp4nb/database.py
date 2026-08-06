@@ -24,6 +24,7 @@ from .crud.work_role import (
     create_or_update_work,
 )
 from .exceptions import AlreadyExistsError, ChangeError
+from .helper.logging_config import logger
 from .models import database_models as D
 from .models import pydantic_models as P
 
@@ -196,8 +197,8 @@ async def create_db_and_tables(
     await db.close()
 
 
-async def create_test_user(db: AsyncSession, verbose: bool = False):
-    sites = ["dahn", "gulli", "bonn"]
+async def create_test_data(db: AsyncSession, verbose: bool = False):
+    sites = ["dahn", "munich", "bonn"]
 
     for site in sites:
         try:
@@ -301,6 +302,24 @@ async def create_test_user(db: AsyncSession, verbose: bool = False):
     await dev.update_device_site_by_siteSlug2(db, device, "bonn", verbose=False)
 
     print("[blue]Update site by siteSlug!")
+
+
+async def create_initial_admin(db: AsyncSession, verbose: bool = False):
+
+    admin = P.NewUser(
+        name="Initial Admin",
+        preferred_username="admin@local",
+        password_clear="admin",
+        role=C.UserRoles.Admin,
+    )
+
+    try:
+        await U.create_local_user(db, admin)
+    except AlreadyExistsError:
+        logger.info(f"{admin.preferred_username} already exists! If you want to change the password your the manager!")
+
+
+
 
 
 @asynccontextmanager
