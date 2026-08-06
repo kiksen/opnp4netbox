@@ -1,0 +1,71 @@
+services:
+  app:
+    build: .
+    image: opnp4netbox:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - opnp4nb-db:/backend/opnp4nb/database
+    restart: unless-stopped
+    environment:
+
+      # ── Application ──────────────────────────────────────────────────────────
+      ENDPOINT_URL: http://localhost:8000
+      # Nur bei Entra-Auth relevant; für lokale Tokens gleich wie ENDPOINT_URL
+      REDIRECT_URL: http://localhost:8000/
+
+      # ── Database (SQLite) ─────────────────────────────────────────────────────
+
+      DATABASE_DIALECT: sqlite
+      # Datenbankdatei → /backend/opnp4nb/database/opnp4nb.db  (per Volume persistent)
+      DATABASE_NAME: opnp4nb
+
+      # ── Firmware-/Image-Server ────────────────────────────────────────────────
+      IMAGE_SERVER: ftp://user:pass@192.168.178.1/
+
+      # ── NetBox Integration ────────────────────────────────────────────────────
+      NETBOX__ENDPOINT: http://netbox:8080
+      NETBOX__TOKEN: your-netbox-api-token
+
+      # Name des Custom Fields für den Firmware-Dateinamen im NetBox-Gerät
+      NETBOX__CF_FIRMWARE_FILENAME: firmware_filename
+
+      # JSON-Filter für Prefix-Lookup zur Site-Bestimmung
+      NETBOX__PREFIX_API_FILTER: '{"role": "network-management"}'
+
+      # Fallback-Site, wenn IP-basierter Lookup fehlschlägt
+      NETBOX__DEFAULT_SITE_SLUG: default
+
+      # JSON-Body für neue Geräte in NetBox (z. B. Config-Template-ID)
+      NETBOX__DEVICE_CREATION: '{"config_template_id": 1}'
+
+      # Rolle neuer Geräte in NetBox
+      NETBOX__DEVICE_ROLE_SLUG: access
+
+      # ── PnP / Zero-Touch Provisioning ─────────────────────────────────────────
+      DEFAULT_SEND_DEFAULT_CONFIG: "false"
+      DEFAULT_PNP_PROFILES: '["pnp-zero-touch"]'
+      DEFAULT_DEVICE_NAMES: '["router", "switch"]'
+      DEFAULT_CONFIG_FILE: default.txt
+
+      # ── Authentifizierung ─────────────────────────────────────────────────────
+      # Lokale Tokens (Entwicklung/Test – NICHT für Produktion):
+      LOCAL_TOKEN__ISS_LOCAL: local_token
+      LOCAL_TOKEN__AUDIENCE: local
+      LOCAL_TOKEN__SECRET: change-me-super-secret-must-be-at-least-56-chars-!!
+      LOCAL_TOKEN__ALG: HS256
+
+      # Microsoft Entra ID (auskommentieren, wenn Entra statt lokaler Token genutzt wird):
+      # ENTRA__APP_ID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+      # ENTRA__TENANT_ID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
+      # ── Logging ───────────────────────────────────────────────────────────────
+      LOG__console_level: "20"   # 10=DEBUG 20=INFO 30=WARNING 40=ERROR
+      LOG__to_file: "false"      # true → schreibt app.log und pnp.log
+
+      # ── In-Memory Cache ───────────────────────────────────────────────────────
+      CACHE__USER_TTL: "120"
+      CACHE__USER_SIZE: "100"
+
+volumes:
+  opnp4nb-db:
