@@ -62,6 +62,11 @@ Run the container:
 docker compose up
 ```
 
+open your Browser and go to http://localhost:8000
+
+Username: admin@example.com 
+Password: admin
+
 
 ## Configuration
 

@@ -11,12 +11,15 @@ function SyncButton() {
 
   useEffect(() => {
     if (syncSiteResult.isSuccess) {
-      setMessage(`Synchronized ${syncSiteResult.data.length} sites with Netbox`);
+      setMessage(
+        `Synchronized ${syncSiteResult.data.length} sites with Netbox`,
+      );
     }
 
     if (syncSiteResult.isError) {
+      console.log(syncSiteResult);
       setMessage(
-        `Error ${syncSiteResult?.error?.data?.detail} / ${syncSiteResult.error.status}`,
+        `Error: ${syncSiteResult?.error?.data?.detail?.message} / ${syncSiteResult.error.status}`,
       );
     }
 
@@ -35,7 +38,9 @@ function SyncButton() {
         p: 2,
       })}
     >
-      <Typography variant="h6">Synchronizes all locations with NetBox.</Typography>
+      <Typography variant="h6">
+        Synchronizes all locations with NetBox.
+      </Typography>
       <Button onClick={() => syncSites()} startIcon={<CachedIcon />}>
         Start sync
       </Button>
