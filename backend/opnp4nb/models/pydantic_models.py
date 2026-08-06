@@ -200,8 +200,10 @@ class FileListEntry(BaseModel):
 
 class DeviceType(BaseModelConfig):
     device_type: str
+    # netbox custom field to find the firmeware_filename -> on a netbox modeltype
     firmware_custom_field: str
     firmware_filename: str | None = ""
+    # ios or ios-xe 
     platform: str | None = ""
     flash: str | None = ""
     error: str | None = ""

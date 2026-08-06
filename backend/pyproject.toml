@@ -16,7 +16,6 @@ dependencies = [
     "cachetools>=7.0.5",
     "fastapi[standard]>=0.135.3",
     "httpx>=0.28.1",
-    "jmespath>=1.1.0",
     "lxml>=6.0.2",
     "netboxcustom",
     "passlib[bcrypt]>=1.7.4",
