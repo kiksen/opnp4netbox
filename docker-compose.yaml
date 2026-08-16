@@ -16,10 +16,17 @@ services:
 
       # ── Database (SQLite) ─────────────────────────────────────────────────────
 
+      # sqlite, mysql or postgres
       DATABASE_DIALECT: sqlite
-      # Datenbankdatei → /backend/opnp4nb/database/opnp4nb.db  (per Volume persistent)
+      # Database name. Will be used as filename for sqlite
       DATABASE_NAME: opnp4nb
 
+      # DATABASE_HOST=192.168.178.70
+      # DATABASE_PORT=3306
+      # DATABASE_USER=test
+      # DATABASE_PASSWORD=test
+
+      #
       # ── Firmware-/Image-Server ────────────────────────────────────────────────
       IMAGE_SERVER: ftp://user:pass@192.168.178.1/
 
@@ -31,6 +38,7 @@ services:
       NETBOX__CF_FIRMWARE_FILENAME: firmware_filename
 
       # JSON-Filter für Prefix-Lookup zur Site-Bestimmung
+      # e.g. '{"role": "network-management"}'
       NETBOX__PREFIX_API_FILTER: '{"role": "network-management"}'
 
       # Fallback-Site, wenn IP-basierter Lookup fehlschlägt

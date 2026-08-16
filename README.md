@@ -35,7 +35,7 @@ This is archived by the pnp profile configuration on the ios/ios-xe device.
 
 ```
 pnp profile laptop
- transport http ipv4 192.168.178.70 port 8000
+ transport http ipv4 <your ip> port 8000
  reconnect 30```
 
 The configuration can also be deployed via DHCP option 43. 
@@ -54,17 +54,18 @@ git clone https://github.com/kiksen/opnp4netbox.git
 docker build -t opnp4netbox:latest .
 ```
 
-This will put together a container which includes everything you need to start!
+This will put together a container which includes everything you need to start! It will use sqlite as internal database.
 
 Run the container:
 
 ```
 docker compose up
 ```
+The container will listen on 0.0.0.0 port 8000. 
 
-open your Browser and go to http://localhost:8000
+Open your Browser and go to http://localhost:8000
 
-Username: admin@example.com 
+Username: admin
 Password: admin
 
 
@@ -78,17 +79,24 @@ The complete configuration is done via environment varialbesn e.g. via .env file
 
 ```
 ENDPOINT_URL=http://localhost:8000
-REDIRECT_URL=http://localhost:8000```
+REDIRECT_URL=http://localhost:8000
+```
 
 ENDPOINT_URL is the URL you will type in your browser to access opnp4netbox. In this case it is http://localhost:8000, but it could be http://10.1.1.1:8000 or http://opnp.local:8000 if you set up DNS.
 
 The redirect URL is only needed for entra ID authentication. Usually it is the same as the ENDPOINT_URL. Only during local development when running "npm run dev" it needs to change.
 
-### Database URL
+### Database 
+
 
 ```
-DATABASE_URL=mysql+aiomysql://user:password@192.168.178.70/databasename```
-
+DATABASE_DIALECT=<mysql|sqlite|postgres> (postgres is not tested yet)
+DATABASE_NAME=<name of your database e.g. opnp4nb>
+DATABASE_HOST=<hostname or ip address of your database>
+DATABASE_PORT=3306
+DATABASE_USER=<username>
+DATABASE_PASSWORD=<password>
+```
 Replace user and password with your MySql crendentials an databasename with the database you created for opnp4netbox. There are better ways to store credentials for docker, but to get a quick start we leave it like this.
 
 SqlAlchemy supports postgres as well which can be probably easily added, but for now only MySql is tested.
@@ -96,23 +104,39 @@ SqlAlchemy supports postgres as well which can be probably easily added, but for
 
 ### Netbox
 
+Netbox has different tasks when working together with opnp4netbox.
+* new devices are created automatically in netbox
+    * if a stack connects, all devices are created and a VC is created
+* a new device is assigned to the correct netbox site
+
+Requirements:
+* prefixed need a site assigned (scope)
+* all device types need to be present in netbox
+* serial numbers need to be well-maintaned
+
 #### Connecting netbox
 Create an API token which can write devices and you are good to go.
 ```
 NETBOX__ENDPOINT=http://localhost:9000
 NETBOX__TOKEN=REMOVED_SECRET_3```
 
-### 
-
-# JSON object passed as filter when looking up prefixes to determine the site. This should narrow down the returned ammount of prefixes.
-# This result must be unambiguously
-NETBOX__PREFIX_API_FILTER={} 
-# {"role": "network-management"}
-
 #### Site determination
+
+Each device connects to opnp4nb uses an ip-address. This IP address is looked up in netbox to determin to which site the device belongs. If you search for the IP in the netbox search box you need to get exactly *one* prefix back. If you don't get anything back or more than one prefix opnp4nb will assign the new device to the default site.
+
+
 
 ```NETBOX__PREFIX_API_FILTER={} 
 # {"role": "network-management"}
+
+NETBOX__DEFAULT_SITE_SLUG=dahn```
+
+
+# JSON object passed as filter when looking up prefixes to determine the site. This should narrow down the returned ammount of prefixes.
+# This result must be unambiguously
+
+#### Site determination
+
 
 
 
