@@ -21,10 +21,10 @@ services:
       # Database name. Will be used as filename for sqlite
       DATABASE_NAME: opnp4nb
 
-      # DATABASE_HOST=192.168.178.70
-      # DATABASE_PORT=3306
-      # DATABASE_USER=test
-      # DATABASE_PASSWORD=test
+      # DATABASE_HOST: 192.168.178.70
+      # DATABASE_PORT: 3306
+      # DATABASE_USER: test
+      # DATABASE_PASSWORD: test
 
       #
       # ── Firmware-/Image-Server ────────────────────────────────────────────────

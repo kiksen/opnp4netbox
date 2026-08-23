@@ -126,10 +126,12 @@ Each device connects to opnp4nb uses an ip-address. This IP address is looked up
 
 
 
-```NETBOX__PREFIX_API_FILTER={} 
-# {"role": "network-management"}
+```
+NETBOX__PREFIX_API_FILTER={} 
+e.g. NETBOX__PREFIX_API_FILTER={"role": "network-management"}
 
-NETBOX__DEFAULT_SITE_SLUG=dahn```
+NETBOX__DEFAULT_SITE_SLUG=dahn
+```
 
 
 # JSON object passed as filter when looking up prefixes to determine the site. This should narrow down the returned ammount of prefixes.

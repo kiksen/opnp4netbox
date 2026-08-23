@@ -43,11 +43,13 @@ async def lifespan(app: FastAPI):
         async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
             # Load all sites from netbox
             nb_site_list = await nb.get_site_list()
+            logger.info(f"Loaded initial netbox site list {len(nb_site_list)}")
             async with database.asyncLocalSession() as db:
                 await sync_sites_with_netbox(db, nb_site_list)
-
     except Exception as e:
-        print(f"Could not synchronize sites from netbox width database: {e}")
+        logger.info(f"Could not synchronize sites from netbox width database: {e}")
+
+        
 
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
@@ -74,14 +76,14 @@ def create_app() -> FastAPI:
     )
 
     # CORS
-    origins = [config.API_URL, config.REDIRECT_URL]
+
 
     origins = [
-        # "http://localhost.tiangolo.com",
-        # "https://localhost.tiangolo.com",
         "http://localhost:5173",
         "http://localhost:4174",
         "http://localhost:8000",
+        config.API_URL,
+        config.REDIRECT_URL
     ]
 
     application.add_middleware(
@@ -121,7 +123,7 @@ def create_app() -> FastAPI:
             {
                 "entra_app_id": config.ENTRA.APP_ID,
                 "entra_tenant_id": config.ENTRA.TENANT_ID,
-                "redirect_url": config.API_URL,
+                "redirect_url": config.REDIRECT_URL,
                 "api_url": config.API_URL,
                 "scopes": [f"api://{config.ENTRA.APP_ID}/default"],
                 "entra_login": config.ENTRA_LOGIN,

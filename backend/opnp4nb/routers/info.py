@@ -45,6 +45,8 @@ async def get_information(
 
     url = make_url(result["IMAGE_SERVER"])
     result["IMAGE_SERVER"] = url.render_as_string(hide_password=True)
+    
+    result["DATABASE_PASSWORD"] = f"{config.DATABASE_PASSWORD[0]}**********" if config.DATABASE_PASSWORD else "<no password>"
 
     return result
 
