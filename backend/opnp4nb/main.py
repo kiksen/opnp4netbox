@@ -163,10 +163,14 @@ def create_app() -> FastAPI:
         StaticFiles(directory=str(config.SPA_PATH)),
         name="assets",
     )
-    # not needed - react router will catch everything which is unknown
-    # @application.get("/{full_path:path}", include_in_schema=False)
-    # async def spa_fallback(full_path: str):
-    #     return FileResponse(str(config.SPA_PATH / "index.html"))
+    # React Router only resolves paths client-side, after index.html and its JS
+    # bundle are already loaded. Any real server request for a client route
+    # (typing the URL, a reload, or a browser back/forward that hits a history
+    # entry created by a full page load) needs index.html served for that path
+    # too, otherwise the browser gets a 404 and never loads the app (blank page).
+    @application.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str):
+        return FileResponse(str(config.SPA_PATH / "index.html"))
 
     return application
 

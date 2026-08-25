@@ -38,4 +38,7 @@ COPY --from=frontend /frontend/dist/assets/ ./opnp4nb/spa/assets/
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "opnp4nb.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --proxy-headers/--forwarded-allow-ips: trust X-Forwarded-Proto/-For from a TLS-terminating
+# reverse proxy in front of this container (e.g. deploy/caddy). Only safe because the app
+# container has no directly published port in that setup - only the proxy is reachable.
+CMD ["uv", "run", "uvicorn", "opnp4nb.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
