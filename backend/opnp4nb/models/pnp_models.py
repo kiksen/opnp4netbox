@@ -269,10 +269,11 @@ class PnpDeviceInfoResponse(PnpResponse):
     @field_validator("profile_list", mode="before")
     @classmethod
     def ensure_list(cls, value: Any) -> list[Any]:
+        if value is None:
+            return []
         if isinstance(value, list):
             return value
-        else:
-            return [value]
+        return [value]
 
     @field_validator("image_file", mode="before")
     @classmethod
@@ -287,6 +288,17 @@ class PnpDeviceInfoResponse(PnpResponse):
         default=PnpStackInfo(stackable=False, stackedCount=0, stack=[]),
     )
 
+    @field_validator("stack_info", mode="before")
+    @classmethod
+    def handle_null_stack_info(cls, value : Any) -> PnpStackInfo:
+        if value is None:
+            return PnpStackInfo(
+                stackable=False,
+                stackedCount=0,
+                stack=[],
+            )
+        return value
+
 
 class PnpTopologyResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:topology"] = "urn:cisco:pnp:topology"
@@ -299,10 +311,11 @@ class PnpTopologyResponse(PnpResponse):
     @field_validator("elements", mode="before")
     @classmethod
     def ensure_list(cls, value: Any) -> list[Any]:
+        if value is None:
+            return []
         if isinstance(value, list):
             return value
-        else:
-            return [value]
+        return [value]
 
 
 class PnpExecResponse(PnpResponse):
