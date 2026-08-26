@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
@@ -113,7 +113,7 @@ async def update_device(
     """
 
     # device aktualisieren
-    device.last_seen = datetime.now()
+    device.last_seen = datetime.now(timezone.utc)
     device.ip_address = pnpResponse.ip_address
 
     # if data.correlator:
@@ -213,7 +213,7 @@ async def update_device_work_status(
     This function is used by pnp code to update the work status when new work is send or received.
     """
     # device aktualisieren
-    device.last_seen = datetime.now()
+    device.last_seen = datetime.now(timezone.utc)
     device.ip_address = ip_address
 
     # if data.correlator:

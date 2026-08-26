@@ -16,7 +16,7 @@ import Tab from "@mui/material/Tab";
 //import { setSiteObj } from './../../store/slices/appSlice.jsx'
 
 function dateMaker(datetime) {
-  const date = new Date(datetime.slice(0, 23)); // Entfernt die überschüssigen Mikrosekunden
+  const date = new Date(datetime.replace(/(\.\d{3})\d+/, "$1")); // Kürzt Mikrosekunden auf Millisekunden, behält Zeitzonen-Suffix
 
   const datePart = date.toLocaleDateString("de-DE", {
     day: "2-digit",
@@ -82,6 +82,8 @@ const Logview = () => {
         <Paper elevation={3} sx={{ p: 1 }}>
           <ElapsedTime timestamp={deviceObj.last_seen} sx={{ pl: 2 }} />
         </Paper>
+
+
       </Box>
 
       <Box

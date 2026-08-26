@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import jwt
@@ -53,7 +53,7 @@ async def update_lastseen(
     """
     This function is called by user to update last_seen. It will not check if the user exists!
     """
-    user.last_seen = datetime.now()
+    user.last_seen = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(user)
 

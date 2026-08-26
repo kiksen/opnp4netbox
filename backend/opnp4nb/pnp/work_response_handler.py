@@ -89,11 +89,17 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
                 }
             )
 
+        # add serial-number to all devices when the ctx.data.hostname is one of config.DEFAULT_DEVICE_NAMES
+        # if ctx.data.hostname in config.DEFAULT_DEVICE_NAMES:
+        #     for dev in device_info_list:
+        #         dev["name"] = f"{ctx.data.hostname}{ctx.data.serial}"
+
         await ctx.nb.create_devices(
             device_info_list,
             ctx.device.site.slug or config.NETBOX.DEFAULT_SITE_SLUG,
             config.NETBOX.DEVICE_ROLE_SLUG,
             config.NETBOX.DEVICE_CREATION_DEFAULTS,
+            config.DEFAULT_DEVICE_NAMES,
         )
 
         await devlog.add_log_device_id(

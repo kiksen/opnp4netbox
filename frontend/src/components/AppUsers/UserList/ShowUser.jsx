@@ -18,7 +18,7 @@ const ShowUser = ({ user }) => {
   const dispatch = useDispatch();
   const userObj = useSelector((state) => state.app.selected_user_obj);
 
-  const last_seen = new Date(user.last_seen.slice(0, 23)); // Entfernt die überschüssigen Mikrosekunden
+  const last_seen = new Date(user.last_seen.replace(/(\.\d{3})\d+/, "$1")); // Kürzt Mikrosekunden auf Millisekunden, behält Zeitzonen-Suffix
 
   const datePart = last_seen.toLocaleDateString("de-DE", {
     day: "2-digit",

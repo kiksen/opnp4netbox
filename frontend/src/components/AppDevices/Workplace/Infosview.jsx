@@ -73,6 +73,12 @@ const Infosview = () => {
         <Paper elevation={3} sx={{ p: 1 }}>
           {deviceObj.first_seen}
         </Paper>
+        <Typography variant="h6" sx={{ pt: 2 }}>
+          Last seen:
+        </Typography>
+        <Paper elevation={3} sx={{ p: 1 }}>
+          {deviceObj.last_seen}
+        </Paper>
       </Box>
     </>
   );
