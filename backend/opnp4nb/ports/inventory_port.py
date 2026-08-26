@@ -68,6 +68,7 @@ class InventoryPort(abc.ABC):
         role_slug: str,
         device_create_args: dict[str, Any] | None = None,
         create_vc: bool = False,
+        default_device_names: None | list[str] = None,
     ) -> list[dict[str, Any]]:
         """
         Create one or more devices in inventory.
