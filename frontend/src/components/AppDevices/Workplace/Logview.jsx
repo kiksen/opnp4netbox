@@ -82,8 +82,6 @@ const Logview = () => {
         <Paper elevation={3} sx={{ p: 1 }}>
           <ElapsedTime timestamp={deviceObj.last_seen} sx={{ pl: 2 }} />
         </Paper>
-
-
       </Box>
 
       <Box

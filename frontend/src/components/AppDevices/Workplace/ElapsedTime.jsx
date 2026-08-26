@@ -6,9 +6,11 @@ function ElapsedTime({ timestamp, sx }) {
 
   useEffect(() => {
     function updateElapsed() {
-      // Zeit in Milliseconds
+      // Zeit in Milliseconds - this is always UTC
       const now = new Date().getTime();
-      const startTime = new Date(timestamp).getTime();
+      // Z for zulu time - UTC
+      // I add the Z hiere because timestamd comes form the backend without timezone information
+      const startTime = new Date(timestamp + "Z").getTime();
       const diff = Math.floor((now - startTime) / 1000); // Differenz in Sekunden
 
       if (diff < 60) {
