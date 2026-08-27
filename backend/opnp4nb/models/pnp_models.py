@@ -190,6 +190,15 @@ class PnpStackInfo(BaseModelConfig):
     stack: list[PnpStackMember] = Field(default_factory=list[PnpStackMember])
 
 
+    @field_validator("stack", mode="before")
+    @classmethod
+    def ensure_list(cls, value: Any) -> list[PnpStackMember]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return value
+        return [value]
+
 class PnpTopologyLocal(BaseModelConfig):
     interface: str
     short_interface: str = Field(alias="shortInterface", default="")
