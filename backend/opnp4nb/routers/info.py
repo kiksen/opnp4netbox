@@ -150,7 +150,7 @@ async def download_xmldump_file(
         raise HTTPException(status_code=400, detail="Invalid filename")
 
     if not requested.suffix == ".xml":
-        raise HTTPException(status_code=400, detail="Only .log files allowed")
+        raise HTTPException(status_code=400, detail="Only .xml files allowed")
 
     if not requested.is_file():
         raise HTTPException(status_code=404, detail="File not found")

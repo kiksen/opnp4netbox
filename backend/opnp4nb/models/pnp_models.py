@@ -189,7 +189,6 @@ class PnpStackInfo(BaseModelConfig):
     stacked_count: int = Field(alias="stackedCount", default=0)
     stack: list[PnpStackMember] = Field(default_factory=list[PnpStackMember])
 
-
     @field_validator("stack", mode="before")
     @classmethod
     def ensure_list(cls, value: Any) -> list[PnpStackMember]:
@@ -198,6 +197,7 @@ class PnpStackInfo(BaseModelConfig):
         if isinstance(value, list):
             return value
         return [value]
+
 
 class PnpTopologyLocal(BaseModelConfig):
     interface: str
@@ -299,7 +299,7 @@ class PnpDeviceInfoResponse(PnpResponse):
 
     @field_validator("stack_info", mode="before")
     @classmethod
-    def handle_null_stack_info(cls, value : Any) -> PnpStackInfo:
+    def handle_null_stack_info(cls, value: Any) -> PnpStackInfo:
         if value is None:
             return PnpStackInfo(
                 stackable=False,
@@ -392,10 +392,9 @@ class PnpConfigResponse(PnpResponse):
     def response_result(self) -> str:
         service = f"(Service log: {self.service_log})" if self.service_log else ""
 
-        service_log_data = parse_service_log(self.service_log)
-
-        if "status" in service_log_data:
-            service = service_log_data.get("status")
+        # service_log_data = parse_service_log(self.service_log)
+        # if "status" in service_log_data:
+        #     service = service_log_data.get("status")
 
         if self.success:
             return MSG.PNP.CONFIG_UPGRADE_SUCCESS.format(message=service)

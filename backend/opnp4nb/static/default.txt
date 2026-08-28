@@ -1,7 +1,7 @@
 snmp-server community secret RW
 
-
-hostname switch
+lkjlkjlkj
+hostname xxxswitch
 
 ip access-list standard 88
 20 permit 10.1.1.1
