@@ -67,15 +67,21 @@ def create_app() -> FastAPI:
             send_default_pii=True,
             traces_sample_rate=1.0,  # wichtig für Performance!
         )
-
+    # if config.OPENAPI:
     application = FastAPI(
         lifespan=lifespan,
         title="opnp4nb - Open PNP for Netbox!",
         description="Your tool to integrate Netbox with your Cisco IOS-(XE) devices!",
         summary="",
-        openapi_url=config.OPENAPI_PATH,
     )
-
+    # else:
+    #     application = FastAPI(
+    #         lifespan=lifespan,
+    #         title="opnp4nb - Open PNP for Netbox!",
+    #         description="Your tool to integrate Netbox with your Cisco IOS-(XE) devices!",
+    #         summary="",
+    #         openapi_url=None,
+    #     )
     # CORS
 
     origins = [

@@ -193,8 +193,8 @@ class ConfigJson(BaseModel):
 class FileListEntry(BaseModel):
     id: int
     filename: str
-    mdatetime: datetime  # created
-    cdatetime: datetime  # modified
+    mdatetime: datetime  # modified
+    cdatetime: datetime  # created
 
 
 class DeviceType(BaseModelConfig):

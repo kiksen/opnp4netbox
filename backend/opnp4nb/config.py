@@ -163,7 +163,7 @@ class Settings(BaseSettings):
     }
 
     # OPENAPI_PATH needs to be an empty string to turn off swagger / openapi
-    OPENAPI_PATH: str = "/openapi.json"
+    OPENAPI: bool = True
 
     @computed_field
     @property
