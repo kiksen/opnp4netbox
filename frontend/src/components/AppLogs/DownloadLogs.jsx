@@ -21,11 +21,11 @@ function splitDateTime(isoString) {
   return { date, time };
 }
 
-const DownloadLogs = () => {
+const DownloadLogs = ({ download_path }) => {
   const token = useSelector((state) => state.app.token);
   // read file list via API
   const { data, error, isError, isSuccess, isLoading } =
-    useGetSystemLogFilesQuery();
+    useGetSystemLogFilesQuery({ download_path: download_path });
 
   const handleClick = async (e, filename) => {
     e.preventDefault();
@@ -57,7 +57,9 @@ const DownloadLogs = () => {
     const response = await fetch(
       `${
         apiUrl.api_url
-      }info/system/logfiles/download?filename=${encodeURIComponent(filename)}`,
+      }info/system/${download_path}/download?filename=${encodeURIComponent(
+        filename,
+      )}`,
       {
         headers: {
           Authorization: `Bearer ${download_token}`,

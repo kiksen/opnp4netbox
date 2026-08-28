@@ -45,8 +45,12 @@ async def get_information(
 
     url = make_url(result["IMAGE_SERVER"])
     result["IMAGE_SERVER"] = url.render_as_string(hide_password=True)
-    
-    result["DATABASE_PASSWORD"] = f"{config.DATABASE_PASSWORD[0]}**********" if config.DATABASE_PASSWORD else "<no password>"
+
+    result["DATABASE_PASSWORD"] = (
+        f"{config.DATABASE_PASSWORD[0]}**********"
+        if config.DATABASE_PASSWORD
+        else "<no password>"
+    )
 
     return result
 
@@ -77,7 +81,25 @@ async def read_app_log_files(
 
     B.require_role(db, user, [C.UserRoles.Admin])
 
-    return get_log_directory_list(config.LOG.FILEPATH)
+    return get_log_directory_list(config.LOG.FILEPATH, suffix=".log")
+
+
+@info.get(
+    "/system/xmldumps",
+    summary=f"Get all *.xml files from {config.XML_PATH}",
+)
+async def read_xml_dump_files(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+) -> list[P.FileListEntry]:
+
+    B.require_role(db, user, [C.UserRoles.Admin])
+
+    xml_files = get_log_directory_list(config.XML_PATH, suffix=".xml")
+
+    sorted_list = sorted(xml_files, key=lambda created: created.cdatetime, reverse=True)
+
+    return sorted_list
 
 
 @info.get(
@@ -100,6 +122,34 @@ async def download_log_file(
         raise HTTPException(status_code=400, detail="Invalid filename")
 
     if not requested.suffix == ".log":
+        raise HTTPException(status_code=400, detail="Only .log files allowed")
+
+    if not requested.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return FileResponse(requested, media_type="text/plain", filename=filename)
+
+
+@info.get(
+    "/system/xmldumps/download",
+    summary="Download a specific xml dump file",
+)
+async def download_xmldump_file(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    filename: str = Query(..., description="XML filename (e.g. xxx.xml)"),
+) -> FileResponse:
+
+    B.require_role(db, user, [C.UserRoles.Admin])
+
+    xml_dir = Path(config.XML_PATH).resolve()
+    requested = (xml_dir / filename).resolve()
+
+    # Path traversal guard
+    if requested.parent != xml_dir:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    if not requested.suffix == ".xml":
         raise HTTPException(status_code=400, detail="Only .log files allowed")
 
     if not requested.is_file():

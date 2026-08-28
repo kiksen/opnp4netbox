@@ -100,10 +100,13 @@ def dump_xml_to_file(
     )
 
 
-def get_log_directory_list(directory: Path) -> list[P.FileListEntry]:
+def get_log_directory_list(
+    directory: Path, suffix: str = ".log"
+) -> list[P.FileListEntry]:
     """
     input: path with the log file direcotry.
     return: list of filelistEntry Objects
+    suffix: one suffix of a filetype e.g. .log or .xml
     """
 
     directory = directory.resolve()
@@ -112,7 +115,7 @@ def get_log_directory_list(directory: Path) -> list[P.FileListEntry]:
 
     for index, f in enumerate(os.listdir(directory)):
         pf = Path(f)
-        if pf.suffix != ".log":
+        if pf.suffix != suffix:
             continue
 
         dt = (directory / pf.name).stat()

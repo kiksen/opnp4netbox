@@ -23,6 +23,7 @@ function AppLogs() {
       <Tabs value={tab} onChange={(event, newValue) => setTab(newValue)}>
         <Tab label="System Log" />
         <Tab label="Downloads" />
+        <Tab label="XML dumps" />
       </Tabs>
 
       {tab === 0 && (
@@ -54,7 +55,23 @@ function AppLogs() {
             p: 2,
           }}
         >
-          <DownloadLogs />
+          <DownloadLogs download_path={"logfiles"} />
+        </Box>
+      )}
+
+      {tab === 2 && (
+        <Box
+          variant="outlined"
+          sx={{
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            overflow: "auto",
+            m: 2,
+            p: 2,
+          }}
+        >
+          <DownloadLogs download_path={"xmldumps"} />
         </Box>
       )}
     </Box>

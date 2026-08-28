@@ -160,7 +160,11 @@ export const pnpApi = createApi({
       query: () => `/info/system/logs`,
     }),
     getSystemLogFiles: build.query({
-      query: () => `/info/system/logfiles`,
+      // lofiles | xmldumps -> exchange part of url
+      query: ({ download_path }) => `/info/system/${download_path}`,
+    }),
+    getXmlDumpFiles: build.query({
+      query: () => `/info/system/xmldumps`,
     }),
     resetPassword: build.mutation({
       query: ({ id, password_clear }) => ({
@@ -210,6 +214,7 @@ export const {
   useUpdateUserRoleMutation,
   useGetSystemLogsQuery,
   useGetSystemLogFilesQuery,
+  useGetXmlDumpFilesQuery,
   useUpdateLoginMutation,
   useResetPasswordMutation,
   useCreateUserMutation,

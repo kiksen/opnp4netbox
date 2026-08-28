@@ -162,6 +162,9 @@ class Settings(BaseSettings):
         "env_nested_delimiter": "__",
     }
 
+    # OPENAPI_PATH needs to be an empty string to turn off swagger / openapi
+    OPENAPI_PATH: str = "/openapi.json"
+
     @computed_field
     @property
     def BASE_DIR(self) -> Path:

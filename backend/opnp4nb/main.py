@@ -36,7 +36,9 @@ async def lifespan(app: FastAPI):
     create_directories(config)
     setup_logging()
     async with database.asyncLocalSession() as db:
-        await create_db_and_tables(database.asyncLocalSession(), database.engine, drop_tables=False)
+        await create_db_and_tables(
+            database.asyncLocalSession(), database.engine, drop_tables=False
+        )
         await create_initial_admin(db)
 
     try:
@@ -48,8 +50,6 @@ async def lifespan(app: FastAPI):
                 await sync_sites_with_netbox(db, nb_site_list)
     except Exception as e:
         logger.info(f"Could not synchronize sites from netbox width database: {e}")
-
-        
 
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
@@ -73,17 +73,17 @@ def create_app() -> FastAPI:
         title="opnp4nb - Open PNP for Netbox!",
         description="Your tool to integrate Netbox with your Cisco IOS-(XE) devices!",
         summary="",
+        openapi_url=config.OPENAPI_PATH,
     )
 
     # CORS
-
 
     origins = [
         "http://localhost:5173",
         "http://localhost:4174",
         "http://localhost:8000",
         config.API_URL,
-        config.REDIRECT_URL
+        config.REDIRECT_URL,
     ]
 
     application.add_middleware(
@@ -163,6 +163,7 @@ def create_app() -> FastAPI:
         StaticFiles(directory=str(config.SPA_PATH)),
         name="assets",
     )
+
     # React Router only resolves paths client-side, after index.html and its JS
     # bundle are already loaded. Any real server request for a client route
     # (typing the URL, a reload, or a browser back/forward that hits a history
