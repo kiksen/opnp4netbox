@@ -25,6 +25,7 @@ from ..models.database_models import Device
 from ..models.pnp_models import (
     PnpDeviceInfoResponse,
     PnpEnvelope,
+    PnpImageResponse,
     PnpResponseT,
     PnpWorkRequest,
 )
@@ -58,7 +59,7 @@ def _set_ip_address(request: Request):
     :type request: Request
     """
     if request.client is not None:
-            return request.client.host
+        return request.client.host
     return "0.0.0.0"
 
 
@@ -110,8 +111,6 @@ async def post_work_request(
     # create context - so we can render bye
     ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
 
-
-
     # Pfad B: Bekanntes Gerät, bereit für neue Arbeit (WAITING + Netbox oder WorkWithoutNetbox)
     if _device_ready_for_work(device) and device.work_status == C.PnpWorkStatus.WAITING:
         if device.work != C.PnpWork.BYE:
@@ -139,7 +138,7 @@ async def post_work_request(
         return await render_work(ctx)
 
     # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
-    # update_device_work_status aktualisiert auch last_seen und ip_address 
+    # update_device_work_status aktualisiert auch last_seen und ip_address
     # bye doesn't need acorreclator ("")
     await update_device_work_status(
         db,
@@ -149,9 +148,9 @@ async def post_work_request(
         pnp_request.ip_address,
         "",
     )
-    # render_bye would create a type problem in VScode, becasue it is only for Pnp
+    # render_bye would create a type problem in VScode, becasue it is only for Pnp Work Response
     return await render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
-    #return await render_bye(ctx)
+    # return await render_bye(ctx)
 
 
 @pnp.post("/WORK-RESPONSE", summary="Device  sends a response after it did some work.")
@@ -192,7 +191,6 @@ async def post_work_response(
         )
         return await render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
 
-
     if device.correlator == pnp_response.correlator:
         print("YES CORRELATOR PASST :) :) :)")
 
@@ -224,6 +222,18 @@ async def post_work_response(
         db, device, pnp_response, message=pnp_response.response_urn, verbose=True
     )
 
+    # render device_info after successfull image installation
+    if isinstance(pnp_response, PnpImageResponse) and pnp_response.success:
+        await update_device_work_status(
+            db,
+            device,
+            C.PnpWork.DEVICEINFO,
+            C.PnpWorkStatus.WAITING,
+            pnp_response.ip_address,
+            "",
+        )
+        return await render_bye(ctx)
+
     # check if we need to send default config:
     # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
     # current work needs to URN_DEVICEINFO
@@ -246,7 +256,7 @@ async def post_work_response(
             C.PnpWork.DEFAULT_CONFIG,
             C.PnpWorkStatus.WAITING,
             pnp_response.ip_address,
-            pnp_response.correlator,
+            "",
         )
 
         return await render_bye(ctx)
