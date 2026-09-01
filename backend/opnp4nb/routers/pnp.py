@@ -223,16 +223,16 @@ async def post_work_response(
     )
 
     # render device_info after successfull image installation
-    if isinstance(pnp_response, PnpImageResponse) and pnp_response.success:
-        await update_device_work_status(
-            db,
-            device,
-            C.PnpWork.DEVICEINFO,
-            C.PnpWorkStatus.WAITING,
-            pnp_response.ip_address,
-            "",
-        )
-        return await render_bye(ctx)
+    # if isinstance(pnp_response, PnpImageResponse) and pnp_response.success:
+    #     await update_device_work_status(
+    #         db,
+    #         device,
+    #         C.PnpWork.DEVICEINFO,
+    #         C.PnpWorkStatus.WAITING,
+    #         pnp_response.ip_address,
+    #         "",
+    #     )
+    #     return await render_bye(ctx)
 
     # check if we need to send default config:
     # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
