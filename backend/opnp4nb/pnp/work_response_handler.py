@@ -5,6 +5,7 @@ from .. import constants as C
 from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
+from ..crud.device import update_device_work_status
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..helper.data_helper import parse_service_log
 from ..messages import MSG
@@ -122,6 +123,48 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             preferred_username=C.PNP_SERVICE_USER,
         )
 
+    # check if we need to send default config:
+    # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
+    # current work needs to URN_DEVICEINFO
+    # hostname and pnp profile needs to be both in the default list
+    if (
+        config.DEFAULT_SEND_DEFAULT_CONFIG
+        # and isinstance(ctx.data, PnpDeviceInfoResponse)
+        and ctx.data.hostname in config.DEFAULT_DEVICE_NAMES
+        and ctx.data.pnp_profile_name in config.DEFAULT_PNP_PROFILES
+    ):
+        await devlog.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            MSG.PNP.DEFAULT_CONFIG,
+        )
+
+        await update_device_work_status(
+            ctx.db,
+            ctx.device,
+            C.PnpWork.DEFAULT_CONFIG,
+            C.PnpWorkStatus.WAITING,
+            ctx.data.ip_address,
+            "",
+        )
+    else:
+        message = "Default config not send: "
+        message += (
+            f"hostname ({ctx.data.hostname}) doesn't match {config.DEFAULT_DEVICE_NAMES}"
+            if ctx.data.hostname not in config.DEFAULT_DEVICE_NAMES
+            else ""
+        )
+        message += (
+            f"\npnp-profile name ({ctx.data.pnp_profile_name}) doesn't match {config.DEFAULT_PNP_PROFILES}"
+            if ctx.data.pnp_profile_name not in config.DEFAULT_PNP_PROFILES
+            else ""
+        )
+        await devlog.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            message=message,
+        )
+
 
 async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
     """
@@ -205,9 +248,21 @@ async def handle_image(ctx: WorkContext[PnpImageResponse]) -> None:
         await devlog.add_log_device_id(
             ctx.db,
             ctx.device.id,
-            f"Firmware installation was successfull! {ctx.data.success}",
+            "Firmware installation was successfull!",
             preferred_username=C.PNP_SERVICE_USER,
         )
+
+    # render device_info after successfull image installation
+    # if isinstance(pnp_response, PnpImageResponse) and pnp_response.success:
+    #     await update_device_work_status(
+    #         db,
+    #         device,
+    #         C.PnpWork.DEVICEINFO,
+    #         C.PnpWorkStatus.WAITING,
+    #         pnp_response.ip_address,
+    #         "",
+    #     )
+    #     return await render_bye(ctx)
 
 
 # :Mapping[str, WorkResponseHandler]

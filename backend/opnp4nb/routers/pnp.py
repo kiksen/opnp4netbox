@@ -23,9 +23,7 @@ from ..models.database_models import Device
 
 # from ..models.pnp_models import WorkResponseData
 from ..models.pnp_models import (
-    PnpDeviceInfoResponse,
     PnpEnvelope,
-    PnpImageResponse,
     PnpResponseT,
     PnpWorkRequest,
 )
@@ -213,55 +211,8 @@ async def post_work_response(
         )
     )
 
-    handler = get_work_response_handler(pnp_response.response_urn)
-    if handler is not None:
-        await handler(ctx)
-
-    # aktualisiert u.a. hostname wenn urn:device_info zurückkam
-    await update_device(
-        db, device, pnp_response, message=pnp_response.response_urn, verbose=True
-    )
-
-    # render device_info after successfull image installation
-    # if isinstance(pnp_response, PnpImageResponse) and pnp_response.success:
-    #     await update_device_work_status(
-    #         db,
-    #         device,
-    #         C.PnpWork.DEVICEINFO,
-    #         C.PnpWorkStatus.WAITING,
-    #         pnp_response.ip_address,
-    #         "",
-    #     )
-    #     return await render_bye(ctx)
-
-    # check if we need to send default config:
-    # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
-    # current work needs to URN_DEVICEINFO
-    # hostname and pnp profile needs to be both in the default list
-    if (
-        config.DEFAULT_SEND_DEFAULT_CONFIG
-        and isinstance(pnp_response, PnpDeviceInfoResponse)
-        and pnp_response.hostname in config.DEFAULT_DEVICE_NAMES
-        and pnp_response.pnp_profile_name in config.DEFAULT_PNP_PROFILES
-    ):
-        await devlog.add_log_device_id(
-            db,
-            device.id,
-            MSG.PNP.DEFAULT_CONFIG,
-        )
-
-        await update_device_work_status(
-            db,
-            device,
-            C.PnpWork.DEFAULT_CONFIG,
-            C.PnpWorkStatus.WAITING,
-            pnp_response.ip_address,
-            "",
-        )
-
-        return await render_bye(ctx)
-
     # Everything is finished. The device can take new work
+    # This work might be overwritten by hanlders / work_response_handlers
     await update_device_work_status(
         db,
         device,
@@ -270,6 +221,15 @@ async def post_work_response(
         pnp_response.ip_address,
         pnp_response.correlator,
         verbose=True,
+    )
+
+    handler = get_work_response_handler(pnp_response.response_urn)
+    if handler is not None:
+        await handler(ctx)
+
+    # aktualisiert u.a. hostname wenn urn:device_info zurückkam
+    await update_device(
+        db, device, pnp_response, message=pnp_response.response_urn, verbose=True
     )
 
     return await render_bye(ctx)
