@@ -36,7 +36,9 @@ class MSG:
         )
 
         NETBOX_ACCESS_ERROR = "Error when accessing netbox {error} for device {hostname} / {serial}, try to assign it to {default_site_slug}"
-        NO_SITE_SLUG = "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE_SLUG found!"
+        NO_SITE_SLUG = (
+            "PNP Request: no site_slug nor config.NETBOX.DEFAULT_SITE_SLUG found!"
+        )
         SITE_SLUG_FALLBACK = "Site_slug could not be found via IP address. Setting {default_site_slug} as default slug!"
         ASSIGNING_SITE = "Assinging {serial} to {site_slug}"
         NO_SITE_CONFIGURED = "(workrequest) No site_slug found via netbox and no NETBOX.DEFAULT_SITE_SLUG configured."

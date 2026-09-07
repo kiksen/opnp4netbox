@@ -207,3 +207,40 @@ class DeviceType(BaseModelConfig):
     flash: str | None = ""
     error: str | None = ""
     image_server: str | None = ""
+
+
+# class WorkReloadParameter(BaseModelConfig):
+#     """
+#     Parameter when reloading a device
+#     """
+
+#     work: Literal[C.PnpWork.RELOAD] = C.PnpWork.RELOAD
+#     save_config: bool = False
+
+
+# class WorkConfigParameter(BaseModelConfig):
+#     """
+#     Parameters needed for config-upgrade work
+#     """
+
+#     work: Literal[C.PnpWork.NETBOX_CONFIG, C.PnpWork.DEFAULT_CONFIG]
+#     apply_to: Literal["running", "startup"]
+#     reload: bool
+#     abort_on_syntax_fault: bool
+
+
+# class WorkNoParameter(BaseModelConfig):
+#     work: Literal[C.PnpWork.SOME_SIMPLE_WORK] = C.PnpWork.SOME_SIMPLE_WORK
+
+
+# # https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
+
+
+# class WorkType(BaseModelConfig):
+#     """
+#     Used when a device gets new work
+#     """
+
+#     id: int
+#     work: C.PnpWork
+#     parameters: None | WorkConfigParameter | WorkReloadParameter

@@ -73,6 +73,30 @@ async def delete_item(
     return result
 
 
+@device.patch(f"/{id}", summary="Update device work")
+async def patch_device(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
+    id: int,
+    work: C.PnpWork,
+) -> P.DetailReturn:
+    pass
+    return P.DetailReturn("sss")
+
+
+@device.patch("/bulk", summary="Update work on several devices")
+async def patch_devices(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
+    id: int,
+    work: C.PnpWork,
+) -> P.DetailReturn:
+    pass
+    return P.DetailReturn("sss")
+
+
 @device.patch("/{id}/work/{work}", summary="Assign new work to device.")
 async def put_device_work(
     db: Annotated[AsyncSession, Depends(get_db)],

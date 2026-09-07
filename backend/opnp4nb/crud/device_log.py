@@ -42,7 +42,7 @@ def log_set_work_factory(
             device_id=device_id,
             level="Info",
             message=MSG.DEVICE.LOG_IMAGE,
-            preferred_username=C.PNP_SERVICE_USER,
+            preferred_username=preferred_username,
         ),
         C.PnpWork.RELOAD: D.DeviceLog(
             device_id=device_id,
