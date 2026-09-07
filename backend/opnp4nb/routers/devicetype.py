@@ -59,7 +59,7 @@ async def get_device_type(
     deviceType: str,
 ) -> P.DeviceType:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.ROLE_UPDATER)
 
     ret_list = await nb.get_device_types(
         [deviceType], config.NETBOX.CF_FIRMWARE_FILENAME

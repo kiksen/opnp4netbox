@@ -42,7 +42,7 @@ const Navbar = () => {
   const handleLogout = () => {
     instance.logoutPopup();
   };
-
+  console.log(logged_on_user);
   return (
     <Box
       sx={{
@@ -107,7 +107,8 @@ const Navbar = () => {
       >
         {logged_on_user ? (
           <Typography level="h2">
-            {logged_on_user?.preferred_username}
+            {logged_on_user?.preferred_username} (
+            {logged_on_user?.role?.description})
           </Typography>
         ) : (
           "no accounts found"
