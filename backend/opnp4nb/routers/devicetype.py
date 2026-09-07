@@ -29,7 +29,7 @@ async def get_device_types(
     nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
 ) -> list[P.DeviceType]:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.ROLE_UPDATER)
 
     device_types = await dev.get_all_model_types(db)
     ret_list = await nb.get_device_types(

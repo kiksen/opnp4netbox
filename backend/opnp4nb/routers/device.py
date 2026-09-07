@@ -111,7 +111,7 @@ async def put_device_work(
     B.require_role(
         db,
         user,
-        [C.UserRoles.Admin, C.UserRoles.NetboxConfig, C.UserRoles.DefaultConfig],
+        C.ROLE_ALL,
     )
 
     device = await B.get_device(db, id)
