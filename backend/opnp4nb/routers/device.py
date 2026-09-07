@@ -108,12 +108,7 @@ async def put_device_work(
     """
     Assign new work to a device if the device work status is not working.
     """
-    B.require_role(
-        db,
-        user,
-        C.ROLE_ALL,
-    )
-
+    B.require_role(db, user, C.ROLE_UPDATER)
     device = await B.get_device(db, id)
     B.require_site(device.site, user)
 

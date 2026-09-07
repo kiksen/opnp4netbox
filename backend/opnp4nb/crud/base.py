@@ -237,14 +237,18 @@ def require_role(
     verbose: bool = False,
 ) -> D.User:
     """
-    Loads the user of user_oid and returns it, but if the user dosn't have required_role
-    it will except
+    Input:
+    * User object - currenly logged o user
+    * required_role: the minimum role required to access this route/url
+
     Return D.User
     """
 
     # make sure required_roles is always a list
     if isinstance(required_roles, C.UserRoles):
         required_roles = [required_roles]
+
+    print(user.role)
 
     if user.role.role not in required_roles:
         role_str_list = [str(r.value) for r in required_roles]

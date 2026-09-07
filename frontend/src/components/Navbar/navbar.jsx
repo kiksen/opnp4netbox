@@ -42,7 +42,6 @@ const Navbar = () => {
   const handleLogout = () => {
     instance.logoutPopup();
   };
-  console.log(logged_on_user);
   return (
     <Box
       sx={{

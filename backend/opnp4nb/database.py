@@ -186,12 +186,14 @@ async def create_db_and_tables(
     await attach_work_to_role(db, image_role, image_work, verbose)
     await attach_work_to_role(db, image_role, reload_work, verbose)
     await attach_work_to_role(db, image_role, info_work, verbose)
+    await attach_work_to_role(db, image_role, topology_work, verbose)
     # attach_work_to_role(db, image_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
     print(f"Attach all works to role {reloader_role}")
     await attach_work_to_role(db, reloader_role, reload_work, verbose)
     await attach_work_to_role(db, reloader_role, info_work, verbose)
+    await attach_work_to_role(db, reloader_role, topology_work, verbose)
     # attach_work_to_role(db, reloader_role, pause_work, verbose)
 
     await db.close()

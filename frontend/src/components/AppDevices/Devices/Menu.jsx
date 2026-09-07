@@ -82,6 +82,7 @@ export function LongMenu() {
   const dispatch = useDispatch();
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
   const siteObj = useSelector((state) => state.app.selected_site_obj);
+  const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
   const [updateWork, result_updateWork] = useUpdateDeviceWorkMutation();
   const [snackBarWorkOpen, setSnackbarWorkOpen] = useState(false);
@@ -186,7 +187,10 @@ export function LongMenu() {
     }
   };
 
-  //console.log(deviceObj);
+  const allowed_works = logged_on_user?.role?.works?.map((w) => w.work) ?? [];
+  const visible_options = options.filter(
+    (option) => option.value === DELETE || allowed_works.includes(option.value)
+  );
 
   return (
     <>
@@ -236,7 +240,7 @@ export function LongMenu() {
           },
         }}
       >
-        {options.map((option, index) => (
+        {visible_options.map((option, index) => (
           <MenuItem
             key={option.label}
             onClick={() => handleCloseMenu(option.value)}

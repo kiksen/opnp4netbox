@@ -69,6 +69,18 @@ Username: admin
 Password: admin
 
 
+## Permissions
+
+opnp support different roles:
+
+* no_permission  -> no permissions
+* reloader       -> reload a device
+* upgrade        -> reload and update a device
+* default config -> reload, update and load the default configuration
+* netbox config  -> reload, update, load default config and load netbox configuration
+
+
+
 ## Configuration
 
 ### Variables
