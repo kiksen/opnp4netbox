@@ -11,6 +11,7 @@ import TableSortLabel from "@mui/material/TableSortLabel";
 import Paper from "@mui/material/Paper";
 import ShowDevice from "./ShowDevice.jsx";
 import { onlyXL } from "./ShowDevice.jsx";
+import MultiMenuBar from "./MultiMenuBar.jsx";
 import { useEffect, useState } from "react";
 
 import { useGetDevicesQuery } from "../../../store/slices/apiSlice.jsx";
@@ -132,8 +133,11 @@ const DeviceList = () => {
       <TableContainer
         sx={{ tableLayout: "fixed", width: "100%", height: "100%" }}
       >
+        <MultiMenuBar selected={selected} onDone={() => setSelected([])} />
         <Table aria-labelledby="tableTitle" stickyHeader>
-          <TableHead>
+          {/* Toolbar above is sticky "dense" (48px) at top:0 - push the sticky
+              header cells below it instead of overlapping at the same top. */}
+          <TableHead sx={{ "& .MuiTableCell-stickyHeader": { top: 48 } }}>
             <TableRow>
               <TableCell padding="checkbox">
                 <Checkbox
