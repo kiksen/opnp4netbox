@@ -1,61 +1,76 @@
-import re
-from pathlib import Path
+import asyncio
 
-# from netboxcustom.netboxcustom_async import NetboxAsyncClient
-# from pydantic import BaseModel
 from rich import print as print
 
-from opnp4nb.helper.files import test_file_loader
+from opnp4nb import constants as C
+from opnp4nb.crud import base as B
+from opnp4nb.crud import device as device_crud
+from opnp4nb.crud import site as site_crud
+from opnp4nb.database import get_db_cli
+from opnp4nb.exceptions import NotFoundError
+from opnp4nb.models import database_models as D
 
-# from opnp4nb.crud.base import GetUserType, get_user_or_none
-# from opnp4nb.crud.device import get_all_model_types
-# from opnp4nb.database import get_db_cli
-from opnp4nb.models.pnp_models import (
-    PnpEnvelope,
-)
+SITE_SLUG = "gulli"
 
-# async def databaseZeug():
-#     async with get_db_cli() as db:
-#         # d = await exists_device_byUDI(db, "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28")
-#         user = await get_user_or_none(
-#             db, "test@test.de", GetUserType.preferred_username
-#         )
-
-#         mt = await get_all_model_types(db)
-
-#         print(mt)
-
-
-# async def main():
-#     await databaseZeug()
-
-
-# if __name__ == "__main__":
-#     asyncio.run(main())
-
-# filename = "./opnp4nb/example_data/response-topology-list.json"
-filename = "./opnp4nb/example_data/response-dev-info-C9200stack-C9200L-48P-4G.json"
-filename = "./opnp4nb/example_data/response-topology-list.json"
-filename = "./opnp4nb/example_data/response-topology-no-list.json"
-# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-one-profile.json"
-# filename = "./opnp4nb/example_data/response-dev-info-C2960cx-two-profiles.json"
-# filename = "./opnp4nb/example_data/response-dev-info-ERROR-IOSv-urn_cisco_pnp_device-info-response.xml"
-filename = "./opnp4nb/example_data/response-config-success-2960X.json"
-filename = "./opnp4nb/example_data/response-topology-no-UDI-in-Element.xml"
-
-# ata = test_file_loader(Path(filename))
-# res = PnpEnvelope.model_validate(data).root
+GERMAN_FIRST_NAMES = [
+    "Anna",
+    "Bernd",
+    "Claudia",
+    "Dieter",
+    "Erika",
+    "Frank",
+    "Gisela",
+    "Hans",
+    "Ingrid",
+    "Juergen",
+    "Karin",
+    "Lukas",
+    "Martina",
+    "Niklas",
+    "Olga",
+]
 
 
-#     res = build_device_info(d)
-#     res = build_pnp_response(d)
-#     print(res)
-# s
-from pydantic import BaseModel, EmailStr
+async def get_or_create_site(db, slug: str) -> D.Site:
+    try:
+        return await B.get_site(db, slug, detailed_message="db-test-client")
+    except NotFoundError:
+        site = D.Site(slug=slug, name=slug, display=slug)
+        await site_crud.create_site(db, site)
+        return await B.get_site(db, slug, detailed_message="db-test-client")
 
 
-class User(BaseModel):
-    email: EmailStr
+async def databaseZeug():
+    async with get_db_cli() as db:
+        site = await get_or_create_site(db, SITE_SLUG)
+
+        for i, firstname in enumerate(GERMAN_FIRST_NAMES, start=1):
+            letter = chr(ord("a") + i - 1)
+            hostname = f"{i:02d}{letter}-{firstname}"
+            sn = f"GULLI{i:05d}"
+
+            device = D.Device(
+                udi=f"PID:C9300-48P,VID:V01,SN:{sn}",
+                serial_number=sn,
+                model_type="C9300-48P",
+                hostname=hostname,
+                ip_address=f"10.1.1.{i}",
+                site=site,
+                work=C.PnpWork.BACKOFF,
+                work_status=C.PnpWorkStatus.WAITING,
+            )
+            added = await device_crud.create_device_if_needed(db, device)
+            print(
+                f"[{i:02d}/{len(GERMAN_FIRST_NAMES):02d}] OK: "
+                f"{added.hostname} ({added.ip_address}) @ {site.slug}"
+            )
+
+    print("Done.")
 
 
-print(User(email="test@server.local"))  # sollte durchgehen
+async def main():
+    await databaseZeug()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

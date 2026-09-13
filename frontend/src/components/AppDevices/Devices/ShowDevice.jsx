@@ -1,3 +1,4 @@
+import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 
 import TableCell from "@mui/material/TableCell";
@@ -21,7 +22,7 @@ export const onlyXL = {
   display: { xs: "none", xl: "table-cell" },
 };
 
-const ShowDevice = ({ device }) => {
+const ShowDevice = ({ device, checked = false, onCheckClick }) => {
   /* Shows one device table entry */
 
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
@@ -89,6 +90,12 @@ const ShowDevice = ({ device }) => {
         hover
         onClick={handleClickTableLine}
       >
+        <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}>
+          <Checkbox
+            checked={checked}
+            onChange={() => onCheckClick?.(device.id)}
+          />
+        </TableCell>
         <TableCell className="devices_column">{device.hostname}</TableCell>
         <TableCell className="devices_column">{device.serial_number}</TableCell>
         <TableCell className="devices_column" sx={onlyXL}>
