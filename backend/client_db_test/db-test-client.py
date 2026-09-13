@@ -10,9 +10,7 @@ from opnp4nb.database import get_db_cli
 from opnp4nb.exceptions import NotFoundError
 from opnp4nb.models import database_models as D
 
-SITE_SLUG = "gulli"
-
-GERMAN_FIRST_NAMES = [
+GULLI_FIRST_NAMES = [
     "Anna",
     "Bernd",
     "Claudia",
@@ -30,6 +28,29 @@ GERMAN_FIRST_NAMES = [
     "Olga",
 ]
 
+BONN_FIRST_NAMES = [
+    "Petra",
+    "Stefan",
+    "Ulrike",
+    "Volker",
+    "Wolfgang",
+]
+
+SITE_CONFIGS = [
+    {
+        "slug": "gulli",
+        "serial_prefix": "GULLI",
+        "ip_prefix": "10.1.1.",
+        "names": GULLI_FIRST_NAMES,
+    },
+    {
+        "slug": "bonn",
+        "serial_prefix": "BONN",
+        "ip_prefix": "10.1.2.",
+        "names": BONN_FIRST_NAMES,
+    },
+]
+
 
 async def get_or_create_site(db, slug: str) -> D.Site:
     try:
@@ -40,29 +61,41 @@ async def get_or_create_site(db, slug: str) -> D.Site:
         return await B.get_site(db, slug, detailed_message="db-test-client")
 
 
+async def create_devices_for_site(
+    db, site: D.Site, serial_prefix: str, ip_prefix: str, names: list[str]
+) -> None:
+    for i, firstname in enumerate(names, start=1):
+        letter = chr(ord("a") + i - 1)
+        hostname = f"{i:02d}{letter}-{firstname}"
+        sn = f"{serial_prefix}{i:05d}"
+
+        device = D.Device(
+            udi=f"PID:C9300-48P,VID:V01,SN:{sn}",
+            serial_number=sn,
+            model_type="C9300-48P",
+            hostname=hostname,
+            ip_address=f"{ip_prefix}{i}",
+            site=site,
+            work=C.PnpWork.BACKOFF,
+            work_status=C.PnpWorkStatus.WAITING,
+        )
+        added = await device_crud.create_device_if_needed(db, device)
+        print(
+            f"[{i:02d}/{len(names):02d}] OK: "
+            f"{added.hostname} ({added.ip_address}) @ {site.slug}"
+        )
+
+
 async def databaseZeug():
     async with get_db_cli() as db:
-        site = await get_or_create_site(db, SITE_SLUG)
-
-        for i, firstname in enumerate(GERMAN_FIRST_NAMES, start=1):
-            letter = chr(ord("a") + i - 1)
-            hostname = f"{i:02d}{letter}-{firstname}"
-            sn = f"GULLI{i:05d}"
-
-            device = D.Device(
-                udi=f"PID:C9300-48P,VID:V01,SN:{sn}",
-                serial_number=sn,
-                model_type="C9300-48P",
-                hostname=hostname,
-                ip_address=f"10.1.1.{i}",
-                site=site,
-                work=C.PnpWork.BACKOFF,
-                work_status=C.PnpWorkStatus.WAITING,
-            )
-            added = await device_crud.create_device_if_needed(db, device)
-            print(
-                f"[{i:02d}/{len(GERMAN_FIRST_NAMES):02d}] OK: "
-                f"{added.hostname} ({added.ip_address}) @ {site.slug}"
+        for config in SITE_CONFIGS:
+            site = await get_or_create_site(db, config["slug"])
+            await create_devices_for_site(
+                db,
+                site,
+                config["serial_prefix"],
+                config["ip_prefix"],
+                config["names"],
             )
 
     print("Done.")

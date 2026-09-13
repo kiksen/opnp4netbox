@@ -72,6 +72,15 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Devices"],
     }),
+    deleteDevices: build.mutation({
+      // device_ids: [id, id, ...]
+      query: (device_ids) => ({
+        url: `/device/bulk`,
+        method: "DELETE",
+        body: device_ids,
+      }),
+      invalidatesTags: ["Devices"],
+    }),
     updateDeviceWork: build.mutation({
       query: ({ id, work }) => ({
         url: `/device/${id}/work/${work}`,
@@ -212,6 +221,7 @@ export const {
   useUpdateSiteSyncMutation,
   useGetDevicesQuery,
   useDeleteDeviceMutation,
+  useDeleteDevicesMutation,
   useUpdateDeviceWorkMutation,
   useSetDeviceWorkMutation,
   useSetDevicesWorkMutation,

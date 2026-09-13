@@ -360,6 +360,18 @@ async def delete_device(db: AsyncSession, device: D.Device) -> D.Device:
     return device
 
 
+async def delete_devices(db: AsyncSession, devices: list[D.Device]) -> list[D.Device]:
+    """
+    Delete multiple devices in a single transaction.
+    """
+
+    for device in devices:
+        await db.delete(device)
+    await db.commit()
+
+    return devices
+
+
 async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
     """
     Iterate through all devices and check whether they are associated with a site in the database.

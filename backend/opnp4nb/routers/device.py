@@ -38,6 +38,44 @@ async def read_item(
     return liste
 
 
+@device.delete("/bulk", status_code=200, summary="Delete several devices.")
+async def delete_items(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    device_ids: list[int],
+) -> list[P.Device]:
+    """
+    Delete several devices from database in one call!
+    Admin can delete every device.
+    For each device the user must have the Site assigned to their profile
+    in order to be allowed to delete it.
+    """
+
+    devices: list[D.Device] = []
+    for device_id in device_ids:
+        device = await B.get_device(db, device_id, "bulk delete device by id")
+        B.require_site(device.site, user)
+        B.required_minimum_role(db, user, C.UserRoles.DefaultConfig)
+        devices.append(device)
+
+    await dev.delete_devices(db, devices)
+
+    results: list[P.Device] = []
+    for device in devices:
+        await syslog.add_log(
+            db,
+            MSG.DEVICE.DELETED_BY_ID.format(
+                username=user.preferred_username,
+                hostname=device.hostname,
+                serial_number=device.serial_number,
+            ),
+            preferred_username=user.preferred_username,
+        )
+        results.append(P.Device.model_validate(device))
+
+    return results
+
+
 @device.delete("/{id}", status_code=200, summary="Delete a specific device.")
 async def delete_item(
     db: Annotated[AsyncSession, Depends(get_db)],
