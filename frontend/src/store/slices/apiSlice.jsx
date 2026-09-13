@@ -80,6 +80,25 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Devices"],
     }),
+    // WorkType discriminator pattern: parameters is the work-specific payload
+    // (e.g. { work: "RELOAD", save_config: true }), or null to reset to idle (BYE).
+    setDeviceWork: build.mutation({
+      query: ({ id, parameters }) => ({
+        url: `/device/${id}`,
+        method: "PATCH",
+        body: { id, parameters },
+      }),
+      invalidatesTags: ["Devices"],
+    }),
+    setDevicesWork: build.mutation({
+      // work_types: [{ id, parameters }, ...]
+      query: (work_types) => ({
+        url: `/device/bulk`,
+        method: "PATCH",
+        body: work_types,
+      }),
+      invalidatesTags: ["Devices"],
+    }),
     getDeviceLogs: build.query({
       query: (id) => `/device/${id}/logs`,
       providesTags: ["Logs"],
@@ -194,6 +213,8 @@ export const {
   useGetDevicesQuery,
   useDeleteDeviceMutation,
   useUpdateDeviceWorkMutation,
+  useSetDeviceWorkMutation,
+  useSetDevicesWorkMutation,
   useUpdateDeviceFixMutation,
   useGetDeviceLogsQuery,
   useGetDeviceTypesQuery,
