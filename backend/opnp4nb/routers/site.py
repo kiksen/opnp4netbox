@@ -35,7 +35,7 @@ async def sync_sites_netbox(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Site]:
 
-    B.require_role(
+    B.required_minimum_role(
         db, user, C.UserRoles.Admin, detailed_message="sync sites with netbox"
     )
 

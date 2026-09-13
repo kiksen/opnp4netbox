@@ -164,21 +164,21 @@ async def test_get_role_found(db_session):
 
 
 # --------------------------------------------------------------------------- #
-# Tests – require_role / require_role2                                         #
+# Tests – required_minimum_role / required_minimum_role2                                         #
 # --------------------------------------------------------------------------- #
 
 
-async def test_require_role_ok(db_session, admin_user):
+async def test_required_minimum_role_ok(db_session, admin_user):
     """Admin-User + C.UserRoles.Admin → User zurück."""
-    result = B.require_role(db_session, admin_user, C.UserRoles.Admin)
+    result = B.required_minimum_role(db_session, admin_user, C.UserRoles.Admin)
     assert result is not None
     assert result.id == admin_user.id
 
 
-async def test_require_role_denied(db_session, admin_user):
-    """Admin-User + C.UserRoles.Reloader → PermissionDeniedError."""
+async def test_required_minimum_role_denied(db_session, limited_user):
+    """NetboxConfig-User + C.UserRoles.Admin → PermissionDeniedError."""
     with pytest.raises(PermissionDeniedError):
-        B.require_role(db_session, admin_user, C.UserRoles.Reloader)
+        B.required_minimum_role(db_session, limited_user, C.UserRoles.Admin)
 
 
 # --------------------------------------------------------------------------- #

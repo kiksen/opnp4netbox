@@ -22,7 +22,7 @@ async def get_user_roles(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[C.UserRoles]:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,

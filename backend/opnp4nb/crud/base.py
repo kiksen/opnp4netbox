@@ -229,7 +229,7 @@ async def get_role(
     return role_obj
 
 
-def require_role(
+def required_minimum_role(
     db: AsyncSession,
     user: D.User,
     minimum_required_role: C.UserRoles,
@@ -239,46 +239,18 @@ def require_role(
     """
     Input:
     * User object - currenly logged o user
-    * required_role: the minimum role required to access this route/url
+    * minimum_required_role: the minimum role required to access this route/url
 
     Return D.User
     """
 
-    match minimum_required_role:
-        case C.UserRoles.Admin:
-            posible_roles = [C.UserRoles.Admin]
+    try:
+        min_index = C.ROLE_HIERARCHY.index(minimum_required_role)
+    except ValueError:
+        raise ValueError(f"unknown minimum_required_role: {minimum_required_role!r}")
 
-        case C.UserRoles.NetboxConfig:
-            posible_roles = [C.UserRoles.NetboxConfig, C.UserRoles.Admin]
+    posible_roles = C.ROLE_HIERARCHY[: min_index + 1]
 
-        case C.UserRoles.DefaultConfig:
-            posible_roles = [
-                C.UserRoles.DefaultConfig,
-                C.UserRoles.NetboxConfig,
-                C.UserRoles.Admin,
-            ]
-
-        case C.UserRoles.Updater:
-            posible_roles = [
-                C.UserRoles.Updater,
-                C.UserRoles.DefaultConfig,
-                C.UserRoles.NetboxConfig,
-                C.UserRoles.Admin,
-            ]
-        case C.UserRoles.Reloader:
-            posible_roles = [
-                C.UserRoles.Reloader,
-                C.UserRoles.Updater,
-                C.UserRoles.DefaultConfig,
-                C.UserRoles.NetboxConfig,
-                C.UserRoles.Admin,
-            ]
-        case _:
-            raise ValueError(
-                f"unknown minimum_required_role: {minimum_required_role!r}"
-            )
-
-    print("------ ", user.role.role)
     if user.role.role not in posible_roles:
         role_str_list = [str(r.value) for r in posible_roles]
 

@@ -21,7 +21,7 @@ async def read_all_users(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.User]:
-    user = B.require_role(
+    user = B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -51,7 +51,7 @@ async def create_user(
     new_user: P.NewUser,
 ) -> P.DetailReturn:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -78,7 +78,7 @@ async def read_user_id(
     id: int,
 ) -> P.User:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -99,7 +99,7 @@ async def remove_user(
     id: int,
 ) -> P.DetailReturn:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -129,7 +129,7 @@ async def delete_user_site(
     site_slug: str,
 ) -> P.DetailReturn:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -159,7 +159,7 @@ async def put_user_role(
     role: C.UserRoles,
 ) -> P.DetailReturn:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -191,7 +191,7 @@ async def patch_user_site(
     site_slug: str,
 ) -> P.DetailReturn:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,
@@ -221,7 +221,7 @@ async def resetpassword(
     reset_password: P.ResetPassword,
 ) -> P.DetailReturn:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.Admin,

@@ -30,7 +30,7 @@ async def get_default_config_list(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> P.DeviceConfig:
 
-    B.require_role(
+    B.required_minimum_role(
         db,
         user,
         C.UserRoles.DefaultConfig,
@@ -96,7 +96,7 @@ async def get_config_id(
     id: int,
 ) -> P.DeviceConfig:
 
-    B.require_role(db, user, C.UserRoles.NetboxConfig)
+    B.required_minimum_role(db, user, C.UserRoles.NetboxConfig)
 
     device: D.Device = await B.get_device(
         db, device_id=id, detailed_message="/netbox/config/<id>"

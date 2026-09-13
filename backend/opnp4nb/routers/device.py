@@ -30,7 +30,7 @@ async def read_item(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.Device]:
 
-    B.require_role(db, user, C.UserRoles.Admin, "get_all_devices")
+    B.required_minimum_role(db, user, C.UserRoles.Admin, "get_all_devices")
     liste = await dev.get_all_devices(db)
 
     logger.debug(MSG.DEVICE.DEBUG_HALLO)
@@ -52,11 +52,7 @@ async def delete_item(
 
     device = await B.get_device(db, id, "delete device by id")
     B.require_site(device.site, user)
-    B.require_role(
-        db,
-        user,
-        [C.UserRoles.Admin, C.UserRoles.DefaultConfig, C.UserRoles.NetboxConfig],
-    )
+    B.required_minimum_role(db, user, C.UserRoles.DefaultConfig)
     await dev.delete_device(db, device)
 
     await syslog.add_log(
@@ -110,7 +106,9 @@ async def put_device_work(
     """
 
     # to set work the user needs to have at least one role assigned
-    B.require_role(db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!")
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
 
     device = await B.get_device(db, id)
     B.require_site(device.site, user)
@@ -169,10 +167,6 @@ async def fix_lost_devices(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> P.DetailReturn:
 
-    B.require_role(
-        db,
-        user,
-        [C.UserRoles.Admin],
-    )
+    B.required_minimum_role(db, user, C.UserRoles.Admin)
 
     return await dev.fix_lost_devices(db)

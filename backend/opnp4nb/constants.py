@@ -80,6 +80,18 @@ class UserRoles(Enum):
     NoPermission = "NoPermission"
 
 
+# Privilege ranking used by require_role(), highest first. A user whose role
+# appears at or before the requested minimum_required_role is allowed access.
+# NoPermission is intentionally excluded - it is never a valid minimum role.
+ROLE_HIERARCHY: list[UserRoles] = [
+    UserRoles.Admin,
+    UserRoles.NetboxConfig,
+    UserRoles.DefaultConfig,
+    UserRoles.Updater,
+    UserRoles.Reloader,
+]
+
+
 
 
 
