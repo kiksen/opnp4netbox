@@ -88,11 +88,12 @@ const MultiMenuBar = ({ selected, onDone }) => {
     <>
       <Toolbar
         disableGutters
+        variant="dense"
         sx={{
           gap: 1,
           position: "sticky",
           top: 0,
-          zIndex: 1,
+          zIndex: 2,
           // muss hier angegeben werden obwohl es default ist, sonst scheint die Tabelle durch
           backgroundColor: "background.default",
         }}
@@ -127,11 +128,11 @@ const MultiMenuBar = ({ selected, onDone }) => {
       <MutationSnackbar
         open={snackbarOpen}
         mutation_result={last_result}
-        success_message=""
+        success_message="Success"
         error_message={
           last_result.error?.data?.detail?.message ?? "Unknown error!"
         }
-        severity="error"
+        severity={last_result.isError ? "error" : "success"}
         onClose={handleCloseSnackbar}
       />
     </>
