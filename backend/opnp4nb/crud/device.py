@@ -265,6 +265,54 @@ async def update_device_work_status_byUser(
     return P.return_message(result=result)
 
 
+async def set_device_work(
+    db: AsyncSession,
+    device: D.Device,
+    user: D.User,
+    parameters: P.WorkParameters | None,
+    verbose: bool = False,
+) -> P.DetailReturn:
+    """
+    Sets new work and its parameters on a device via the WorkType discriminator payload.
+    Permission checks (site/work) are done by the caller (router).
+    parameters=None resets the device back to idle (BYE), clearing work_parameters.
+    It will not overwrite work if work_status == WORKING.
+    """
+    before_work = f"{device.work}/{device.work_status}"
+
+    if device.work_status == C.PnpWorkStatus.WORKING:
+        raise ChangeError(
+            MSG.DEVICE.WORK_IN_PROGRESS.format(
+                work=device.work, status=device.work_status
+            )
+        )
+
+    if parameters is None:
+        device.work = C.PnpWork.BYE
+        device.work_parameters = None
+    else:
+        device.work = parameters.work
+        device.work_parameters = parameters.model_dump(mode="json")
+
+    device.work_status = C.PnpWorkStatus.WAITING
+    await db.commit()
+
+    logger.info(
+        MSG.DEVICE.WORK_SET.format(
+            username=user.preferred_username,
+            serial=device.serial_number,
+            model=device.model_type,
+            before=before_work,
+            work=device.work,
+            status=device.work_status,
+        )
+    )
+
+    result = P.Device.model_validate(device).model_dump(mode="json")
+
+    return P.return_message(result=result)
+
+
 async def get_devices_for_siteSlug(
     session: AsyncSession, site_slug: str
 ) -> list[P.Device]:
@@ -324,7 +372,9 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
 
     if not default_site_slug:
         raise NotFoundError(
-            MSG.DEVICE.DEFAULT_SITE_SLUG_NOT_FOUND.format(site=config.NETBOX.DEFAULT_SITE_SLUG)
+            MSG.DEVICE.DEFAULT_SITE_SLUG_NOT_FOUND.format(
+                site=config.NETBOX.DEFAULT_SITE_SLUG
+            )
         )
 
     query = select(D.Device)

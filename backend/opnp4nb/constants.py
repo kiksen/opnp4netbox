@@ -48,7 +48,7 @@ class PnpWorkStatus(Enum):
     # FINISHED = "work finished"
 
 
-class PnpWork(Enum):
+class PnpWork(StrEnum):
     DEVICEINFO = "DEVICEINFO"
     IMAGE = "IMAGE"
     NETBOX_CONFIG = "NETBOX_CONFIG"

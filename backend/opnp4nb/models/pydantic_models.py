@@ -98,6 +98,7 @@ class Device(BaseModelConfig):
 
     work: C.PnpWork
     work_status: C.PnpWorkStatus
+    work_parameters: dict[str, Any] | None = None
     last_work_response_urn: str | None
     last_work_response_str: str | None
 
@@ -209,38 +210,124 @@ class DeviceType(BaseModelConfig):
     image_server: str | None = ""
 
 
-# class WorkReloadParameter(BaseModelConfig):
-#     """
-#     Parameter when reloading a device
-#     """
+class WorkDeviceInfoParameter(BaseModelConfig):
+    """
+    Parameters needed for device-info work
+    """
 
-#     work: Literal[C.PnpWork.RELOAD] = C.PnpWork.RELOAD
-#     save_config: bool = False
-
-
-# class WorkConfigParameter(BaseModelConfig):
-#     """
-#     Parameters needed for config-upgrade work
-#     """
-
-#     work: Literal[C.PnpWork.NETBOX_CONFIG, C.PnpWork.DEFAULT_CONFIG]
-#     apply_to: Literal["running", "startup"]
-#     reload: bool
-#     abort_on_syntax_fault: bool
+    work: Literal[C.PnpWork.DEVICEINFO] = C.PnpWork.DEVICEINFO
 
 
-# class WorkNoParameter(BaseModelConfig):
-#     work: Literal[C.PnpWork.SOME_SIMPLE_WORK] = C.PnpWork.SOME_SIMPLE_WORK
+class WorkImageParameter(BaseModelConfig):
+    """
+    Parameters needed for image-install work
+    """
+
+    work: Literal[C.PnpWork.IMAGE] = C.PnpWork.IMAGE
 
 
-# # https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
+class WorkNetboxConfigParameter(BaseModelConfig):
+    """
+    Parameters needed for config-upgrade work
+    """
+
+    work: Literal[C.PnpWork.NETBOX_CONFIG] = C.PnpWork.NETBOX_CONFIG
+    apply_to: Literal["running", "startup"]
+    reload: bool
+    abort_on_syntax_fault: bool
 
 
-# class WorkType(BaseModelConfig):
-#     """
-#     Used when a device gets new work
-#     """
+class WorkDefaultConfigParameter(BaseModelConfig):
+    """
+    Parameters needed for config-upgrade work
+    """
 
-#     id: int
-#     work: C.PnpWork
-#     parameters: None | WorkConfigParameter | WorkReloadParameter
+    work: Literal[C.PnpWork.DEFAULT_CONFIG] = C.PnpWork.DEFAULT_CONFIG
+    apply_to: Literal["running", "startup"]
+    reload: bool
+    abort_on_syntax_fault: bool
+
+
+class WorkBackoffParameter(BaseModelConfig):
+    """
+    Parameters needed for backoff work
+    """
+
+    work: Literal[C.PnpWork.BACKOFF] = C.PnpWork.BACKOFF
+
+
+class WorkByeParameter(BaseModelConfig):
+    """
+    Parameters needed for bye work
+    """
+
+    work: Literal[C.PnpWork.BYE] = C.PnpWork.BYE
+
+
+class WorkExecParameter(BaseModelConfig):
+    """
+    Parameters needed for cli-exec work
+    """
+
+    work: Literal[C.PnpWork.EXEC] = C.PnpWork.EXEC
+
+
+class WorkReloadParameter(BaseModelConfig):
+    """
+    Parameter when reloading a device
+    """
+
+    work: Literal[C.PnpWork.RELOAD] = C.PnpWork.RELOAD
+    save_config: bool = False
+
+
+class WorkTerminateParameter(BaseModelConfig):
+    """
+    Parameters needed for terminate work
+    """
+
+    work: Literal[C.PnpWork.TERMINATE] = C.PnpWork.TERMINATE
+
+
+class WorkFileTransferParameter(BaseModelConfig):
+    """
+    Parameters needed for filetransfer work
+    """
+
+    work: Literal[C.PnpWork.FILETRANSFER] = C.PnpWork.FILETRANSFER
+
+
+class WorkTopologyParameter(BaseModelConfig):
+    """
+    Parameters needed for topology work
+    """
+
+    work: Literal[C.PnpWork.TOPOLOGY] = C.PnpWork.TOPOLOGY
+
+
+# https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
+
+WorkParameters = Annotated[
+    WorkDeviceInfoParameter
+    | WorkImageParameter
+    | WorkNetboxConfigParameter
+    | WorkDefaultConfigParameter
+    | WorkBackoffParameter
+    | WorkByeParameter
+    | WorkExecParameter
+    | WorkReloadParameter
+    | WorkTerminateParameter
+    | WorkFileTransferParameter
+    | WorkTopologyParameter,
+    Field(discriminator="work"),
+]
+
+
+class WorkType(BaseModelConfig):
+    """
+    Used when a device gets new work via "set work" in the UI.
+    parameters=None resets the device back to idle (BACKOFF).
+    """
+
+    id: int  # device id
+    parameters: WorkParameters | None = None

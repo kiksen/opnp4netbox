@@ -87,6 +87,10 @@ class Device(Base):
         default=C.PnpWorkStatus.WAITING,
         nullable=False,
     )
+    # parameters belonging to the current `work` (set via the WorkType discriminator pattern)
+    work_parameters: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True, default=None
+    )
     last_work_response_urn: Mapped[str] = mapped_column(
         String(255), nullable=True, default=None
     )
