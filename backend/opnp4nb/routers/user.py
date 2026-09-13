@@ -24,7 +24,7 @@ async def read_all_users(
     user = B.require_role(
         db,
         user,
-        required_roles=C.UserRoles.Admin,
+        C.UserRoles.Admin,
         detailed_message="get_all_users",
     )
 
@@ -102,7 +102,7 @@ async def remove_user(
     B.require_role(
         db,
         user,
-        required_roles=C.UserRoles.Admin,
+        C.UserRoles.Admin,
         detailed_message="delete a user",
     )
 

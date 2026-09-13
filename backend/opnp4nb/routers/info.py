@@ -65,7 +65,7 @@ async def read_last_system_logs(
     limit: int = Query(default=20, ge=20, le=1000),
 ) -> list[P.SystemLog]:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.UserRoles.Admin)
 
     return await system_log.get_system_logs(db, limit)
 
@@ -79,7 +79,7 @@ async def read_app_log_files(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.FileListEntry]:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.UserRoles.Admin)
 
     return get_log_directory_list(config.LOG.FILEPATH, suffix=".log")
 
@@ -93,7 +93,7 @@ async def read_xml_dump_files(
     user: Annotated[D.User, Depends(authenticate_user)],
 ) -> list[P.FileListEntry]:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.UserRoles.Admin)
 
     xml_files = get_log_directory_list(config.XML_PATH, suffix=".xml")
 
@@ -112,7 +112,7 @@ async def download_log_file(
     filename: str = Query(..., description="Log filename (e.g. app.log)"),
 ) -> FileResponse:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.UserRoles.Admin)
 
     log_dir = Path(config.LOG.FILEPATH).resolve()
     requested = (log_dir / filename).resolve()
@@ -140,7 +140,7 @@ async def download_xmldump_file(
     filename: str = Query(..., description="XML filename (e.g. xxx.xml)"),
 ) -> FileResponse:
 
-    B.require_role(db, user, [C.UserRoles.Admin])
+    B.require_role(db, user, C.UserRoles.Admin)
 
     xml_dir = Path(config.XML_PATH).resolve()
     requested = (xml_dir / filename).resolve()

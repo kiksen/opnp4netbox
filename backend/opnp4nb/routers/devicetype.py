@@ -29,7 +29,7 @@ async def get_device_types(
     nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
 ) -> list[P.DeviceType]:
 
-    B.require_role(db, user, C.ROLE_UPDATER)
+    B.require_role(db, user, C.UserRoles.Updater)
 
     device_types = await dev.get_all_model_types(db)
     ret_list = await nb.get_device_types(
@@ -59,7 +59,7 @@ async def get_device_type(
     deviceType: str,
 ) -> P.DeviceType:
 
-    B.require_role(db, user, C.ROLE_UPDATER)
+    B.require_role(db, user, C.UserRoles.Updater)
 
     ret_list = await nb.get_device_types(
         [deviceType], config.NETBOX.CF_FIRMWARE_FILENAME

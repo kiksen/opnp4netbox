@@ -232,7 +232,7 @@ async def get_role(
 def require_role(
     db: AsyncSession,
     user: D.User,
-    required_roles: C.UserRoles | list[C.UserRoles],
+    minimum_required_role: C.UserRoles,
     detailed_message: str = "",
     verbose: bool = False,
 ) -> D.User:
@@ -244,14 +244,43 @@ def require_role(
     Return D.User
     """
 
-    # make sure required_roles is always a list
-    if isinstance(required_roles, C.UserRoles):
-        required_roles = [required_roles]
+    match minimum_required_role:
+        case C.UserRoles.Admin:
+            posible_roles = [C.UserRoles.Admin]
 
-    print(user.role)
+        case C.UserRoles.NetboxConfig:
+            posible_roles = [C.UserRoles.NetboxConfig, C.UserRoles.Admin]
 
-    if user.role.role not in required_roles:
-        role_str_list = [str(r.value) for r in required_roles]
+        case C.UserRoles.DefaultConfig:
+            posible_roles = [
+                C.UserRoles.DefaultConfig,
+                C.UserRoles.NetboxConfig,
+                C.UserRoles.Admin,
+            ]
+
+        case C.UserRoles.Updater:
+            posible_roles = [
+                C.UserRoles.Updater,
+                C.UserRoles.DefaultConfig,
+                C.UserRoles.NetboxConfig,
+                C.UserRoles.Admin,
+            ]
+        case C.UserRoles.Reloader:
+            posible_roles = [
+                C.UserRoles.Reloader,
+                C.UserRoles.Updater,
+                C.UserRoles.DefaultConfig,
+                C.UserRoles.NetboxConfig,
+                C.UserRoles.Admin,
+            ]
+        case _:
+            raise ValueError(
+                f"unknown minimum_required_role: {minimum_required_role!r}"
+            )
+
+    print("------ ", user.role.role)
+    if user.role.role not in posible_roles:
+        role_str_list = [str(r.value) for r in posible_roles]
 
         raise PermissionDeniedError(
             MSG.BASE.PERMISSION_DENIED_ROLE.format(
@@ -313,6 +342,16 @@ def require_site(site: D.Site, user: D.User):
 
 
 def require_work(work: D.Work, user: D.User):
+    """
+    Checks whether the specified work is assigned to the user's role.
+
+    Args:
+        work: The work to check.
+        user: The user whose role's assigned works are checked.
+
+    Raises:
+        PermissionDeniedError: If the work is not assigned to the user's role.
+    """
     if work not in user.role.works:
         raise PermissionDeniedError(
             MSG.BASE.PERMISSION_DENIED_WORK.format(

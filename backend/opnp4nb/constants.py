@@ -80,29 +80,7 @@ class UserRoles(Enum):
     NoPermission = "NoPermission"
 
 
-ROLE_ADMIN = [UserRoles.Admin]
-ROLE_DEFAULT_CONFIG = [UserRoles.Admin, UserRoles.DefaultConfig]
-ROLE_NETBOX_CONFIG = [UserRoles.Admin, UserRoles.DefaultConfig, UserRoles.NetboxConfig]
-ROLE_UPDATER = [
-    UserRoles.Admin,
-    UserRoles.DefaultConfig,
-    UserRoles.NetboxConfig,
-    UserRoles.Updater,
-]
-ROLE_RELOADER = [
-    UserRoles.Admin,
-    UserRoles.DefaultConfig,
-    UserRoles.NetboxConfig,
-    UserRoles.Updater,
-    UserRoles.Reloader,
-]
-ROLE_ALL = [
-    UserRoles.Admin,
-    UserRoles.DefaultConfig,
-    UserRoles.NetboxConfig,
-    UserRoles.Updater,
-    UserRoles.Reloader,
-]
+
 
 
 class UserType(Enum):
