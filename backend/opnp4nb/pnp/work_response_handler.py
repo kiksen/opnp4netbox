@@ -148,7 +148,7 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             ctx.data.ip_address,
             "",
         )
-    else:
+    elif config.DEFAULT_SEND_DEFAULT_CONFIG:
         message = "Default config not send: "
         message += (
             f"hostname ({ctx.data.hostname}) doesn't match {config.DEFAULT_DEVICE_NAMES}"
@@ -165,6 +165,9 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             ctx.device.id,
             message=message,
         )
+    else:
+        # Nothing do to. DEFAULT_SEND_DEFAULT_CONFIG == False
+        pass
 
 
 async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
