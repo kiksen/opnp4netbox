@@ -95,6 +95,7 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             ctx.device.site.slug or config.NETBOX.DEFAULT_SITE_SLUG,
             config.NETBOX.DEVICE_ROLE_SLUG,
             config.NETBOX.DEVICE_CREATION_DEFAULTS,
+            create_vc=True,
             default_device_names=config.DEFAULT_DEVICE_NAMES,
         )
 
