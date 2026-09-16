@@ -8,7 +8,8 @@ from netboxcustom.exceptions import (
     NetboxCustomNotFoundError,
     NetboxScopeTypeNotFound,
 )
-from netboxcustom.netboxcustom_async import AsyncNetboxCustom, DeviceType
+from netboxcustom.models import DeviceType
+from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
 from ..exceptions import (
     ChangeError,
@@ -171,6 +172,9 @@ class NetBoxAdapter(InventoryPort):
         self, hostname: str, serial_number: str
     ) -> P.DeviceConfig:
 
-        config_str = await self._nb.get_rendered_config_bySerial(serial_number)
+        # load master config if a VC is found! It has usually all interfaces
+        config_str = await self._nb.get_rendered_config_bySerial(
+            serial_number, load_vc_master=True
+        )
 
         return P.DeviceConfig(name=hostname, filename="", config=config_str.split("\n"))
