@@ -191,6 +191,21 @@ async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
 
 
 async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
+
+    if ctx.device.work == C.PnpWork.GET_RUNNING:
+        message = "Device delivered running config"
+    elif ctx.device.work == C.PnpWork.WRITE_MEM:
+        message = "Device executed 'write memory'"
+    else:
+        message = f"Devicec delifered some exec content {ctx.device.work}"
+
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        message,
+        preferred_username=C.PNP_SERVICE_USER,
+    )
+
     pass
 
 

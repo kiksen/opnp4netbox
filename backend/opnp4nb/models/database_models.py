@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, List
 from uuid import UUID, uuid4
 
-from sqlalchemy import (  # Text,
+from sqlalchemy import (
     JSON,
     Boolean,
     Column,
@@ -12,6 +12,7 @@ from sqlalchemy import (  # Text,
     Integer,
     String,
     Table,
+    Text,
     Uuid,
     inspect,
 )
@@ -106,6 +107,14 @@ class Device(Base):
 
     # Beziehung zu den Logs
     logs: Mapped[list["DeviceLog"]] = relationship(
+        back_populates="device",
+        cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
+        passive_deletes=True,  # DB verwendet ON DELETE CASCADE
+        lazy="noload",
+    )
+
+    # Beziehung zu den ExecResults
+    exec_results: Mapped[list["ExecResult"]] = relationship(
         back_populates="device",
         cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
         passive_deletes=True,  # DB verwendet ON DELETE CASCADE
@@ -400,4 +409,44 @@ class DeviceLog(Base):
             "timestamp": self.timestamp,
             "preferred_username": self.preferred_username,
             "message": self.message,
+        }
+
+
+class ExecResult(Base):
+    """
+    Stores the raw output of an executed CLI command per device (e.g. write memory, show running-config)
+    """
+
+    __tablename__ = "exec_result"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # FK mit echter CASCADE-Option in der DB
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("device.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    device: Mapped["Device"] = relationship(
+        back_populates="exec_results", passive_deletes=True, lazy="joined"
+    )
+
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    cmd: Mapped[str] = mapped_column(String(128), nullable=False)
+    result: Mapped[str] = mapped_column(Text, nullable=True)
+
+    def __repr__(self) -> str:
+        return f"ExecResult(device_id={self.device_id}, cmd={self.cmd}, timestamp={self.timestamp})"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "device_id": self.device_id,
+            "timestamp": self.timestamp,
+            "cmd": self.cmd,
+            "result": self.result,
         }

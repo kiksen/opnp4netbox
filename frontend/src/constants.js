@@ -9,6 +9,8 @@ export const DELETE = "DELETE"
 export const EXEC = "EXEC"
 export const RELOAD = "RELOAD"
 export const TOPOLOGY = "TOPOLOGY"
+export const WRITE_MEM = "WRITE_MEM"
+export const GET_RUNNING = "GET_RUNNING"
 
 
 export const WORKS_LIST = [
@@ -19,4 +21,6 @@ export const WORKS_LIST = [
     EXEC,
     RELOAD,
     TOPOLOGY,
+    WRITE_MEM,
+    GET_RUNNING,
 ];

@@ -209,6 +209,11 @@ async def post_work_response(
         )
     )
 
+    # needs to run before update_device_work_status, because it changes device.work which is part of ctx
+    handler = get_work_response_handler(pnp_response.response_urn)
+    if handler is not None:
+        await handler(ctx)
+
     # Everything is finished. The device can take new work
     # This work might be overwritten by hanlders / work_response_handlers
     await update_device_work_status(
@@ -220,10 +225,6 @@ async def post_work_response(
         pnp_response.correlator,
         verbose=True,
     )
-
-    handler = get_work_response_handler(pnp_response.response_urn)
-    if handler is not None:
-        await handler(ctx)
 
     # aktualisiert u.a. hostname wenn urn:device_info zurückkam
     await update_device(

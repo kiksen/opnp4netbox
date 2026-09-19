@@ -6,6 +6,7 @@ from pydantic import (
     UUID4,
     BaseModel,
     Field,
+    field_validator,
 )
 from pydantic.types import StringConstraints
 
@@ -179,6 +180,23 @@ class SystemLog(BaseModelConfig):
     data: dict[str, Any] | None
 
 
+class ExecResult(BaseModelConfig):
+    id: int
+    timestamp: datetime
+    device_id: int
+    cmd: str
+    result: list[str]
+
+    @field_validator("result", mode="before")
+    @classmethod
+    def split_result(cls, v: str | list[str] | None) -> list[str]:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return v.splitlines()
+
+
 class ConfigJson(BaseModel):
     """
     Docstring for ConfigJson:
@@ -307,6 +325,22 @@ class WorkTopologyParameter(BaseModelConfig):
     work: Literal[C.PnpWork.TOPOLOGY] = C.PnpWork.TOPOLOGY
 
 
+class WorkWriteMemParameter(BaseModelConfig):
+    """
+    Parameters needed for topology work
+    """
+
+    work: Literal[C.PnpWork.WRITE_MEM] = C.PnpWork.WRITE_MEM
+
+
+class WorkGetRunningParameter(BaseModelConfig):
+    """
+    Parameters needed for topology work
+    """
+
+    work: Literal[C.PnpWork.GET_RUNNING] = C.PnpWork.GET_RUNNING
+
+
 # https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
 
 WorkParameters = Annotated[
@@ -320,7 +354,9 @@ WorkParameters = Annotated[
     | WorkReloadParameter
     | WorkTerminateParameter
     | WorkFileTransferParameter
-    | WorkTopologyParameter,
+    | WorkTopologyParameter
+    | WorkWriteMemParameter
+    | WorkGetRunningParameter,
     Field(discriminator="work"),
 ]
 

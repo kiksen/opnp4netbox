@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
@@ -8,6 +8,7 @@ from ..authenticate import authenticate_user
 from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
+from ..crud import exec_result as execres
 from ..crud import system_log as syslog
 from ..dependencies import get_db, get_inventory_adapter
 from ..helper.logging_config import logger
@@ -228,6 +229,24 @@ async def read_last_logs(
     B.require_site(device.site, user)
 
     return await devlog.get_last_logs(db, device.id)
+
+
+@device.get(
+    "/{id}/exec-results",
+    summary="Get last 10 exec results",
+)
+async def read_last_exec_results(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+    n: int = Query(default=10, ge=1, le=1000),
+) -> list[P.ExecResult]:
+
+    device = await B.get_device(db, id)
+
+    B.require_site(device.site, user)
+
+    return await execres.get_exec_results(db, device.id, n)
 
 
 @device.get(

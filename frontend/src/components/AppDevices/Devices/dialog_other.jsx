@@ -16,6 +16,8 @@ import {
   IMAGE,
   RELOAD,
   TOPOLOGY,
+  WRITE_MEM,
+  GET_RUNNING,
 } from "../../../constants";
 
 function OtherDialog({
@@ -63,6 +65,14 @@ function OtherDialog({
   } else if (clicked_option === RELOAD) {
     title = "Prepare a job to tell the device to reload itself?";
     description = "Your device will pick up an reload job.";
+  } else if (clicked_option === WRITE_MEM) {
+    title = "Prepare a job to write running-config to startup-config?";
+    description =
+      "Your device will pick up a job to save its running configuration to memory (write memory).";
+  } else if (clicked_option === GET_RUNNING) {
+    title = "Prepare a job to fetch the running configuration?";
+    description =
+      "Your device will pick up a job to send its current running configuration.";
   } else {
     title = `Some error occured! -> ${clicked_option} was clicked.`;
   }

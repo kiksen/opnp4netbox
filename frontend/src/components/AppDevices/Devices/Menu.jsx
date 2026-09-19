@@ -24,6 +24,8 @@ import {
   EXEC,
   RELOAD,
   TOPOLOGY,
+  WRITE_MEM,
+  GET_RUNNING,
   WORKS_LIST,
 } from "../../../constants.js";
 
@@ -45,6 +47,18 @@ const options = [
     label: "Send default config",
     value: DEFAULT_CONFIG,
     needs_netbox: false,
+    divider: true,
+  },
+  {
+    label: "Write mem",
+    value: WRITE_MEM,
+    needs_netbox: true,
+    divider: false,
+  },
+  {
+    label: "Get running config",
+    value: GET_RUNNING,
+    needs_netbox: true,
     divider: true,
   },
   // { label: "---2", value: "---2", needs_netbox: false },
@@ -171,7 +185,9 @@ export function LongMenu() {
       option === DEVICEINFO ||
       option === TOPOLOGY ||
       option == EXEC ||
-      option == RELOAD
+      option == RELOAD ||
+      option == WRITE_MEM ||
+      option == GET_RUNNING
     ) {
       // Dialog einblenden
       setOpenOtherDialog(true);
@@ -231,7 +247,7 @@ export function LongMenu() {
         slotProps={{
           paper: {
             style: {
-              maxHeight: ITEM_HEIGHT * 6,
+              maxHeight: ITEM_HEIGHT * options.length,
               width: "27ch",
             },
           },

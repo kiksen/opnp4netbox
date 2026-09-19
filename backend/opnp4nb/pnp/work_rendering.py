@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from fastapi import Response
 from fastapi.templating import Jinja2Templates
@@ -35,6 +35,8 @@ async def render_jinja_template(
         C.PnpWork.TERMINATE: "terminate_pnp.xml",
         C.PnpWork.FILETRANSFER: "filetransfer.xml",
         C.PnpWork.TOPOLOGY: "topology.xml",
+        C.PnpWork.WRITE_MEM: "exec.xml",
+        C.PnpWork.GET_RUNNING: "exec.xml",
     }
     rendered_xml_str: str = jinja_templates.get_template(mapping[work]).render(
         jinja_data
@@ -79,12 +81,12 @@ async def render_image(ctx: WorkContext[PnpWorkRequest]) -> Response:
             "destination": destFilename,
         }
     )
-    print("JINJA for Netbox: ", jinja_data)
+    print(f"JINJA for Netbox: {jinja_data}")
     return await render_jinja_template(C.PnpWork.IMAGE, jinja_data)
 
 
 async def render_default_config(
-    ctx: WorkContext[PnpWorkRequest | PnpResponseT],
+    ctx: WorkContext[PnpWorkRequest],
 ) -> Response:
     params = ctx.device.work_parameters or {}
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
@@ -137,8 +139,21 @@ async def render_filetransfer(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.FILETRANSFER, jinja_data)
 
 
-async def render_work(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    mapping = {
+async def render_write_mem(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data["command"] = "write memory"
+    return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
+
+
+async def render_get_running(ctx: WorkContext[PnpWorkRequest]) -> Response:
+
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data["command"] = "show running-config"
+    return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
+
+
+async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
+    mapping: dict[C.PnpWork, Any] = {
         C.PnpWork.BYE: render_bye,
         C.PnpWork.DEVICEINFO: render_device_info,
         C.PnpWork.IMAGE: render_image,
@@ -150,6 +165,8 @@ async def render_work(ctx: WorkContext[PnpWorkRequest]) -> Response:
         C.PnpWork.TERMINATE: render_terminate,
         C.PnpWork.FILETRANSFER: render_filetransfer,
         C.PnpWork.TOPOLOGY: render_topology,
+        C.PnpWork.WRITE_MEM: render_write_mem,
+        C.PnpWork.GET_RUNNING: render_get_running,
     }
     handler = mapping[ctx.device.work]
     return await handler(ctx)

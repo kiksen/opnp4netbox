@@ -157,6 +157,10 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     info_work = D.Work(work=C.PnpWork.DEVICEINFO, description="Get device information")
     exec_work = D.Work(work=C.PnpWork.EXEC, description="Run show commands")
     topology_work = D.Work(work=C.PnpWork.TOPOLOGY, description="Get device topology")
+    get_running_work = D.Work(
+        work=C.PnpWork.GET_RUNNING, description="Get running config"
+    )
+    write_mem = D.Work(work=C.PnpWork.WRITE_MEM, description="Write running config!")
     # review if pause needs to be here.
     all_works = [
         # pause_work,
@@ -167,6 +171,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
         info_work,
         exec_work,
         topology_work,
+        get_running_work,
+        write_mem,
     ]
 
     for work in all_works:
@@ -191,6 +197,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, default_role, info_work, verbose)
     await attach_work_to_role(db, default_role, exec_work, verbose)
     await attach_work_to_role(db, default_role, topology_work, verbose)
+    await attach_work_to_role(db, default_role, write_mem, verbose)
+    await attach_work_to_role(db, default_role, get_running_work, verbose)
     # attach_work_to_role(db, default_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
@@ -202,7 +210,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, config_role, info_work, verbose)
     await attach_work_to_role(db, config_role, exec_work, verbose)
     await attach_work_to_role(db, config_role, topology_work, verbose)
-
+    await attach_work_to_role(db, config_role, write_mem, verbose)
+    await attach_work_to_role(db, config_role, get_running_work, verbose)
     # attach_work_to_role(db, config_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
@@ -211,14 +220,14 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, image_role, reload_work, verbose)
     await attach_work_to_role(db, image_role, info_work, verbose)
     await attach_work_to_role(db, image_role, topology_work, verbose)
-    # attach_work_to_role(db, image_role, pause_work, verbose)
+    await attach_work_to_role(db, image_role, write_mem, verbose)
 
     print("------------------------------------------------------------------")
     print(f"Attach all works to role {reloader_role}")
     await attach_work_to_role(db, reloader_role, reload_work, verbose)
     await attach_work_to_role(db, reloader_role, info_work, verbose)
     await attach_work_to_role(db, reloader_role, topology_work, verbose)
-    # attach_work_to_role(db, reloader_role, pause_work, verbose)
+    await attach_work_to_role(db, reloader_role, write_mem, verbose)
 
     await db.close()
 
