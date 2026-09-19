@@ -60,6 +60,8 @@ class PnpWork(StrEnum):
     TERMINATE = "TERMINATE"
     FILETRANSFER = "FILETRANSFER"
     TOPOLOGY = "TOPOLOGY"
+    WRITE_MEM = "WRITE_MEM"
+    GET_RUNNING = "GET_RUNNING"
 
 
 # Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that
@@ -90,9 +92,6 @@ ROLE_HIERARCHY: list[UserRoles] = [
     UserRoles.Updater,
     UserRoles.Reloader,
 ]
-
-
-
 
 
 class UserType(Enum):
