@@ -2,7 +2,6 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import jwt
-from rich import print as print
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +15,7 @@ from ..exceptions import (
     WrongValueError,
 )
 from ..helper.password import PasswordHash
+from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P

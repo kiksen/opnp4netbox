@@ -1,3 +1,6 @@
+import subprocess
+from pathlib import Path
+
 import typer
 from async_typer import AsyncTyper
 from rich.console import Console
@@ -16,6 +19,12 @@ app = AsyncTyper(no_args_is_help=True)
 user_app = AsyncTyper(no_args_is_help=True)
 app.add_typer(user_app, name="user")
 console = Console()
+
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _run_alembic(*args: str) -> None:
+    subprocess.run(["uv", "run", "alembic", *args], cwd=BACKEND_ROOT, check=True)
 
 
 def _parse_role(role: str) -> C.UserRoles:
@@ -211,14 +220,20 @@ async def remove(email: str):
 async def dropdatabase(
     yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt"),
 ):
-    """Drop and recreate the entire database (all data will be lost!)."""
+    """Drop all tables, re-run Alembic migrations from scratch, and reseed defaults."""
     if not yes:
         typer.confirm("This will delete ALL data. Continue?", abort=True)
 
     async with get_db_cli() as db:
-        await database.create_db_and_tables(db, database.engine, drop_tables=True)
+        await database.reset_database(database.engine)
 
-    typer.echo("Database dropped and recreated.")
+    _run_alembic("upgrade", "head")
+
+    async with get_db_cli() as db:
+        await database.seed_defaults(db)
+        await database.create_initial_admin(db)
+
+    typer.echo("Database dropped, migrated, and reseeded.")
 
 
 def main():

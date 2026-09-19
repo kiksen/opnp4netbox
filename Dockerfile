@@ -36,7 +36,13 @@ RUN uv sync --frozen --no-dev
 COPY --from=frontend /frontend/dist/index.html ./opnp4nb/spa/assets/
 COPY --from=frontend /frontend/dist/assets/ ./opnp4nb/spa/assets/
 
+RUN chmod +x docker-entrypoint.sh
+
 EXPOSE 8000
+
+# Runs `alembic upgrade head` before starting the app, so the DB schema is
+# always migrated to match this image's version on container start.
+ENTRYPOINT ["./docker-entrypoint.sh"]
 
 # --proxy-headers/--forwarded-allow-ips: trust X-Forwarded-Proto/-For from a TLS-terminating
 # reverse proxy in front of this container (e.g. deploy/caddy). Only safe because the app

@@ -7,6 +7,7 @@ from netboxcustom.models import DeviceType
 from .. import constants as C
 from ..config import config
 from ..helper.files import dump_xml_to_file
+from ..helper.print import print as print
 from ..models.pnp_models import PnpResponseT, PnpWorkRequest
 from ..models.work_pnp_context import WorkContext
 
@@ -15,7 +16,9 @@ jinja_templates: Jinja2Templates = Jinja2Templates(
 )
 
 
-async def render_jinja_template(work: C.PnpWork, jinja_data: dict[str, Any]) -> Response:
+async def render_jinja_template(
+    work: C.PnpWork, jinja_data: dict[str, Any]
+) -> Response:
     """
     Renderes the work template using jinja data as data-parameter
     Returns a FastAPI Response Object
@@ -80,23 +83,34 @@ async def render_image(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.IMAGE, jinja_data)
 
 
-async def render_default_config(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
+async def render_default_config(
+    ctx: WorkContext[PnpWorkRequest | PnpResponseT],
+) -> Response:
+    params = ctx.device.work_parameters or {}
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
         {
             "config_http_server": config.API_URL,
             "default_config_file": f"download/default/{ctx.device.uuid}",
+            "target_config": params.get("apply_to", "running"),
+            "reload": params.get("reload", False),
+            "save_config": "true" if params.get("save_config", False) else "false",
         }
     )
+    print(jinja_data)
     return await render_jinja_template(C.PnpWork.DEFAULT_CONFIG, jinja_data)
 
 
 async def render_netbox_config(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    params = ctx.device.work_parameters or {}
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
         {
             "config_http_server": config.API_URL,
             "default_config_file": f"download/config/uuid/{ctx.device.uuid}",
+            "target_config": params.get("apply_to", "running"),
+            "reload": params.get("reload", False),
+            "save_config": "true" if params.get("save_config", False) else "false",
         }
     )
     return await render_jinja_template(C.PnpWork.NETBOX_CONFIG, jinja_data)

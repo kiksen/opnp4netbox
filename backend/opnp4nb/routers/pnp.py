@@ -1,11 +1,9 @@
 import xmltodict
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import ValidationError
-from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
-from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log
 from ..crud.device import (

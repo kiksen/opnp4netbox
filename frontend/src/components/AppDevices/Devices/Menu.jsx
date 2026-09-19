@@ -11,7 +11,7 @@ import ImageUpgradeDialog from "./dialog_image.jsx";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  useUpdateDeviceWorkMutation,
+  useSetDeviceWorkMutation,
   useDeleteDeviceMutation,
 } from "../../../store/slices/apiSlice.jsx";
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
@@ -84,7 +84,7 @@ export function LongMenu() {
   const siteObj = useSelector((state) => state.app.selected_site_obj);
   const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
-  const [updateWork, result_updateWork] = useUpdateDeviceWorkMutation();
+  const [setDeviceWork, result_setDeviceWork] = useSetDeviceWorkMutation();
   const [snackBarWorkOpen, setSnackbarWorkOpen] = useState(false);
 
   const [deleteDevice, result_DeleteDevice] = useDeleteDeviceMutation();
@@ -98,10 +98,10 @@ export function LongMenu() {
 
   useEffect(() => {
     // Show snackbar if user set new work, but an error occured
-    if (result_updateWork.status !== "uninitialized") {
+    if (result_setDeviceWork.status !== "uninitialized") {
       setSnackbarWorkOpen(true);
     }
-  }, [result_updateWork.isError]);
+  }, [result_setDeviceWork.isError]);
 
   useEffect(() => {
     //console.log("RENDER deviceObj:", deviceObj);
@@ -112,16 +112,16 @@ export function LongMenu() {
     setSnackbarWorkOpen(false);
   };
 
-  const handleYes = (option) => {
+  const handleYes = (option, parameters = {}) => {
     /* Is executed if the user clicks Yes in the model window.
-       Is used to update work of a device 
+       Is used to update work of a device
      */
 
     //console.log("Option ", option);
 
     /* if clicked option is a pnp work (see constants.py) in opnp4nb backend */
     if (WORKS_LIST.includes(option)) {
-      updateWork({ id: deviceObj.id, work: option });
+      setDeviceWork({ id: deviceObj.id, parameters: { work: option, ...parameters } });
     }
 
     if (option == DELETE) {
@@ -257,10 +257,10 @@ export function LongMenu() {
 
       <MutationSnackbar
         open={snackBarWorkOpen}
-        mutation_result={result_updateWork}
+        mutation_result={result_setDeviceWork}
         success_message=""
         error_message={
-          result_updateWork.error?.data?.detail?.message ?? "Unknown error!"
+          result_setDeviceWork.error?.data?.detail?.message ?? "Unknown error!"
         }
         severity="error"
         onClose={handleCloseSnackbar}

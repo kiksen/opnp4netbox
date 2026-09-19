@@ -1,12 +1,12 @@
 from typing import Literal
 
-from rich import print as print
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..helper.data_helper import _cut_message
 from ..helper.logging_config import logger
+from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P

@@ -235,6 +235,7 @@ class WorkNetboxConfigParameter(BaseModelConfig):
     apply_to: Literal["running", "startup"]
     reload: bool
     abort_on_syntax_fault: bool
+    save_config: bool = False
 
 
 class WorkDefaultConfigParameter(BaseModelConfig):
@@ -246,6 +247,7 @@ class WorkDefaultConfigParameter(BaseModelConfig):
     apply_to: Literal["running", "startup"]
     reload: bool
     abort_on_syntax_fault: bool
+    save_config: bool = False
 
 
 class WorkBackoffParameter(BaseModelConfig):

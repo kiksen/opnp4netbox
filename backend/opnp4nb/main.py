@@ -8,16 +8,16 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
-# from netboxcustom.netboxcustom import NetboxCustomBase
-# from netboxcustom.netboxcustom_async import NetboxAsyncClient
-from rich import print as print
-
 from . import database
 from .config import config, create_directories, validate_database_url
 from .crud.site import sync_sites_with_netbox
-from .database import create_db_and_tables, create_initial_admin
+from .database import create_initial_admin, seed_defaults
 from .exceptions import ServiceError
 from .helper.logging_config import logger, setup_logging
+
+# from netboxcustom.netboxcustom import NetboxCustomBase
+# from netboxcustom.netboxcustom_async import NetboxAsyncClient
+from .helper.print import print as print
 from .routers.device import device
 from .routers.devicetype import devicetype
 from .routers.download import download
@@ -36,9 +36,7 @@ async def lifespan(app: FastAPI):
     create_directories(config)
     setup_logging()
     async with database.asyncLocalSession() as db:
-        await create_db_and_tables(
-            database.asyncLocalSession(), database.engine, drop_tables=False
-        )
+        await seed_defaults(db)
         await create_initial_admin(db)
 
     try:

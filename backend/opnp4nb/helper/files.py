@@ -7,7 +7,6 @@ from typing import Any
 import xmltodict
 from lxml import etree
 from pydantic import ValidationError
-from rich import print as print
 
 from .. import constants as C
 from ..config import config
@@ -16,6 +15,7 @@ from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import pnp_models as PNP
 from ..models import pydantic_models as P
+from .print import print as print
 
 
 def load_config_file(

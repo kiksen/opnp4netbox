@@ -1,13 +1,13 @@
 from typing import Any
 from uuid import UUID
 
-from rich import print as print
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..crud import base as B
 from ..exceptions import AlreadyExistsError
+from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P

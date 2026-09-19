@@ -2,7 +2,6 @@ from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
-from rich import print as print
 from sqlalchemy import distinct, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +12,7 @@ from ..config import config
 from ..crud import base as B
 from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
+from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
@@ -119,7 +119,12 @@ async def update_device(
     # if data.correlator:
     # device.correlator = pnpResponse.correlator
 
-    device.last_work_response_str = pnpResponse.response_result
+    # maximum length 255 chars
+    device.last_work_response_str = (
+        pnpResponse.response_result[:255]
+        if len(pnpResponse.response_result) > 255
+        else pnpResponse.response_result
+    )
 
     if pnpResponse.response_urn:
         device.last_work_response_urn = pnpResponse.response_urn

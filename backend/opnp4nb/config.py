@@ -7,8 +7,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, computed_field
 from pydantic_settings import BaseSettings
-from rich import print
 from sqlalchemy import URL, make_url
+
+from .helper.print import print as print
 
 GLOBAL_BASE_DIR = Path(__file__).resolve().parent
 

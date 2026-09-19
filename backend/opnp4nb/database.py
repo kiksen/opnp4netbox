@@ -2,7 +2,6 @@ import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from rich import print as print
 from sqlalchemy import delete, inspect, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import (
@@ -25,6 +24,7 @@ from .crud.work_role import (
 )
 from .exceptions import AlreadyExistsError, ChangeError
 from .helper.logging_config import logger
+from .helper.print import print as print
 from .models import database_models as D
 from .models import pydantic_models as P
 
@@ -74,6 +74,17 @@ async def init_db() -> None:
         os._exit(1)
 
 
+async def reset_database(engine: AsyncEngine) -> None:
+    """
+    Drop all app tables plus Alembic's own bookkeeping table, leaving a
+    completely empty database. Caller must re-run `alembic upgrade head`
+    and reseed afterwards (see manager.py's dropdatabase command).
+    """
+    async with engine.begin() as conn:
+        await conn.run_sync(D.Base.metadata.drop_all)
+        await conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
+
+
 async def create_db_and_tables(
     db: AsyncSession,
     engine: AsyncEngine,
@@ -81,7 +92,11 @@ async def create_db_and_tables(
     verbose: bool = False,
 ):
     """
-    Kann direkt von Tests gerufen werden oder über den wrapper create_Db_and_tables_prod ohne
+    Test-only helper: create (optionally drop-then-create) all tables
+    directly from SQLAlchemy metadata, then seed defaults. Used by
+    tests/conftest.py for fast, ephemeral test databases. Production/dev
+    schema is managed via Alembic migrations (see alembic/), NOT this
+    function - main.py's lifespan calls seed_defaults() directly instead.
     """
     if drop_tables:
         print("Drop them baby!")
@@ -99,6 +114,15 @@ async def create_db_and_tables(
         # D.Base.metadata.create_all(engine)
         await conn.run_sync(D.Base.metadata.create_all)
 
+    await seed_defaults(db, verbose)
+
+
+async def seed_defaults(db: AsyncSession, verbose: bool = False):
+    """
+    Idempotently ensure default Roles/Works exist and are attached. Safe to
+    call on every app startup. Not responsible for schema - that's Alembic's
+    job (see alembic/).
+    """
     print(f"SQL Session {db.bind.url}")
 
     # crate Roles

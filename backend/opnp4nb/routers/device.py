@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
@@ -12,6 +11,7 @@ from ..crud import device_log as devlog
 from ..crud import system_log as syslog
 from ..dependencies import get_db, get_inventory_adapter
 from ..helper.logging_config import logger
+from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P

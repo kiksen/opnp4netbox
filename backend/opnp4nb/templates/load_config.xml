@@ -6,8 +6,17 @@
         <source>
           <location>{{ config_http_server }}{{ default_config_file }}</location>
         </source>
+        <applyTo>{{ target_config }}</applyTo> 
       </copy>
     </config>
+    {% if reload %}
+    <reload>
+        <reason>Config upload by opnp4netbox!</reason>
+        <delayIn>5</delayIn>
+        <saveConfig>{{ save_config }}</saveConfig>
+    </reload>
+    {% else %}
     <noReload/>
+    {% endif %}
   </request>
 </pnp>

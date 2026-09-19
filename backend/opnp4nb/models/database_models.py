@@ -2,7 +2,6 @@ from datetime import datetime, timezone
 from typing import Any, List
 from uuid import UUID, uuid4
 
-from rich import print as print
 from sqlalchemy import (  # Text,
     JSON,
     Boolean,
@@ -19,6 +18,7 @@ from sqlalchemy import (  # Text,
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .. import constants as C
+from ..helper.print import print as print
 from . import pydantic_models as P
 
 
@@ -95,7 +95,7 @@ class Device(Base):
         String(255), nullable=True, default=None
     )
     last_work_response_str: Mapped[str] = mapped_column(
-        String(255), nullable=True, default=None
+        String(512), nullable=True, default=None
     )
 
     # war mal:         JSON, nullable=False, default=lambda: []

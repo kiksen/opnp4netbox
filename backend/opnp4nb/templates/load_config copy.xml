@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+  <request correlator="{{ correlator }}" xmlns="urn:cisco:pnp:config-upgrade">
+    <config details="all">
+      <copy>
+        <source>
+          <location>{{ config_http_server }}{{ default_config_file }}</location>
+        </source>
+        <applyTo>{{ target_config }}</applyTo> <!-- startup or running -->
+        <!-- <abortOnSyntaxFault/> -->
+      </copy>
+    </config>
+    {% if reload %}
+    <reload>
+        <reason>Config upload by opnp4netbox!</reason>
+        <delayIn>45</delayIn>
+        <saveConfig>{{ save_config }}</saveConfig>
+    </reload>
+    {% else %}
+    <noReload />
+    {% endif %}
+  </request>
+</pnp>
+
+<!--
+    <noReload/>
+
+<applyTo>startup</applyTo>
+    </copy>
+</config>
+
+-->

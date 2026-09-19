@@ -5,7 +5,6 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKClient
 from jwt.exceptions import PyJWTError
 from pydantic import ValidationError
-from rich import print as print
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import constants as C
@@ -15,6 +14,7 @@ from .crud import user as U
 from .dependencies import get_db
 from .exceptions import NotFoundError, WrongValueError
 from .helper.logging_config import logger
+from .helper.print import print as print
 from .messages import MSG
 from .models import database_models as D
 from .models.jwt_model import JWTTokenBase

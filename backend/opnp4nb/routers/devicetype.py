@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from rich import print as print
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +10,7 @@ from ..config import config
 from ..crud import base as B
 from ..crud import device as dev
 from ..dependencies import get_db, get_inventory_adapter
+from ..helper.print import print as print
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
