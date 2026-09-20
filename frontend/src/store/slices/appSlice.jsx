@@ -6,6 +6,10 @@ export const appSlice = createSlice({
     selected_site_obj: null,
     selected_device_obj: null,
     selected_user_obj: null,
+    selected_config_obj: null,
+    // the config editor has unsaved changes - lives here and not in the editor
+    // so that the config list can block a selection change
+    config_is_dirty: false,
     logged_on_user: null,
     roles: [],
     token: null,
@@ -19,6 +23,12 @@ export const appSlice = createSlice({
     },
     setUserObj: (state, action) => {
       state.selected_user_obj = action.payload;
+    },
+    setConfigObj: (state, action) => {
+      state.selected_config_obj = action.payload;
+    },
+    setConfigDirty: (state, action) => {
+      state.config_is_dirty = action.payload;
     },
     setLoggedOnUser: (state, action) => {
       state.logged_on_user = action.payload;
@@ -40,6 +50,8 @@ export const {
   setSiteObj,
   setDeviceObj,
   setUserObj,
+  setConfigObj,
+  setConfigDirty,
   setLoggedOnUser,
   setRoles,
   setToken,

@@ -118,6 +118,19 @@ class MSG:
         # routers/login.py
         LOGGED_IN = "{username} logged in!"
 
+    class CONFIG:
+        # crud/config_file.py
+        NOT_FOUND_BY_ID = "Config with ID {id} not found!"
+        ALREADY_EXISTS = "A config named '{name}' already exists!"
+        TOO_LARGE = "Config is too large: {size} characters (max {max})."
+        CREATED = "Created config '{name}'"
+        UPDATED = "Updated config '{name}'"
+        DELETED = "Config '{name}' was deleted!"
+        # routers/config_file.py - system log
+        LOG_CREATED = "created config '{name}'"
+        LOG_UPDATED = "updated config '{name}'"
+        LOG_DELETED = "deleted config '{name}'"
+
     class BASE:
         GET_SITES = "get_sites [{detail}]: {site}"
         GET_USER = "get_user [{detail}]: {user}"

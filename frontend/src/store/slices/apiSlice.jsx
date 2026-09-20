@@ -45,7 +45,16 @@ const dynamicFetchBaseQuery = (args, api, extraOptions) => {
 export const pnpApi = createApi({
   reducerPath: "pnpApi",
   baseQuery: dynamicFetchBaseQuery,
-  tagTypes: ["Devices", "Logs", "Users", "User", "Sites", "ExecResults"],
+  tagTypes: [
+    "Devices",
+    "Logs",
+    "Users",
+    "User",
+    "Sites",
+    "ExecResults",
+    "Configs",
+    "Config",
+  ],
 
   endpoints: (build) => ({
     getSites: build.query({
@@ -218,6 +227,38 @@ export const pnpApi = createApi({
         body: { preferred_username: username, password_clear: password },
       }),
     }),
+
+    getConfigs: build.query({
+      query: () => `/config`,
+      providesTags: ["Configs"],
+    }),
+    getConfig: build.query({
+      query: (id) => `/config/${id}`,
+      providesTags: ["Config"],
+    }),
+    createConfig: build.mutation({
+      query: (new_config) => ({
+        url: `/config`,
+        method: "POST",
+        body: new_config,
+      }),
+      invalidatesTags: ["Configs"],
+    }),
+    updateConfig: build.mutation({
+      query: ({ id, name, description, content }) => ({
+        url: `/config/${id}`,
+        method: "PUT",
+        body: { name, description, content },
+      }),
+      invalidatesTags: ["Configs", "Config"],
+    }),
+    deleteConfig: build.mutation({
+      query: ({ id }) => ({
+        url: `/config/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Configs", "Config"],
+    }),
   }), // endpoints
 }); // createApi
 
@@ -251,4 +292,9 @@ export const {
   useUpdateLoginMutation,
   useResetPasswordMutation,
   useCreateUserMutation,
+  useGetConfigsQuery,
+  useGetConfigQuery,
+  useCreateConfigMutation,
+  useUpdateConfigMutation,
+  useDeleteConfigMutation,
 } = pnpApi;

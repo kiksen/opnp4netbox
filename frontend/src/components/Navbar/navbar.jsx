@@ -9,6 +9,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import DescriptionIcon from "@mui/icons-material/Description";
 import RouterIcon from "@mui/icons-material/Router";
 import SettingsIcon from "@mui/icons-material/Settings";
+import ArticleIcon from "@mui/icons-material/Article";
 
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
@@ -86,6 +87,13 @@ const Navbar = () => {
           component={Link}
           to="/users"
           icon={<PeopleIcon />}
+        />
+        <BottomNavigationAction
+          label="Configs"
+          value="/configs"
+          component={Link}
+          to="/configs"
+          icon={<ArticleIcon />}
         />
         <BottomNavigationAction
           label="settings"

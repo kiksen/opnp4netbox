@@ -197,6 +197,50 @@ class ExecResult(BaseModelConfig):
         return v.splitlines()
 
 
+class ConfigFile(BaseModelConfig):
+    """
+    Read model for the standalone cisco config files (table "config").
+
+    content is a plain str - not a list[str] like ExecResult.received_text or
+    DeviceConfig.config. Those two are read-only artifacts which are printed
+    line by line, this one is a round-trip value: the editor sends it back
+    unchanged and splitlines()/join() would eat a trailing newline, so a saved
+    file would never compare equal to what was sent.
+    """
+
+    id: int
+    name: str
+    description: str | None = None
+    content: str = ""
+    created: datetime
+    updated: datetime
+
+
+class NewConfigFile(BaseModel):
+    """
+    Body of POST /config
+    """
+
+    name: Annotated[
+        str, StringConstraints(min_length=1, max_length=75, strip_whitespace=True)
+    ]
+    description: Annotated[str, StringConstraints(max_length=255)] | None = None
+    content: str = ""
+
+
+class UpdateConfigFile(BaseModel):
+    """
+    Body of PUT /config/{id} - the editor always sends the whole resource back,
+    so this is a full replacement and name is required.
+    """
+
+    name: Annotated[
+        str, StringConstraints(min_length=1, max_length=75, strip_whitespace=True)
+    ]
+    description: Annotated[str, StringConstraints(max_length=255)] | None = None
+    content: str = ""
+
+
 class ConfigJson(BaseModel):
     """
     Docstring for ConfigJson:

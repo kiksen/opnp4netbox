@@ -16,6 +16,7 @@ from sqlalchemy import (
     Uuid,
     inspect,
 )
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .. import constants as C
@@ -453,3 +454,61 @@ class ExecResult(Base):
             "exec_send": self.exec_send,
             "received_text": self.received_text,
         }
+
+
+class ConfigFile(Base):
+    """
+    Standalone cisco configuration file, created and edited in the web-ui.
+    It is intentionally NOT linked to a device or a site - it is a free
+    standing library of config snippets / templates.
+    """
+
+    __tablename__ = "config"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    name: Mapped[str] = mapped_column(String(75), nullable=False, unique=True)
+    description: Mapped[str] = mapped_column(String(255), nullable=True)
+
+    # MySQL TEXT is only 64KB and truncates silently in non strict mode.
+    # MEDIUMTEXT gives us 16MB, sqlite/postgres use their unbounded TEXT.
+    content: Mapped[str] = mapped_column(
+        Text().with_variant(mysql.MEDIUMTEXT(), "mysql"),
+        nullable=False,
+        default="",
+    )
+
+    created: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    def __repr__(self) -> str:
+        return f"ConfigFile(id={self.id}, name={self.name}, size={len(self.content or '')})"
+
+    def as_dict(self, content: bool = False) -> dict[str, Any]:
+        """
+        The content is left out by default because this dict ends up in
+        SystemLog.data (a JSON column) - a whole running-config would blow
+        up the log table. Only the size is logged.
+        """
+        result: dict[str, Any] = {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "size": len(self.content or ""),
+            "created": self.created.isoformat() if self.created else None,
+            "updated": self.updated.isoformat() if self.updated else None,
+        }
+
+        if content:
+            result["content"] = self.content
+
+        return result

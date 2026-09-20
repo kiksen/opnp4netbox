@@ -17,6 +17,7 @@ import AppUsers from "./components/AppUsers/AppUsers.jsx";
 import AppLogs from "./components/AppLogs/AppLogs.jsx";
 import AppDevices from "./components/AppDevices/AppDevices.jsx";
 import AppSettings from "./components/AppSettings/AppSettings.jsx";
+import AppConfigs from "./components/AppConfigs/AppConfigs.jsx";
 
 function MainLayout() {
   //const [count, setCount] = useState(0)
@@ -126,6 +127,7 @@ function App() {
         <Route path="/" element={<AppDevices />} />
         <Route path="/logs" element={<AppLogs />} />
         <Route path="/users" element={<AppUsers />} />
+        <Route path="/configs" element={<AppConfigs />} />
         <Route path="/settings" element={<AppSettings />} />
         <Route path="*" element={<AppDevices />} />
       </Route>

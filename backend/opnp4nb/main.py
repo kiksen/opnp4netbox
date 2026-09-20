@@ -18,6 +18,7 @@ from .helper.logging_config import logger, setup_logging
 # from netboxcustom.netboxcustom import NetboxCustomBase
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from .helper.print import print as print
+from .routers.config_file import config_file
 from .routers.device import device
 from .routers.devicetype import devicetype
 from .routers.download import download
@@ -156,6 +157,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(roles)
     api_v1.include_router(download)
     api_v1.include_router(info)
+    api_v1.include_router(config_file)
     application.include_router(api_v1)
 
     # mount /pnp xml endpoint
