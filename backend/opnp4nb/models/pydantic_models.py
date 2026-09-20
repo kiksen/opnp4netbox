@@ -184,12 +184,12 @@ class ExecResult(BaseModelConfig):
     id: int
     timestamp: datetime
     device_id: int
-    cmd: str
-    result: list[str]
+    exec_send: str
+    received_text: list[str]
 
-    @field_validator("result", mode="before")
+    @field_validator("received_text", mode="before")
     @classmethod
-    def split_result(cls, v: str | list[str] | None) -> list[str]:
+    def split_received_text(cls, v: str | list[str] | None) -> list[str]:
         if v is None:
             return []
         if isinstance(v, list):

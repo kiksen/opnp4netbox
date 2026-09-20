@@ -16,22 +16,42 @@ import Tab from "@mui/material/Tab";
 import Logview from "./Logview";
 import TopologyList from "./TopologyList";
 import Infosview from "./Infosview";
+import Outputview from "./Outputview";
 // import { decrement, increment, incrementByAmount } from './store/slices/appSlice.jsx'
 //import { setSiteObj } from './../../store/slices/appSlice.jsx'
 
 function CustomTabPanel(props) {
-  const { children, value, index, ...other } = props;
+  const { children, value, index, fill, ...other } = props;
+
+  // Styles nur auf dem aktiven Panel setzen - sonst würde display: "flex"
+  // das display: none des hidden-Attributs der inaktiven Panels überschreiben.
+  // fill: der Tab streckt sich über die volle Spaltenhöhe (Scrollen im Inhalt),
+  // sonst behält er seine Inhaltshöhe und scrollt im Panel.
+  const panelSx =
+    value !== index
+      ? undefined
+      : fill
+      ? {
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }
+      : { flex: 1, minHeight: 0, overflow: "auto" };
 
   return (
-    <div
+    <Box
+      component="div"
       role="tabpanel"
       hidden={value !== index}
       id={`simple-tabpanel-${index}`}
       aria-labelledby={`simple-tab-${index}`}
+      sx={panelSx}
       {...other}
     >
       {value === index && <>{children}</>}
-    </div>
+    </Box>
   );
 }
 
@@ -39,6 +59,7 @@ CustomTabPanel.propTypes = {
   children: PropTypes.node,
   index: PropTypes.number.isRequired,
   value: PropTypes.number.isRequired,
+  fill: PropTypes.bool,
 };
 
 function a11yProps(index) {
@@ -74,15 +95,19 @@ const Workplace = () => {
     );
 
   return (
-    <>
+    <Box
+      sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}
+    >
       <Tabs
         value={tab}
         onChange={(event, newValue) => setTab(newValue)}
         aria-label="basic tabs example"
+        sx={{ flexShrink: 0 }}
       >
         <Tab label="Logs" {...a11yProps(0)} />
         <Tab label="Topology" {...a11yProps(1)} />
         <Tab label="Infos" {...a11yProps(2)} />
+        <Tab label="Output" {...a11yProps(3)} />
       </Tabs>
 
       <CustomTabPanel value={tab} index={0}>
@@ -96,7 +121,11 @@ const Workplace = () => {
       <CustomTabPanel value={tab} index={2}>
         <Infosview />
       </CustomTabPanel>
-    </>
+
+      <CustomTabPanel value={tab} index={3} fill>
+        <Outputview />
+      </CustomTabPanel>
+    </Box>
   );
 };
 

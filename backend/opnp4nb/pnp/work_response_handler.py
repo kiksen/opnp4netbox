@@ -209,7 +209,7 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
             await add_exec_result(ctx.db, ctx.device, ctx.data)
 
     elif ctx.device.work == C.PnpWork.WRITE_MEM:
-        message = f"Device executed 'write memory': {ctx.data.received_text}"
+        message = f"Device executed 'write memory': {ctx.data.received_text} (Command:{ctx.data.exec_send})"
     else:
         message = f"Devicec delifered some exec content {ctx.device.work}"
 

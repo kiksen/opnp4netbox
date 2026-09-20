@@ -45,7 +45,7 @@ const dynamicFetchBaseQuery = (args, api, extraOptions) => {
 export const pnpApi = createApi({
   reducerPath: "pnpApi",
   baseQuery: dynamicFetchBaseQuery,
-  tagTypes: ["Devices", "Logs", "Users", "User", "Sites"],
+  tagTypes: ["Devices", "Logs", "Users", "User", "Sites", "ExecResults"],
 
   endpoints: (build) => ({
     getSites: build.query({
@@ -111,6 +111,11 @@ export const pnpApi = createApi({
     getDeviceLogs: build.query({
       query: (id) => `/device/${id}/logs`,
       providesTags: ["Logs"],
+    }),
+    getExecResults: build.query({
+      // backend default is the last 10 results, newest first
+      query: (id) => `/device/${id}/exec-results`,
+      providesTags: ["ExecResults"],
     }),
     updateDeviceFix: build.mutation({
       query: () => ({
@@ -227,6 +232,7 @@ export const {
   useSetDevicesWorkMutation,
   useUpdateDeviceFixMutation,
   useGetDeviceLogsQuery,
+  useGetExecResultsQuery,
   useGetDeviceTypesQuery,
   useGetDeviceTypeQuery,
   useGetDefaultConfigQuery,

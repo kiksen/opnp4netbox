@@ -6,10 +6,28 @@ from rich.markup import escape
 from rich.text import Text
 
 
-def print(obj: Any) -> None:
+def _escape_if_needed(obj: Any) -> Any:
+    """
+    Escape a string when rich can't render it as markup - other types pass through.
+    """
+
+    if type(obj) is str:
+        try:
+            Text.from_markup(obj)
+        except MarkupError:
+            # escape string if it can't be rendered.
+            return escape(obj)
+
+    return obj
+
+
+def print(*objects: Any, **kwargs: Any) -> None:
     """
     Some messages comming from the  pnp device contain lots of [] which are used for rich as markdown.
     This function is used during develpment to print nicely a dict/json structure or other strings.
+
+    Takes the same arguments as the builtin print (sep, end, file, flush) so it can
+    shadow it without breaking multi argument calls.
 
     s = "Device(Hostname=switch, site=<site(3) gulli>, ip=192.168.178.66 - BYE|PnpWorkStatus.WAITING [Config upgrade was successfull!\
     (Service log: % % Duplicate permit statement ignored. \
@@ -21,11 +39,4 @@ def print(obj: Any) -> None:
     err=0 [PnP Running Config Upgrade Service done via backup successfully.], (elapsed-time=0 sec))])"
     """
 
-    if type(obj) is str:
-        try:
-            Text.from_markup(obj)
-        except MarkupError:
-            # escape string if it can't be rendered.
-            obj = escape(obj)
-
-    rich_print(obj)
+    rich_print(*(_escape_if_needed(obj) for obj in objects), **kwargs)

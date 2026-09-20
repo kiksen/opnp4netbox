@@ -51,7 +51,12 @@ function AppDevices() {
       <Box
         // variant="outlined"
         sx={(theme) => ({
-          overflow: "auto",
+          // Spalte selbst scrollt nicht mehr - das übernimmt das Tab-Panel,
+          // damit der Output-Tab die volle Höhe einnehmen kann.
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
           flex: { xs: "1 1 auto", md: "2 1 0" },
           // border: "1px solid",
           // borderColor: theme.palette.divider,

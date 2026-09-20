@@ -443,13 +443,13 @@ class ExecResult(Base):
     received_text: Mapped[str] = mapped_column(Text, nullable=True)
 
     def __repr__(self) -> str:
-        return f"ExecResult(device_id={self.device_id}, cmd={self.exec_send}, timestamp={self.timestamp})"
+        return f"ExecResult(device_id={self.device_id}, exec_send={self.exec_send}, timestamp={self.timestamp})"
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "device_id": self.device_id,
             "timestamp": self.timestamp,
-            "cmd": self.exec_send,
-            "result": self.received_text,
+            "exec_send": self.exec_send,
+            "received_text": self.received_text,
         }
