@@ -1,6 +1,9 @@
 {
     "version": "0.2.0",
     "configurations": [
+    
+
+
         {
             "name": "FastAPI (fastapi dev)",
             "type": "debugpy",
@@ -33,6 +36,14 @@
             "type": "debugpy",
             "request": "launch",
             "module": "client_db_test.db-test-client",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": true
+        },
+        {
+            "name": "pnp validation",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "client_db_test.pnp-validation",
             "cwd": "${workspaceFolder}",
             "justMyCode": true
         }

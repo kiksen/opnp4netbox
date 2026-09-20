@@ -78,8 +78,14 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
     case "TOPOLOGY":
       current_work = "get topology!";
       break;
+    case "GET_RUNNING":
+      current_work = "get running!";
+      break;
+    case "WRITE_MEM":
+      current_work = "write memory!";
+      break;
     default:
-      current_work = "something is wrong!";
+      current_work = "work not found!";
   }
   //console.log(device);
   return (
@@ -90,7 +96,10 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
         hover
         onClick={handleClickTableLine}
       >
-        <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}>
+        <TableCell
+          padding="checkbox"
+          onClick={(event) => event.stopPropagation()}
+        >
           <Checkbox
             checked={checked}
             onChange={() => onCheckClick?.(device.id)}

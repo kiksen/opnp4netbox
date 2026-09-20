@@ -6,6 +6,7 @@ from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..crud.device import update_device_work_status
+from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..helper.data_helper import parse_service_log
 from ..messages import MSG
@@ -192,10 +193,23 @@ async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
 
 async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
 
+    pnp_response = ctx.data
+
     if ctx.device.work == C.PnpWork.GET_RUNNING:
-        message = "Device delivered running config"
+        lines = len(ctx.data.received_text.split("\n"))
+
+        if not pnp_response.success:
+            message = (
+                f"Device running-config error '{pnp_response.error_info.error_message}'"
+            )
+        else:
+            message = (
+                f"Device delivered running config. Got {lines} lines of configuration!"
+            )
+            await add_exec_result(ctx.db, ctx.device, ctx.data)
+
     elif ctx.device.work == C.PnpWork.WRITE_MEM:
-        message = "Device executed 'write memory'"
+        message = f"Device executed 'write memory': {ctx.data.received_text}"
     else:
         message = f"Devicec delifered some exec content {ctx.device.work}"
 

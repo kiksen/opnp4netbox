@@ -436,17 +436,20 @@ class ExecResult(Base):
         default=lambda: datetime.now(timezone.utc),
     )
 
-    cmd: Mapped[str] = mapped_column(String(128), nullable=False)
-    result: Mapped[str] = mapped_column(Text, nullable=True)
+    # command send to the device
+    exec_send: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    # text returned by the device
+    received_text: Mapped[str] = mapped_column(Text, nullable=True)
 
     def __repr__(self) -> str:
-        return f"ExecResult(device_id={self.device_id}, cmd={self.cmd}, timestamp={self.timestamp})"
+        return f"ExecResult(device_id={self.device_id}, cmd={self.exec_send}, timestamp={self.timestamp})"
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "device_id": self.device_id,
             "timestamp": self.timestamp,
-            "cmd": self.cmd,
-            "result": self.result,
+            "cmd": self.exec_send,
+            "result": self.received_text,
         }

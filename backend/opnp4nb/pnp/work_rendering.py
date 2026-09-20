@@ -1,4 +1,4 @@
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 from fastapi import Response
 from fastapi.templating import Jinja2Templates
@@ -148,7 +148,7 @@ async def render_write_mem(ctx: WorkContext[PnpWorkRequest]) -> Response:
 async def render_get_running(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-    jinja_data["command"] = "show running-config"
+    jinja_data["command"] = "show running-configxxx"
     return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
 
 

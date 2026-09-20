@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
-  <response xmlns="urn:cisco:pnp:cli-exec" correlator="CiscoPnP-1.0-R22.80719-I129752-P407-T1735268867-1966" success="0">
+  <response xmlns="urn:cisco:pnp:cli-exec" correlator="CiscoPnP-1.0-R33.200930-I25-P409-T82273748-26" success="0">
     <execLog>
       <dialogueLog>
-        <sent>show cdp neighbors detailx</sent>
+        <sent>show running-configxxx</sent>
         <received>
           <text>
-</text>
+          </text>
         </received>
       </dialogueLog>
       <errorInfo>

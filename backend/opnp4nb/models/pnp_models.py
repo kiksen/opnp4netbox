@@ -330,6 +330,12 @@ class PnpTopologyResponse(PnpResponse):
 class PnpExecResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:cli-exec"] = "urn:cisco:pnp:cli-exec"
 
+    # cli-exec has error_info below execLog and not below response (like all other types)
+    error_info: PnpErrorInfo | None = Field(
+        validation_alias=AliasPath("pnp", "response", "execLog", "errorInfo"),
+        default=None,
+    )
+
     exec_send: str = Field(
         validation_alias=AliasPath("pnp", "response", "execLog", "dialogueLog", "sent"),
         default="",
@@ -340,6 +346,12 @@ class PnpExecResponse(PnpResponse):
         ),
         default="",
     )
+
+    # if there is an error "text" might be none
+    @field_validator("received_text", mode="before")
+    @classmethod
+    def none_to_empty(cls, value: str | None):
+        return "" if value is None else value
 
 
 class PnpImageResponse(PnpResponse):

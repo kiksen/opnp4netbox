@@ -50,7 +50,7 @@ const options = [
     divider: true,
   },
   {
-    label: "Write mem",
+    label: "Write memory",
     value: WRITE_MEM,
     needs_netbox: true,
     divider: false,
@@ -135,7 +135,10 @@ export function LongMenu() {
 
     /* if clicked option is a pnp work (see constants.py) in opnp4nb backend */
     if (WORKS_LIST.includes(option)) {
-      setDeviceWork({ id: deviceObj.id, parameters: { work: option, ...parameters } });
+      setDeviceWork({
+        id: deviceObj.id,
+        parameters: { work: option, ...parameters },
+      });
     }
 
     if (option == DELETE) {
@@ -205,7 +208,7 @@ export function LongMenu() {
 
   const allowed_works = logged_on_user?.role?.works?.map((w) => w.work) ?? [];
   const visible_options = options.filter(
-    (option) => option.value === DELETE || allowed_works.includes(option.value)
+    (option) => option.value === DELETE || allowed_works.includes(option.value),
   );
 
   return (
