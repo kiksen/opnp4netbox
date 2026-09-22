@@ -1,0 +1,19 @@
+# Wird im Linux-Container als ENTRYPOINT ausgeführt - CRLF würde den Shebang
+# zerschießen ("exec format error"). Daher LF erzwingen, unabhängig von core.autocrlf.
+backend/docker-entrypoint.sh text eol=lf
+
+# --- Optional: bei Bedarf einkommentieren ---------------------------------
+# Alle Textdateien repo-weit auf LF normalisieren (überstimmt core.autocrlf):
+# * text=auto eol=lf
+#
+# Oder gezielt die weiteren Dateien, die im Linux-Container ausgeführt/gelesen werden:
+# *.sh        text eol=lf
+# Dockerfile  text eol=lf
+# *.yml       text eol=lf
+# *.yaml      text eol=lf
+# Caddyfile   text eol=lf
+#
+# Binärdateien von der Normalisierung ausnehmen (nur nötig mit "* text=auto"):
+# *.png binary
+# *.ico binary
+# *.db  binary
