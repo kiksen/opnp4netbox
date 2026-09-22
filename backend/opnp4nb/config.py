@@ -7,20 +7,20 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, computed_field
 from pydantic_settings import BaseSettings
-from sqlalchemy import URL, make_url
+from sqlalchemy import URL
 
 from .helper.print import print as print
 
 GLOBAL_BASE_DIR = Path(__file__).resolve().parent
 
 
-def validate_database_url(database_url: str) -> None:
+def validate_database_url(url: URL) -> None:
     """
     Check if database is sqlite and makes sure the path is there.
     This helps not to have a sparate database_dir variable or something else.
     This works with other databases as well and skipps postgress or mysql etc...
     """
-    url: URL = make_url(database_url)
+    # url: URL = make_url(database_url)
 
     if url.drivername.startswith("sqlite"):
         db_path = Path(str(url.database))
@@ -224,3 +224,5 @@ class Settings(BaseSettings):
 
 
 config = Settings()
+
+print(config.DATABASE_URL.render_as_string(hide_password=False))

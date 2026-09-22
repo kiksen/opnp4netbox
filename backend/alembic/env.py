@@ -26,9 +26,15 @@ IS_SQLITE = app_config.DATABASE_DIALECT == "sqlite"
 # Reuse the app's own settings/.env instead of keeping a second copy of the
 # DB credentials in alembic.ini.
 validate_database_url(app_config.DATABASE_URL)
+
+db_url = app_config.DATABASE_URL.render_as_string(hide_password=False)
+
+# needed to escape special characters from the password
+db_url = db_url.replace("%", "%%")
+
 config.set_main_option(
     "sqlalchemy.url",
-    app_config.DATABASE_URL.render_as_string(hide_password=False),
+    db_url,
 )
 
 
