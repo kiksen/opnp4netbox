@@ -2,6 +2,13 @@
 # zerschießen ("exec format error"). Daher LF erzwingen, unabhängig von core.autocrlf.
 backend/docker-entrypoint.sh text eol=lf
 
+# Lokales Start-Skript, gleiche Begründung wie oben: CRLF zerschießt den Shebang.
+backend/run.sh text eol=lf
+
+# Windows-Startskripte: CMD stolpert über LF-Zeilenenden in Batch-Dateien.
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
 # --- Optional: bei Bedarf einkommentieren ---------------------------------
 # Alle Textdateien repo-weit auf LF normalisieren (überstimmt core.autocrlf):
 # * text=auto eol=lf
