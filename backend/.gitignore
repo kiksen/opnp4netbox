@@ -9,7 +9,7 @@ __pycache__/
 *.db
 
 opnp4nb/spa/assets/
-opnp4nb/graphify-out/cache/
+opnp4nb/graphify-out/
 
 # Distribution / packaging
 .Python
