@@ -1,4 +1,4 @@
-import { useIsAuthenticated,useMsal } from "@azure/msal-react";
+import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import Box from "@mui/material/Box";
 //import { setToken } from "../../store/slices/appSlice.jsx";
 import Divider from "@mui/material/Divider";

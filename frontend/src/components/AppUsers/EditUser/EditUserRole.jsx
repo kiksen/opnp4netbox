@@ -4,12 +4,10 @@ import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Snackbar from "@mui/material/Snackbar";
-import { useEffect,useState } from "react";
-import { useDispatch,useSelector } from "react-redux";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 
-import {
-  useUpdateUserRoleMutation,
-} from "../../../store/slices/apiSlice";
+import { useUpdateUserRoleMutation } from "../../../store/slices/apiSlice";
 import InfoMessage from "../../Message/InfoMessage.jsx";
 
 const EditUserRole = () => {
@@ -109,8 +107,8 @@ const EditUserRole = () => {
           {result_roleUpdate?.isError
             ? errorMessage
             : result_roleUpdate.isSuccess
-            ? `Success - role set to ${roleValue}`
-            : "unknown error"}
+              ? `Success - role set to ${roleValue}`
+              : "unknown error"}
           {/* {isError ? "Fehler beim Speichern" : "Erfolgreich gespeichert"} */}
         </Alert>
       </Snackbar>

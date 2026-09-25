@@ -5,7 +5,7 @@ import ListItemText from "@mui/material/ListItemText";
 import { useDispatch, useSelector } from "react-redux";
 
 // import { decrement, increment, incrementByAmount } from './store/slices/appSlice.jsx'
-import { setDeviceObj,setSiteObj } from "./../../../store/slices/appSlice.jsx";
+import { setDeviceObj, setSiteObj } from "./../../../store/slices/appSlice.jsx";
 
 const ShowSite = ({ site }) => {
   const siteObj = useSelector((state) => state.app.selected_site_obj);

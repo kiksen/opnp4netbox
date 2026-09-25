@@ -25,14 +25,14 @@ function CustomTabPanel(props) {
     value !== index
       ? undefined
       : fill
-      ? {
-          flex: 1,
-          minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }
-      : { flex: 1, minHeight: 0, overflow: "auto" };
+        ? {
+            flex: 1,
+            minHeight: 0,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+          }
+        : { flex: 1, minHeight: 0, overflow: "auto" };
 
   return (
     <Box

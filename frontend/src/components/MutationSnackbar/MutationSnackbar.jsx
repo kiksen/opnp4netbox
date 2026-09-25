@@ -1,9 +1,6 @@
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 
-
-
-
 const MutationSnackbar = ({
   open,
   mutation_result,
@@ -34,8 +31,8 @@ const MutationSnackbar = ({
         {mutation_result?.isError
           ? error_message
           : mutation_result?.isSuccess
-          ? `${success_message}`
-          : "unknown error"}
+            ? `${success_message}`
+            : "unknown error"}
         {/* {isError ? "Fehler beim Speichern" : "Erfolgreich gespeichert"} */}
       </Alert>
     </Snackbar>

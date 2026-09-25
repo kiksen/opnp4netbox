@@ -14,7 +14,7 @@ import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import * as React from "react";
 
-import { DEFAULT_CONFIG,NETBOX_CONFIG } from "../../../constants";
+import { DEFAULT_CONFIG, NETBOX_CONFIG } from "../../../constants";
 import {
   useGetDefaultConfigQuery,
   useGetNetboxConfigQuery,

@@ -1,6 +1,6 @@
 import { PublicClientApplication } from "@azure/msal-browser";
 
-import { apiUrl, login_options,loginRequest, msalConfig } from "./msalConfig";
+import { apiUrl, login_options, loginRequest, msalConfig } from "./msalConfig";
 
 export let msalInstance = null;
 

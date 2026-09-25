@@ -10,20 +10,20 @@ import { LogLevel } from "@azure/msal-browser";
  * For a full list of MSAL.js configuration parameters, visit:
  * https://github.com/AzureAD/microsoft-authentication-library-for-js/blob/dev/lib/msal-browser/docs/configuration.md
  */
-// Tenant 
+// Tenant
 export const msalConfig = {
   auth: {
     //clientId: <entra app id / client_id>
-    clientId: '',
-    
+    clientId: "",
+
     // This is the ONLY mandatory field that you need to supply.
     //authority: 'https://login.microsoftonline.com/aaaaa-bbbbb-ccccc',
-    authority: 'https://login.microsoftonline.com/',
+    authority: "https://login.microsoftonline.com/",
 
-      // `https://login.microsoftonline.com/${window.__CONFIG__.entra_tenant}`,
+    // `https://login.microsoftonline.com/${window.__CONFIG__.entra_tenant}`,
     // Replace the placeholder with your tenant subdomain
     //redirectUri: "http://localhost:5173", // Points to window.location.origin. You must register this URI on Microsoft Entra admin center/App Registration.
-    redirectUri: '', // Points to window.location.origin. You must register this URI on Microsoft Entra admin center/App Registration.
+    redirectUri: "", // Points to window.location.origin. You must register this URI on Microsoft Entra admin center/App Registration.
     postLogoutRedirectUri: "/", // Indicates the page to navigate after logout.
     navigateToLoginRequestUrl: false, // If "true", will navigate back to the original request location before processing the auth code response.
   },
@@ -33,7 +33,7 @@ export const msalConfig = {
   },
   system: {
     loggerOptions: {
-     logLevel : LogLevel.Warning,      
+      logLevel: LogLevel.Warning,
       loggerCallback: (level, message, containsPii) => {
         if (containsPii) {
           return;
@@ -66,15 +66,13 @@ export const msalConfig = {
  * https://docs.microsoft.com/en-us/azure/active-directory/develop/v2-permissions-and-consent#openid-connect-scopes
  */
 export const loginRequest = {
-
   //scopes: [`api://xxxxxx-abcd-abcd-abcd-abcd/default`],
   scopes: [],
 };
 
+export const apiUrl = { api_url: "" };
 
-export const apiUrl = { api_url: ''}
-
-export const login_options = { 
-  entra_login : true,
-  local_login: true
-}
+export const login_options = {
+  entra_login: true,
+  local_login: true,
+};

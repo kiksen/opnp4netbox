@@ -1,4 +1,3 @@
-
 import { InteractionRequiredAuthError } from "@azure/msal-browser";
 import Link from "@mui/material/Link";
 import Table from "@mui/material/Table";
@@ -9,7 +8,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { useSelector } from "react-redux";
 
-import { apiUrl,loginRequest } from "../../msalConfig.js";
+import { apiUrl, loginRequest } from "../../msalConfig.js";
 import { msalInstance } from "../../msalInstance.js";
 import { useGetSystemLogFilesQuery } from "../../store/slices/apiSlice.jsx";
 import ErrorMessage from "../Message/ErrorMessage.jsx";

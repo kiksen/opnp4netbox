@@ -1,8 +1,6 @@
-
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import { useDispatch } from "react-redux";
-
 
 const SystemLogEntry = ({ log_entry }) => {
   /* Shows one device table entry */
@@ -10,9 +8,7 @@ const SystemLogEntry = ({ log_entry }) => {
   const dispatch = useDispatch();
   //const userObj = useSelector((state) => state.app.selected_user_obj);
 
-  const last_seen = new Date(
-    log_entry.timestamp.replace(/(\.\d{3})\d+/, "$1"),
-  ); // Kürzt Mikrosekunden auf Millisekunden, behält Zeitzonen-Suffix
+  const last_seen = new Date(log_entry.timestamp.replace(/(\.\d{3})\d+/, "$1")); // Kürzt Mikrosekunden auf Millisekunden, behält Zeitzonen-Suffix
 
   const datePart = last_seen.toLocaleDateString("de-DE", {
     day: "2-digit",

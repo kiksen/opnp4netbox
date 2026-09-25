@@ -12,7 +12,7 @@ import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 
 import App from "./App.jsx";
-import { initializeMsal,msalInstance } from "./msalInstance.js";
+import { initializeMsal, msalInstance } from "./msalInstance.js";
 import store from "./store/store.jsx";
 import { lightAdminTheme } from "./themes/adminGreen.js";
 

@@ -213,8 +213,8 @@ const Outputview = () => {
               </Box>
             ))
           : isLoading
-          ? "Loading..."
-          : "No output yet!"}
+            ? "Loading..."
+            : "No output yet!"}
       </Paper>
     </Box>
   );

@@ -1,4 +1,4 @@
-import {useMsal } from "@azure/msal-react";
+import { useMsal } from "@azure/msal-react";
 import ArticleIcon from "@mui/icons-material/Article";
 import DescriptionIcon from "@mui/icons-material/Description";
 import LogoutIcon from "@mui/icons-material/Logout";

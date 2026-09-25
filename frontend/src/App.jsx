@@ -1,10 +1,10 @@
-import { useIsAuthenticated,useMsal } from "@azure/msal-react";
+import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 //import { setToken } from "./store/slices/appSlice.jsx";
 import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { useDispatch, useSelector } from "react-redux";
-import { Outlet,Route, Routes } from "react-router-dom";
+import { Outlet, Route, Routes } from "react-router-dom";
 
 import GitHubIcon from "./assets/GitHub_Invertocat_Black.svg?react";
 import AppConfigs from "./components/AppConfigs/AppConfigs.jsx";

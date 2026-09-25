@@ -5,7 +5,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 
-import { DELETE,DEVICEINFO, TOPOLOGY } from "../../../constants";
+import { DELETE, DEVICEINFO, TOPOLOGY } from "../../../constants";
 
 function MultiActionDialog({ onYes, onCancel, clicked_option, open, count }) {
   let title = "";

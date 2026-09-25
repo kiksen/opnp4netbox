@@ -121,9 +121,7 @@ const NewUser = () => {
 
         <Box>
           <FormControl sx={{ m: 1, width: "25ch" }} variant="outlined">
-            <InputLabel htmlFor={`${newPasswordId}-input`}>
-              Password
-            </InputLabel>
+            <InputLabel htmlFor={`${newPasswordId}-input`}>Password</InputLabel>
             <OutlinedInput
               id={`${newPasswordId}-input`}
               onChange={(event) => setNewPassword(event.target.value)}

@@ -16,8 +16,6 @@ import {
   WRITE_MEM,
 } from "../../../constants";
 
-
-
 function OtherDialog({
   onYes,
   onCancel,

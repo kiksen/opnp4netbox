@@ -1,5 +1,5 @@
 import Box from "@mui/material/Box";
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 
 function ElapsedTime({ timestamp, sx }) {
   const [elapsed, setElapsed] = useState("");

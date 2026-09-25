@@ -9,7 +9,7 @@ import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import InputLabel from "@mui/material/InputLabel";
 import OutlinedInput from "@mui/material/OutlinedInput";
-import { useEffect,useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { useUpdateLoginMutation } from "../../store/slices/apiSlice";
@@ -65,10 +65,10 @@ function LocalLogin() {
         detail?.message
           ? detail.message
           : Array.isArray(detail)
-          ? detail.map((e) => e.msg ?? e.message ?? String(e)).join(", ")
-          : typeof detail === "string"
-          ? detail
-          : "Unknown error",
+            ? detail.map((e) => e.msg ?? e.message ?? String(e)).join(", ")
+            : typeof detail === "string"
+              ? detail
+              : "Unknown error",
       );
 
       setShowSnackBar(true);

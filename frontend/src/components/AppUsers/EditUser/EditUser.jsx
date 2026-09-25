@@ -1,4 +1,4 @@
-import { useDispatch,useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 import InfoMessage from "../../Message/InfoMessage.jsx";
 import DeleteUser from "./DeleteUser.jsx";

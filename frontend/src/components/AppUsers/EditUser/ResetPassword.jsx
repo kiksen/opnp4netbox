@@ -10,12 +10,10 @@ import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 import InputLabel from "@mui/material/InputLabel";
 import OutlinedInput from "@mui/material/OutlinedInput";
-import { useEffect,useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-import {
-  useResetPasswordMutation,
-} from "../../../store/slices/apiSlice";
+import { useResetPasswordMutation } from "../../../store/slices/apiSlice";
 import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar";
 
 function ResetPassword() {
