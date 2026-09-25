@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
 from . import database
-from .config import config, create_directories, validate_database_url
+from .config import check_config_or_exit, config, create_directories
 from .crud.site import sync_sites_with_netbox
 from .database import create_initial_admin, seed_defaults
 from .exceptions import ServiceError
@@ -32,9 +32,10 @@ from .routers.user import user
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await database.init_db()
-    validate_database_url(config.DATABASE_URL)
+    # create_directories() also creates the sqlite database directory, so it has
+    # to run before init_db() opens the first connection.
     create_directories(config)
+    await database.init_db()
     setup_logging()
     async with database.asyncLocalSession() as db:
         await seed_defaults(db)
@@ -56,6 +57,10 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    # Runs at import time, before uvicorn binds the port - a broken .env stops
+    # the process here instead of failing on the first request.
+    check_config_or_exit(config)
+
     print(config)
 
     if config.SENTRY_DSN:

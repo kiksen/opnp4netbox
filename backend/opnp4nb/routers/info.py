@@ -4,6 +4,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
@@ -43,8 +44,12 @@ async def get_information(
     # Remove  secrets from URLs
     result["DATABASE_URL"] = config.DATABASE_URL.render_as_string(hide_password=True)
 
-    url = make_url(result["IMAGE_SERVER"])
-    result["IMAGE_SERVER"] = url.render_as_string(hide_password=True)
+    # config is validated at startup, the guard is only for a value changed at runtime
+    try:
+        url = make_url(result["IMAGE_SERVER"])
+        result["IMAGE_SERVER"] = url.render_as_string(hide_password=True)
+    except ArgumentError as e:
+        result["IMAGE_SERVER"] = str(e)
 
     result["DATABASE_PASSWORD"] = (
         f"{config.DATABASE_PASSWORD[0]}**********"

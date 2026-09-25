@@ -2,26 +2,28 @@
 # https://rednafi.github.io/digressions/python/2020/06/03/python-configs.html
 import logging
 import secrets
+import sys
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlparse
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, computed_field, field_validator
 from pydantic_settings import BaseSettings
-from sqlalchemy import URL
+from rich.markup import escape
+from sqlalchemy import URL, make_url
+from sqlalchemy.exc import ArgumentError
 
 from .helper.print import print as print
 
 GLOBAL_BASE_DIR = Path(__file__).resolve().parent
 
 
-def validate_database_url(url: URL) -> None:
+def ensure_database_directory(url: URL) -> None:
     """
-    Check if database is sqlite and makes sure the path is there.
+    Create the directory of the sqlite database file if it isn't there yet.
     This helps not to have a sparate database_dir variable or something else.
-    This works with other databases as well and skipps postgress or mysql etc...
+    Other dialects (postgres, mysql etc...) have no local file and are skipped.
     """
-    # url: URL = make_url(database_url)
-
     if url.drivername.startswith("sqlite"):
         db_path = Path(str(url.database))
 
@@ -63,10 +65,156 @@ def create_directories(config: Settings) -> None:
     """
     Make sure all pathes exist!
     """
+    ensure_database_directory(config.DATABASE_URL)
+
     config.LOG.FILEPATH.mkdir(parents=True, exist_ok=True)
     config.STATIC_FILES_PATH.mkdir(parents=True, exist_ok=True)
     config.SPA_PATH.mkdir(parents=True, exist_ok=True)
     config.XML_PATH.mkdir(parents=True, exist_ok=True)
+
+
+# Schemes the PnP image download on the device can actually deal with.
+IMAGE_SERVER_SCHEMES = ("ftp", "tftp", "sftp", "scp", "http", "https")
+
+
+def _check_sqlalchemy_url(
+    name: str, value: str, allowed_schemes: tuple[str, ...]
+) -> list[str]:
+    """
+    Validate a URL the same way its consumers do it - with make_url().
+    routers/devicetype.py and routers/info.py call make_url() on this value at
+    runtime, so whatever survives this check can't blow up there anymore.
+    """
+    if not value:
+        return [f"{name} is empty."]
+
+    try:
+        url = make_url(value)
+    except ArgumentError as e:
+        return [f"{name}: '{value}' is not a valid URL ({e})."]
+
+    errors: list[str] = []
+
+    scheme = url.drivername.split("+")[0].lower()
+    if scheme not in allowed_schemes:
+        errors.append(
+            f"{name}: scheme '{scheme}' is not supported - "
+            f"use one of {', '.join(allowed_schemes)}."
+        )
+
+    if not url.host:
+        errors.append(f"{name}: '{value}' has no host.")
+
+    return errors
+
+
+def _check_http_url(name: str, value: str) -> list[str]:
+    """
+    Validate a plain http(s) URL. make_url() is too permissive here, it accepts
+    things httpx or a browser would never resolve.
+    """
+    if not value:
+        return [f"{name} is empty."]
+
+    parsed = urlparse(value)
+
+    if parsed.scheme not in ("http", "https"):
+        return [f"{name}: '{value}' must start with http:// or https://."]
+
+    if not parsed.netloc:
+        return [f"{name}: '{value}' has no host."]
+
+    return []
+
+
+def _check_port(name: str, value: str | int | None) -> list[str]:
+    if value is None or value == "":
+        return [f"{name} is not set."]
+
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        return [f"{name}: '{value}' is not a number."]
+
+    if not 1 <= port <= 65535:
+        return [f"{name}: {port} is outside the valid port range 1-65535."]
+
+    return []
+
+
+def validate_config(settings: Settings) -> list[str]:
+    """
+    Check every parameter that would otherwise only blow up at runtime and return
+    all problems at once, so the whole .env can be fixed in one go.
+
+    Returns an empty list when the configuration is fine. Kept free of side
+    effects (no exit, no print) so it stays usable from tests.
+    """
+    errors: list[str] = []
+
+    # The trailing slash is enforced by the field validator on Settings.
+    errors += _check_sqlalchemy_url(
+        "IMAGE_SERVER", settings.IMAGE_SERVER, IMAGE_SERVER_SCHEMES
+    )
+
+    errors += _check_http_url("ENDPOINT_URL", settings.ENDPOINT_URL)
+    errors += _check_http_url("REDIRECT_URL", settings.REDIRECT_URL)
+
+    errors += _check_http_url("NETBOX__ENDPOINT", settings.NETBOX.ENDPOINT)
+    if not settings.NETBOX.TOKEN:
+        errors.append("NETBOX__TOKEN is empty.")
+
+    if settings.DATABASE_DIALECT != "sqlite":
+        for field in ("DATABASE_HOST", "DATABASE_USER", "DATABASE_PASSWORD"):
+            if not getattr(settings, field):
+                errors.append(
+                    f"{field} is required for "
+                    f"DATABASE_DIALECT={settings.DATABASE_DIALECT}."
+                )
+        errors += _check_port("DATABASE_PORT", settings.DATABASE_PORT)
+
+    if settings.ENTRA_LOGIN:
+        if settings.ENTRA.APP_ID == EntraTokenSettings.model_fields["APP_ID"].default:
+            errors.append(
+                "ENTRA__APP_ID is still the placeholder while ENTRA_LOGIN is on."
+            )
+        if (
+            settings.ENTRA.TENANT_ID
+            == EntraTokenSettings.model_fields["TENANT_ID"].default
+        ):
+            errors.append(
+                "ENTRA__TENANT_ID is still the placeholder while ENTRA_LOGIN is on."
+            )
+
+    if settings.LOG.syslog_enable:
+        if not settings.LOG.syslog_server:
+            errors.append("LOG__SYSLOG_SERVER is empty while LOG__SYSLOG_ENABLE is on.")
+        errors += _check_port("LOG__SYSLOG_PORT", settings.LOG.syslog_port)
+
+    if settings.SENTRY_DSN:
+        errors += _check_http_url("SENTRY_DSN", settings.SENTRY_DSN)
+
+    return errors
+
+
+def check_config_or_exit(settings: Settings) -> None:
+    """
+    Print every configuration error and stop the process. Called before the server
+    binds its port, so a broken .env never reaches a running application.
+    """
+    errors = validate_config(settings)
+
+    if not errors:
+        return
+
+    print(
+        f"[bold red]Invalid configuration - {len(errors)} problem(s) found:[/bold red]"
+    )
+    for i, error in enumerate(errors, start=1):
+        print(f"  [red]{i}.[/red] {escape(error)}")
+    print("[yellow]Please fix your .env file, see opnp4nb/.env.example.[/yellow]")
+
+    sys.exit(1)
 
 
 class Logging(BaseModel):
@@ -206,6 +354,25 @@ class Settings(BaseSettings):
 
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 
+    @field_validator("IMAGE_SERVER", mode="after")
+    @classmethod
+    def _image_server_trailing_slash(cls, value: str) -> str:
+        """
+        pnp/work_rendering.py concatenates IMAGE_SERVER + firmware_filename, so a
+        missing slash would silently build a wrong download path on the device.
+        An unparsable value is passed through untouched so validate_config() can
+        report the string the user actually wrote.
+        """
+        if not value or value.endswith("/"):
+            return value
+
+        try:
+            make_url(value)
+        except ArgumentError:
+            return value
+
+        return f"{value}/"
+
     ENTRA: EntraTokenSettings = EntraTokenSettings()
     LOCAL_TOKEN: LocalTokenSettings = LocalTokenSettings()
     NETBOX: Netbox = Netbox()
@@ -224,5 +391,3 @@ class Settings(BaseSettings):
 
 
 config = Settings()
-
-print(config.DATABASE_URL.render_as_string(hide_password=False))

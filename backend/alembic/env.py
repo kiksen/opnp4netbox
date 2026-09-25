@@ -6,8 +6,8 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, async_engine_from_config
 
 from alembic import context
+from opnp4nb.config import check_config_or_exit, ensure_database_directory
 from opnp4nb.config import config as app_config
-from opnp4nb.config import validate_database_url
 from opnp4nb.models.database_models import Base
 
 # this is the Alembic Config object, which provides
@@ -25,7 +25,8 @@ IS_SQLITE = app_config.DATABASE_DIALECT == "sqlite"
 
 # Reuse the app's own settings/.env instead of keeping a second copy of the
 # DB credentials in alembic.ini.
-validate_database_url(app_config.DATABASE_URL)
+check_config_or_exit(app_config)
+ensure_database_directory(app_config.DATABASE_URL)
 
 db_url = app_config.DATABASE_URL.render_as_string(hide_password=False)
 
