@@ -102,6 +102,7 @@ class MSG:
     class USER:
         # crud/user.py
         CREATED_NO_PERMISSIONS = "{user} created, but with no permissions. Hahaha!"
+        ENTRA_RACE_RESOLVED = "User '{username}' was created by a parallel request!"
         SITE_ADDED = "Added {site} to user.sites of {username}"
         SITE_ALREADY_IN = "{site} already in user.sites"
         SITE_REMOVED = "Removed {site} from user.sites of {username}"

@@ -3,6 +3,7 @@ from uuid import UUID
 
 import jwt
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
@@ -14,6 +15,7 @@ from ..exceptions import (
     PermissionDeniedError,
     WrongValueError,
 )
+from ..helper.logging_config import logger
 from ..helper.password import PasswordHash
 from ..helper.print import print as print
 from ..messages import MSG
@@ -70,28 +72,51 @@ async def create_entra_user(
         B.GetUserType.oid,
     )
 
-    # user doesn't exist
-    if not existing_user:
-        # load no permission role
-        role = await B.get_role(
-            db,
-            C.UserRoles.NoPermission,
-            detailed_message="create_or_update_user",
-            verbose=verbose,
-        )
+    if existing_user:
+        return existing_user
 
-        new_user.role = role
-        new_user.user_type = C.UserType.entra
+    # load no permission role
+    role = await B.get_role(
+        db,
+        C.UserRoles.NoPermission,
+        detailed_message="create_or_update_user",
+        verbose=verbose,
+    )
 
-        db.add(new_user)
+    new_user.role = role
+    new_user.user_type = C.UserType.entra
+
+    # Werte vor dem commit sichern: nach einem rollback ist new_user detached,
+    # ein Zugriff auf Relationships (role, lazy="joined") würde lazy-loaden.
+    oid = new_user.oid
+    username = new_user.preferred_username
+
+    db.add(new_user)
+
+    try:
         await db.commit()
-        await db.refresh(new_user)
 
-        if verbose:
-            print(MSG.USER.CREATED_NO_PERMISSIONS.format(user=new_user))
-        return new_user
+    except IntegrityError:
+        # Ein paralleler Request hat den User zwischen unserem Check und dem commit
+        # angelegt (jeder Request hat seine eigene Session). Das rollback beendet die
+        # Transaktion, erst dadurch sieht das folgende SELECT den fremden commit.
+        await db.rollback()
 
-    return existing_user
+        existing_user = await B.get_user_or_none(db, oid, B.GetUserType.oid)
+
+        if not existing_user:
+            # Kollision war nicht die oid, sondern z.B. preferred_username
+            raise AlreadyExistsError(MSG.USER.ALREADY_EXISTS.format(username=username))
+
+        logger.info(MSG.USER.ENTRA_RACE_RESOLVED.format(username=username))
+        return existing_user
+
+    await db.refresh(new_user)
+
+    if verbose:
+        print(MSG.USER.CREATED_NO_PERMISSIONS.format(user=new_user))
+
+    return new_user
 
 
 async def create_local_user(db: AsyncSession, new_user: P.NewUser) -> D.User:

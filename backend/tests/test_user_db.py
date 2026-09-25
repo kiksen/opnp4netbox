@@ -21,6 +21,8 @@ from opnp4nb.exceptions import (
 from opnp4nb.models import database_models as D
 from opnp4nb.models import pydantic_models as P
 
+from .conftest import LocalTestSession
+
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 # --------------------------------------------------------------------------- #
@@ -224,3 +226,81 @@ async def test_delete_user_self(db_session: AsyncSession, fresh_user: D.User) ->
 
     with pytest.raises(ChangeError):
         await crud.delete_user(db_session, me=fresh_user, delete_user=fresh_user)
+
+
+async def test_create_entra_user_loses_race(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    Zwei parallele Requests legen denselben Entra-User an (jeder mit eigener Session).
+    Der Verlierer darf nicht am IntegrityError sterben, sondern muss den bereits
+    angelegten User zurückgeben.
+    """
+    oid = UUID("11111111-2222-3333-4444-555555555555")
+    username = "race.loser@example.com"
+
+    # Gewinner des Rennens: eigene Session, committet vor uns
+    async with LocalTestSession() as rival_session:
+        role = await B.get_role(rival_session, C.UserRoles.NoPermission)
+        rival = D.User(
+            oid=oid,
+            name="Race Winner",
+            preferred_username=username,
+            user_type=C.UserType.entra,
+            role=role,
+        )
+        rival_session.add(rival)
+        await rival_session.commit()
+        rival_id = rival.id
+
+    original_get_user_or_none = B.get_user_or_none
+    calls = {"count": 0}
+
+    async def stale_on_first_call(db: AsyncSession, where, id_type) -> D.User | None:
+        """Erster Aufruf liefert None - simuliert den veralteten Snapshot in Prod."""
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return None
+        return await original_get_user_or_none(db, where, id_type)
+
+    monkeypatch.setattr(B, "get_user_or_none", stale_on_first_call)
+
+    try:
+        user = await crud.create_entra_user(
+            db_session,
+            D.User(
+                oid=oid,
+                name="Race Loser",
+                preferred_username=username,
+                user_type=C.UserType.entra,
+            ),
+        )
+        assert user is not None
+        assert user.id == rival_id
+        # 1x blinder Check, 1x Re-Read nach dem rollback
+        assert calls["count"] == 2
+    finally:
+        monkeypatch.undo()
+        loser = await B.get_user_or_none(db_session, oid, B.GetUserType.oid)
+        if loser:
+            await db_session.delete(loser)
+            await db_session.commit()
+
+
+async def test_create_entra_user_username_conflict(
+    db_session: AsyncSession, admin_user: D.User
+) -> None:
+    """
+    Freie oid, aber preferred_username schon belegt → AlreadyExistsError (409)
+    statt unbehandeltem IntegrityError (500).
+    """
+    with pytest.raises(AlreadyExistsError):
+        await crud.create_entra_user(
+            db_session,
+            D.User(
+                oid=UUID("99999999-8888-7777-6666-555555555555"),
+                name="Impostor",
+                preferred_username=admin_user.preferred_username,
+                user_type=C.UserType.entra,
+            ),
+        )
