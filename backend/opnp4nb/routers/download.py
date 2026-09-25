@@ -40,7 +40,12 @@ async def get_default_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
-    if device.work not in (C.PnpWork.DEFAULT_CONFIG, C.PnpWork.NETBOX_CONFIG):
+    # Config download is only allowed if the current work is DEFAULT or NETBOX_CONFIG
+    # and status C.PnpWork.Status == Working -> needs work
+    if (
+        device.work not in (C.PnpWork.DEFAULT_CONFIG)
+        and device.work_status == C.PnpWorkStatus.WORKING
+    ):
         return Response(
             "You are not allowed to download this configuration!",
             media_type="text/plain",
@@ -51,11 +56,15 @@ async def get_default_config(
     config_id = params.get("config_id")
 
     config_file = None
+
+    # try to load config_id / config by id
     if config_id is not None:
         try:
             config_file = await CF.get_config_db(db, config_id)
         except NotFoundError:
             config_file = None
+
+    # if config_id was not set
     if config_file is None:
         config_file = await CF.get_default_config_db(db)
 
@@ -88,7 +97,9 @@ async def get_config_id(
     nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
     id: int,
 ) -> P.DeviceConfig:
-
+    """
+    This route is used to display the netbox config to the user
+    """
     B.required_minimum_role(db, user, C.UserRoles.NetboxConfig)
 
     device: D.Device = await B.get_device(
@@ -127,7 +138,10 @@ async def get_netbox_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
-    if device.work not in (C.PnpWork.DEFAULT_CONFIG, C.PnpWork.NETBOX_CONFIG):
+    if (
+        device.work not in (C.PnpWork.NETBOX_CONFIG)
+        and device.work_status == C.PnpWorkStatus.WORKING
+    ):
         return Response(
             "You are not allowed to download this configuration!",
             media_type="text/plain",
