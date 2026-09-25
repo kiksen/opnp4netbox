@@ -141,9 +141,6 @@ export const pnpApi = createApi({
     getDeviceType: build.query({
       query: (deviceType) => `/devicetype/${deviceType}`,
     }),
-    getDefaultConfig: build.query({
-      query: () => `/download/default`,
-    }),
     getNetboxConfig: build.query({
       query: (id) => `/download/config/${id}`,
     }),
@@ -246,10 +243,10 @@ export const pnpApi = createApi({
       invalidatesTags: ["Configs"],
     }),
     updateConfig: build.mutation({
-      query: ({ id, name, description, content }) => ({
+      query: ({ id, name, description, content, is_default }) => ({
         url: `/config/${id}`,
         method: "PUT",
-        body: { name, description, content },
+        body: { name, description, content, is_default },
       }),
       invalidatesTags: ["Configs", "Config"],
     }),
@@ -277,7 +274,6 @@ export const {
   useGetExecResultsQuery,
   useGetDeviceTypesQuery,
   useGetDeviceTypeQuery,
-  useGetDefaultConfigQuery,
   useGetNetboxConfigQuery,
   useGetInfoConfigQuery,
   useGetUsersQuery,

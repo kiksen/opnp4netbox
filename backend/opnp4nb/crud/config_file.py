@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..exceptions import AlreadyExistsError, NotFoundError, WrongValueError
@@ -66,6 +67,18 @@ async def get_config(db: AsyncSession, id: int) -> P.ConfigFile:
     return P.ConfigFile.model_validate(await get_config_db(db, id))
 
 
+async def get_default_config_db(db: AsyncSession) -> D.ConfigFile | None:
+    """
+    The config used by the zero-touch auto-provisioning path, if one was
+    marked as default. None if no config is marked.
+    """
+
+    query = select(D.ConfigFile).where(D.ConfigFile.is_default.is_(True))
+    result = await db.execute(query)
+
+    return result.scalars().first()
+
+
 async def exists_config_name(
     db: AsyncSession, name: str, exclude_id: int | None = None
 ) -> D.ConfigFile | None:
@@ -120,9 +133,18 @@ async def update_config(
 
     _check_size(update.content)
 
+    if update.is_default and not config_file.is_default:
+        # Only one config may be the default at a time - clear the others.
+        await db.execute(
+            sa_update(D.ConfigFile)
+            .where(D.ConfigFile.id != config_file.id)
+            .values(is_default=False)
+        )
+
     config_file.name = update.name
     config_file.description = update.description
     config_file.content = _normalize(update.content)
+    config_file.is_default = update.is_default
 
     await db.commit()
     await db.refresh(config_file)

@@ -20,7 +20,12 @@ import DeleteConfigDialog from "./DeleteConfigDialog";
 import EditorToolbar from "./EditorToolbar";
 import { copyText, downloadText, safeFilename } from "./fileActions";
 
-const EMPTY_DRAFT = { name: "", description: "", content: "" };
+const EMPTY_DRAFT = {
+  name: "",
+  description: "",
+  content: "",
+  is_default: false,
+};
 
 const ConfigEditor = () => {
   const dispatch = useDispatch();
@@ -58,6 +63,7 @@ const ConfigEditor = () => {
       name: server.name,
       description: server.description ?? "",
       content: server.content ?? "",
+      is_default: server.is_default ?? false,
     });
   }, [server?.id, server?.updated]);
 
@@ -138,6 +144,7 @@ const ConfigEditor = () => {
       name: draft.name,
       description: draft.description || null,
       content: draft.content,
+      is_default: draft.is_default,
     });
   };
 

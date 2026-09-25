@@ -212,10 +212,14 @@ async def update_device_work_status(
     status: C.PnpWorkStatus,
     ip_address: str,
     correlator: str,
+    work_parameters: dict | None = None,
     verbose: bool = False,
 ) -> None:
     """
     This function is used by pnp code to update the work status when new work is send or received.
+    work_parameters is only passed by callers that trigger work on their own
+    (e.g. the zero-touch auto-provisioning path) - other callers leave it out
+    and the device's existing work_parameters are left untouched.
     """
     # device aktualisieren
     device.last_seen = datetime.now(timezone.utc)
@@ -226,6 +230,8 @@ async def update_device_work_status(
 
     device.work = work
     device.work_status = status
+    if work_parameters is not None:
+        device.work_parameters = work_parameters
     await db.commit()
     # - not needed - will cause reload of *.sites *.role.works -> await db.refresh(device)
 

@@ -43,7 +43,7 @@ const options = [
     divider: false,
   },
   {
-    label: "Send default config",
+    label: "Send config",
     value: DEFAULT_CONFIG,
     needs_netbox: false,
     divider: true,

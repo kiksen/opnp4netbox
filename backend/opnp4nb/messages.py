@@ -46,6 +46,7 @@ class MSG:
         CONFIG_UPGRADE_SUCCESS = "Config upgrade was successfull! {message}"
         FAULT = "Something went very wrong! {fault_code} {fault_string} {details}"
         DEFAULT_CONFIG = "Sending default config - The device meets all the criteria for the default configuration to be sent."
+        NO_DEFAULT_CONFIG_CONFIGURED = "Default config not send: device meets all the criteria, but no AppConfig is marked as default (AppConfigs)."
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"
@@ -131,6 +132,8 @@ class MSG:
         LOG_CREATED = "created config '{name}'"
         LOG_UPDATED = "updated config '{name}'"
         LOG_DELETED = "deleted config '{name}'"
+        # routers/download.py
+        NO_CONFIG_ASSIGNED = "No config assigned to this work!"
 
     class BASE:
         GET_SITES = "get_sites [{detail}]: {site}"

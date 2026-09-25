@@ -10,33 +10,11 @@ from pydantic import ValidationError
 
 from .. import constants as C
 from ..config import config
-from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import pnp_models as PNP
 from ..models import pydantic_models as P
 from .print import print as print
-
-
-def load_config_file(
-    filename: Path, name: str = "Default configuration"
-) -> P.DeviceConfig:
-    """
-    name = Name of the configuration. Just a random string
-    filename = path + filename
-    Used to load a cisco configuration file from disk
-    """
-    device_config = P.DeviceConfig(name=name, filename=str(filename))
-
-    try:
-        with open(filename, "r") as f:
-            buffer = f.readlines()
-    except FileNotFoundError:
-        raise NotFoundError(MSG.FILES.FILE_NOT_FOUND.format(filename=filename))
-
-    device_config.config = [b.strip() for b in buffer]
-
-    return device_config
 
 
 def dump_xml_to_file(

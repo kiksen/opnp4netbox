@@ -2,45 +2,21 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
-from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
 from ..authenticate import authenticate_user
-from ..config import config
 from ..crud import base as B
+from ..crud import config_file as CF
 from ..crud import device as dev
 from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import NotFoundError
-from ..helper import files as fh
+from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
 
 download = APIRouter(prefix="/download")
-
-
-@download.get(
-    "/default",
-    summary=f"Download default config file '{config.DEFAULT_CONFIG_FILE}'",
-    description="Used by API client to display the file to the user.",
-)
-async def get_default_config_list(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-) -> P.DeviceConfig:
-
-    B.required_minimum_role(
-        db,
-        user,
-        C.UserRoles.DefaultConfig,
-        detailed_message="You need to be Admin, DefaultConfig or NetboxConfig to fetch the default configuration!",
-    )
-
-    return fh.load_config_file(
-        config.DEFAULT_CONFIG_FILE_FULL,
-        "Default Configuration!",
-    )
 
 
 @download.get(
@@ -71,12 +47,29 @@ async def get_default_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
-    filename = str(config.DEFAULT_CONFIG_FILE_FULL)
+    params = device.work_parameters or {}
+    config_id = params.get("config_id")
 
-    return FileResponse(
-        filename,
+    config_file = None
+    if config_id is not None:
+        try:
+            config_file = await CF.get_config_db(db, config_id)
+        except NotFoundError:
+            config_file = None
+    if config_file is None:
+        config_file = await CF.get_default_config_db(db)
+
+    if config_file is None:
+        return Response(
+            MSG.CONFIG.NO_CONFIG_ASSIGNED,
+            media_type="text/plain",
+            headers={"Content-Disposition": f"filename={uuid_str}"},
+        )
+
+    return Response(
+        config_file.content,
         media_type="text/plain",
-        content_disposition_type=f"'filename=\"{uuid_str}\"'",
+        headers={"Content-Disposition": f"filename={uuid_str}"},
     )
 
 

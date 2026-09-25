@@ -470,6 +470,10 @@ class ConfigFile(Base):
     name: Mapped[str] = mapped_column(String(75), nullable=False, unique=True)
     description: Mapped[str] = mapped_column(String(255), nullable=True)
 
+    # The config used by the zero-touch auto-provisioning path (at most one
+    # row may be True, enforced in crud/config_file.py::update_config).
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
     # MySQL TEXT is only 64KB and truncates silently in non strict mode.
     # MEDIUMTEXT gives us 16MB, sqlite/postgres use their unbounded TEXT.
     content: Mapped[str] = mapped_column(
@@ -503,6 +507,7 @@ class ConfigFile(Base):
             "id": self.id,
             "name": self.name,
             "description": self.description,
+            "is_default": self.is_default,
             "size": len(self.content or ""),
             "created": self.created.isoformat() if self.created else None,
             "updated": self.updated.isoformat() if self.updated else None,

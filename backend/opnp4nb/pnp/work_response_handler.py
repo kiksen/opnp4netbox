@@ -3,6 +3,7 @@ from typing import Any
 
 from .. import constants as C
 from ..config import config
+from ..crud import config_file as CF
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..crud.device import update_device_work_status
@@ -135,20 +136,37 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
         and ctx.data.hostname in config.DEFAULT_DEVICE_NAMES
         and ctx.data.pnp_profile_name in config.DEFAULT_PNP_PROFILES
     ):
-        await devlog.add_log_device_id(
-            ctx.db,
-            ctx.device.id,
-            MSG.PNP.DEFAULT_CONFIG,
-        )
+        default_config = await CF.get_default_config_db(ctx.db)
 
-        await update_device_work_status(
-            ctx.db,
-            ctx.device,
-            C.PnpWork.DEFAULT_CONFIG,
-            C.PnpWorkStatus.WAITING,
-            ctx.data.ip_address,
-            "",
-        )
+        if default_config is None:
+            await devlog.add_log_device_id(
+                ctx.db,
+                ctx.device.id,
+                MSG.PNP.NO_DEFAULT_CONFIG_CONFIGURED,
+            )
+        else:
+            await devlog.add_log_device_id(
+                ctx.db,
+                ctx.device.id,
+                MSG.PNP.DEFAULT_CONFIG,
+            )
+
+            await update_device_work_status(
+                ctx.db,
+                ctx.device,
+                C.PnpWork.DEFAULT_CONFIG,
+                C.PnpWorkStatus.WAITING,
+                ctx.data.ip_address,
+                "",
+                work_parameters={
+                    "work": C.PnpWork.DEFAULT_CONFIG,
+                    "config_id": default_config.id,
+                    "apply_to": "running",
+                    "reload": False,
+                    "abort_on_syntax_fault": True,
+                    "save_config": False,
+                },
+            )
     elif config.DEFAULT_SEND_DEFAULT_CONFIG:
         message = "Default config not send: "
         message += (

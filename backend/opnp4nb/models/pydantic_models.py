@@ -212,6 +212,7 @@ class ConfigFile(BaseModelConfig):
     name: str
     description: str | None = None
     content: str = ""
+    is_default: bool = False
     created: datetime
     updated: datetime
 
@@ -239,6 +240,7 @@ class UpdateConfigFile(BaseModel):
     ]
     description: Annotated[str, StringConstraints(max_length=255)] | None = None
     content: str = ""
+    is_default: bool = False
 
 
 class ConfigJson(BaseModel):
@@ -306,6 +308,7 @@ class WorkDefaultConfigParameter(BaseModelConfig):
     """
 
     work: Literal[C.PnpWork.DEFAULT_CONFIG] = C.PnpWork.DEFAULT_CONFIG
+    config_id: int
     apply_to: Literal["running", "startup"]
     reload: bool
     abort_on_syntax_fault: bool

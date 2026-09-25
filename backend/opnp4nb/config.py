@@ -349,9 +349,6 @@ class Settings(BaseSettings):
     DEFAULT_PNP_PROFILES: list[str] = ["pnp-zero-touch"]
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
 
-    DEFAULT_CONFIG_FILE: str = "default.txt"
-    DEFAULT_CONFIG_FILE_FULL: Path = STATIC_FILES_PATH / DEFAULT_CONFIG_FILE
-
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 
     @field_validator("IMAGE_SERVER", mode="after")

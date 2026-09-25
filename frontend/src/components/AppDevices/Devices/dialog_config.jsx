@@ -9,14 +9,18 @@ import DialogTitle from "@mui/material/DialogTitle";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
+import InputLabel from "@mui/material/InputLabel";
+import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
+import Select from "@mui/material/Select";
 import * as React from "react";
 
 import { DEFAULT_CONFIG, NETBOX_CONFIG } from "../../../constants";
 import {
-  useGetDefaultConfigQuery,
+  useGetConfigQuery,
+  useGetConfigsQuery,
   useGetNetboxConfigQuery,
 } from "../../../store/slices/apiSlice";
 
@@ -29,19 +33,17 @@ function DefaultConfigDialog({
   device_id,
   ...props
 }) {
-  // const { data, error, isError, isSuccess } = useGetDefaultConfigQuery({
-  //   skip: !open,
-  // });
-
   const [applyTo, setApplyTo] = React.useState("running");
   const [reload, setReload] = React.useState(false);
   const [saveConfig, setSaveConfig] = React.useState(false);
+  const [selectedConfigId, setSelectedConfigId] = React.useState("");
 
   React.useEffect(() => {
     if (open) {
       setApplyTo("running");
       setReload(false);
       setSaveConfig(false);
+      setSelectedConfigId("");
     }
   }, [open, clicked_option]);
 
@@ -51,8 +53,12 @@ function DefaultConfigDialog({
   // console.log("Skip default: ", skip_default_config);
   // console.log("Skip netbox: ", skip_netbox_config);
 
-  const default_config_data = useGetDefaultConfigQuery(undefined, {
+  const configs_data = useGetConfigsQuery(undefined, {
     skip: skip_default_config,
+  });
+
+  const selected_config_data = useGetConfigQuery(selectedConfigId, {
+    skip: skip_default_config || !selectedConfigId,
   });
 
   const netbox_config_data = useGetNetboxConfigQuery(device_id, {
@@ -61,25 +67,20 @@ function DefaultConfigDialog({
 
   let config_lines = [];
 
-  if (default_config_data.isSuccess && clicked_option === DEFAULT_CONFIG) {
-    config_lines = [];
-    default_config_data.data.config.map((line, index) =>
-      config_lines.push(<p key={index}>{line}</p>),
-    );
+  if (clicked_option === DEFAULT_CONFIG) {
+    if (selected_config_data.isSuccess) {
+      config_lines = selected_config_data.data.content
+        .split("\n")
+        .map((line, index) => <p key={index}>{line}</p>);
+    } else {
+      config_lines = [<p key="none">No config selected yet.</p>];
+    }
   } else if (netbox_config_data.isSuccess && clicked_option === NETBOX_CONFIG) {
     config_lines = [];
     netbox_config_data.data.config.map((line, index) =>
       config_lines.push(<p key={index}>{line}</p>),
     );
-  } else {
-    <>No config loaded.</>;
   }
-
-  // {default_config_data.isSuccess
-  //   ? default_config_data.data.config.map((line, index) => (
-  //       <p key={index}>{line}</p>
-  //     ))
-  //   : ""}
 
   return (
     <Dialog
@@ -101,13 +102,32 @@ function DefaultConfigDialog({
       <DialogTitle id="alert-dialog-title">
         {clicked_option === NETBOX_CONFIG
           ? "Prepare netbox rendered configuration for pickup"
-          : "Prepare default configuration for pickup"}
+          : "Prepare configuration for pickup"}
       </DialogTitle>
       <DialogContent>
         <DialogContentText id="alert-dialog-description">
           The device will contact opnp4nb regularly. and pickup the following
           configuration:
         </DialogContentText>
+
+        {clicked_option === DEFAULT_CONFIG && (
+          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+            <InputLabel id="app-config-select-label">Config</InputLabel>
+            <Select
+              labelId="app-config-select-label"
+              label="Config"
+              value={selectedConfigId}
+              onChange={(e) => setSelectedConfigId(e.target.value)}
+            >
+              {(configs_data.data ?? []).map((c) => (
+                <MenuItem key={c.id} value={c.id}>
+                  {c.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+
         <Paper
           elevation={2}
           sx={{
@@ -186,12 +206,16 @@ function DefaultConfigDialog({
 
       <DialogActions sx={{ pt: 2, pb: 2, pr: 5 }}>
         <Button
+          disabled={clicked_option === DEFAULT_CONFIG && !selectedConfigId}
           onClick={() =>
             onYes(clicked_option, {
               apply_to: applyTo,
               reload,
               abort_on_syntax_fault: true,
               ...(reload ? { save_config: saveConfig } : {}),
+              ...(clicked_option === DEFAULT_CONFIG
+                ? { config_id: selectedConfigId }
+                : {}),
             })
           }
         >
