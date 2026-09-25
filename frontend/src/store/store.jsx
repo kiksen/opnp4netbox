@@ -1,10 +1,10 @@
-import { setupListeners } from "@reduxjs/toolkit/query";
 import { configureStore } from "@reduxjs/toolkit";
-import appReducer from "./slices/appSlice.jsx";
+import { setupListeners } from "@reduxjs/toolkit/query";
 
 // Or from '@reduxjs/toolkit/query/react'
 // import { setupListeners } from '@reduxjs/toolkit/query'
 import { pnpApi } from "./slices/apiSlice.jsx";
+import appReducer from "./slices/appSlice.jsx";
 
 const store = configureStore({
   reducer: {

@@ -1,19 +1,19 @@
-import { useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import Checkbox from "@mui/material/Checkbox";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
-import Checkbox from "@mui/material/Checkbox";
+import { useEffect } from "react";
+import { useDispatch,useSelector } from "react-redux";
 
-import ErrorMessage from "../../Message/ErrorMessage";
 import {
-  useGetUserQuery,
-  useGetSitesQuery,
   useDeleteUserSiteMutation,
+  useGetSitesQuery,
+  useGetUserQuery,
   useUpdateUserSiteMutation,
 } from "../../../store/slices/apiSlice";
 import { setUserObj } from "../../../store/slices/appSlice";
+import ErrorMessage from "../../Message/ErrorMessage";
 import InfoMessage from "../../Message/InfoMessage.jsx";
 
 const EditUserRole = () => {

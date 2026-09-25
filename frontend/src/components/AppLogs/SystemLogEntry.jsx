@@ -1,16 +1,8 @@
-import Chip from "@mui/material/Chip";
 
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
-import Tooltip from "@mui/material/Tooltip";
+import { useDispatch } from "react-redux";
 
-import PersonIcon from "@mui/icons-material/Person";
-import MicrosoftEntraIDIcon from "../../assets/MicrosoftEntraID.svg";
-
-import { useState } from "react";
-import Typography from "@mui/material/Typography";
-import { setUserObj } from "../../store/slices/appSlice";
-import { useSelector, useDispatch } from "react-redux";
 
 const SystemLogEntry = ({ log_entry }) => {
   /* Shows one device table entry */

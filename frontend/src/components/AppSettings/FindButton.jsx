@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import Typography from "@mui/material/Typography";
+import CachedIcon from "@mui/icons-material/Cached";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import CachedIcon from "@mui/icons-material/Cached";
+import Typography from "@mui/material/Typography";
+import { useEffect, useState } from "react";
+
 import { useUpdateDeviceFixMutation } from "../../store/slices/apiSlice.jsx";
 
 function FindButton() {

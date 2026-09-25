@@ -1,23 +1,19 @@
-import * as React from "react";
 
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-
-import ErrorMessage from "../../Message/ErrorMessage.jsx";
-import ShowUser from "./ShowUser.jsx";
-
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useDispatch,useSelector } from "react-redux";
 
 import {
-  useGetUsersQuery,
   useGetUserRolesQuery,
+  useGetUsersQuery,
 } from "../../../store/slices/apiSlice.jsx";
-import { setRoles, setUserObj } from "../../../store/slices/appSlice.jsx";
-import { useSelector, useDispatch } from "react-redux";
+import { setRoles } from "../../../store/slices/appSlice.jsx";
+import ErrorMessage from "../../Message/ErrorMessage.jsx";
+import ShowUser from "./ShowUser.jsx";
 
 const ListUser = () => {
   const dispatch = useDispatch();

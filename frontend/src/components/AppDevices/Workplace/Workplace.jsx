@@ -1,22 +1,16 @@
-import PropTypes from "prop-types";
-
-import { useTheme } from "@mui/material/styles";
-import { useSelector } from "react-redux";
-import { useGetDeviceLogsQuery } from "../../../store/slices/apiSlice";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import CachedIcon from "@mui/icons-material/Cached";
-import Typography from "@mui/material/Typography";
-import ElapsedTime from "./ElapsedTime";
-import Dialog from "@mui/material/Dialog";
-import { useState } from "react";
-import Tabs from "@mui/material/Tabs";
+import { useTheme } from "@mui/material/styles";
 import Tab from "@mui/material/Tab";
-import Logview from "./Logview";
-import TopologyList from "./TopologyList";
+import Tabs from "@mui/material/Tabs";
+import Typography from "@mui/material/Typography";
+import PropTypes from "prop-types";
+import { useState } from "react";
+import { useSelector } from "react-redux";
+
 import Infosview from "./Infosview";
+import Logview from "./Logview";
 import Outputview from "./Outputview";
+import TopologyList from "./TopologyList";
 // import { decrement, increment, incrementByAmount } from './store/slices/appSlice.jsx'
 //import { setSiteObj } from './../../store/slices/appSlice.jsx'
 

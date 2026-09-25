@@ -1,10 +1,5 @@
-import Typography from "@mui/material/Typography";
-
-import Box from "@mui/material/Box";
-import { useColorScheme, useTheme } from "@mui/material/styles";
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
-import { useEffect } from "react";
 import Alert from "@mui/material/Alert";
+import Typography from "@mui/material/Typography";
 
 function InfoMessage({ message, severity }) {
   // severity: error, info, success, warning

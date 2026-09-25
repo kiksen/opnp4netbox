@@ -1,4 +1,3 @@
-import * as React from "react";
 
 import Checkbox from "@mui/material/Checkbox";
 import Table from "@mui/material/Table";
@@ -8,15 +7,14 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
-import Paper from "@mui/material/Paper";
-import ShowDevice from "./ShowDevice.jsx";
-import { onlyXL } from "./ShowDevice.jsx";
-import MultiMenuBar from "./MultiMenuBar.jsx";
 import { useEffect, useState } from "react";
+import { useDispatch,useSelector } from "react-redux";
 
 import { useGetDevicesQuery } from "../../../store/slices/apiSlice.jsx";
-import { useSelector, useDispatch } from "react-redux";
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
+import MultiMenuBar from "./MultiMenuBar.jsx";
+import ShowDevice from "./ShowDevice.jsx";
+import { onlyXL } from "./ShowDevice.jsx";
 
 // columns available for sorting, in display order
 const headCells = [

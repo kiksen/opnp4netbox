@@ -1,17 +1,13 @@
-import Chip from "@mui/material/Chip";
 
+import PersonIcon from "@mui/icons-material/Person";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Tooltip from "@mui/material/Tooltip";
-
-import PersonIcon from "@mui/icons-material/Person";
-import MicrosoftEntraIDIcon from "../../../assets/MicrosoftEntraID.svg";
-
-import { useState } from "react";
 import Typography from "@mui/material/Typography";
+import { useDispatch,useSelector } from "react-redux";
+
+import MicrosoftEntraIDIcon from "../../../assets/MicrosoftEntraID.svg";
 import { setUserObj } from "../../../store/slices/appSlice";
-import { useSelector, useDispatch } from "react-redux";
-import { useEffect } from "react";
 const ShowUser = ({ user }) => {
   /* Shows one device table entry */
 

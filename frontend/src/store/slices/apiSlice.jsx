@@ -1,7 +1,8 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { InteractionRequiredAuthError } from "@azure/msal-browser";
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+
+import { apiUrl,loginRequest } from "../../msalConfig.js";
 import { msalInstance } from "../../msalInstance.js";
-import { loginRequest, apiUrl } from "../../msalConfig.js";
 
 const prepareHeaders = async (headers, { getState }) => {
   const state = getState();

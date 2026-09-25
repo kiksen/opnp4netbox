@@ -1,4 +1,3 @@
-import * as React from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -10,14 +9,16 @@ import DialogTitle from "@mui/material/DialogTitle";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
+import Paper from "@mui/material/Paper";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
+import * as React from "react";
+
+import { DEFAULT_CONFIG,NETBOX_CONFIG } from "../../../constants";
 import {
-  useGetNetboxConfigQuery,
   useGetDefaultConfigQuery,
+  useGetNetboxConfigQuery,
 } from "../../../store/slices/apiSlice";
-import Paper from "@mui/material/Paper";
-import { NETBOX_CONFIG, DEFAULT_CONFIG } from "../../../constants";
 
 function DefaultConfigDialog({
   onSendDefaultConfig,

@@ -1,8 +1,8 @@
 import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
 
-import ConfigEditor from "./Editor/ConfigEditor";
 import ConfigList from "./ConfigList/ConfigList";
+import ConfigEditor from "./Editor/ConfigEditor";
 
 /*
   Master-detail layout: the config list on the left, the editor on the right.

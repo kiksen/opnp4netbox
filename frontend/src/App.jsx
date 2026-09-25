@@ -1,23 +1,19 @@
-import Typography from "@mui/material/Typography";
-import { Routes, Route, Outlet } from "react-router-dom";
-
-import { useDispatch, useSelector } from "react-redux";
+import { useIsAuthenticated,useMsal } from "@azure/msal-react";
 //import { setToken } from "./store/slices/appSlice.jsx";
-
 import Box from "@mui/material/Box";
-import { useColorScheme, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
+import Typography from "@mui/material/Typography";
+import { useDispatch, useSelector } from "react-redux";
+import { Outlet,Route, Routes } from "react-router-dom";
 
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
-import { loginRequest } from "./msalConfig";
-import { useEffect } from "react";
-import Navbar from "./components/Navbar/navbar.jsx";
 import GitHubIcon from "./assets/GitHub_Invertocat_Black.svg?react";
-import Login from "./components/Login/login.jsx";
-import AppUsers from "./components/AppUsers/AppUsers.jsx";
-import AppLogs from "./components/AppLogs/AppLogs.jsx";
-import AppDevices from "./components/AppDevices/AppDevices.jsx";
-import AppSettings from "./components/AppSettings/AppSettings.jsx";
 import AppConfigs from "./components/AppConfigs/AppConfigs.jsx";
+import AppDevices from "./components/AppDevices/AppDevices.jsx";
+import AppLogs from "./components/AppLogs/AppLogs.jsx";
+import AppSettings from "./components/AppSettings/AppSettings.jsx";
+import AppUsers from "./components/AppUsers/AppUsers.jsx";
+import Login from "./components/Login/login.jsx";
+import Navbar from "./components/Navbar/navbar.jsx";
 
 function MainLayout() {
   //const [count, setCount] = useState(0)
@@ -54,7 +50,7 @@ function MainLayout() {
             <Navbar />
           </Box>
           <Box>
-            <Typography>You don't have any permissions.</Typography>
+            <Typography>You don&apos;t have any permissions.</Typography>
             <Typography>Your role: {logged_on_user.role.role}</Typography>
           </Box>
         </Box>
@@ -105,7 +101,7 @@ function MainLayout() {
             py: 1,
           }}
         >
-          <Typography>// Happy installing... //</Typography>
+          <Typography>{"// Happy installing... //"}</Typography>
           <a
             href="https://github.com/kiksen/opnp4netbox"
             target="_blank"

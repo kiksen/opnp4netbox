@@ -1,16 +1,14 @@
-import * as React from "react";
+import { Typography } from "@mui/material";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
-import { useGetDeviceTypeQuery } from "../../../store/slices/apiSlice";
 import Paper from "@mui/material/Paper";
-import Box from "@mui/material/Box";
-import { NETBOX_CONFIG, DEFAULT_CONFIG } from "../../../constants";
-import { useSelector } from "react-redux";
-import { Typography } from "@mui/material";
+
+import { useGetDeviceTypeQuery } from "../../../store/slices/apiSlice";
 function ImageUpgradeDialog({
   onSendDefaultConfig,
   onYes,

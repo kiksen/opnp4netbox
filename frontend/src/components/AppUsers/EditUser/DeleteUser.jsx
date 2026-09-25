@@ -1,18 +1,18 @@
-import { useEffect, useState } from "react";
-import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import { useSelector, useDispatch } from "react-redux";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
-import Dialog from "@mui/material/Dialog";
 import { useMsal } from "@azure/msal-react";
+import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Divider from "@mui/material/Divider";
+import { useEffect, useState } from "react";
+import { useDispatch,useSelector } from "react-redux";
+
 import { useDeleteUserMutation } from "../../../store/slices/apiSlice";
 import { setUserObj } from "../../../store/slices/appSlice";
-import InfoMessage from "../../Message/InfoMessage.jsx";
-import Divider from "@mui/material/Divider";
-import Box from "@mui/material/Box";
+import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
 
 const DeleteUser = () => {
   const dispatch = useDispatch();

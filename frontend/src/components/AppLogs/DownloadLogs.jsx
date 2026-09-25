@@ -1,20 +1,18 @@
-import * as React from "react";
 
+import { InteractionRequiredAuthError } from "@azure/msal-browser";
+import Link from "@mui/material/Link";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import Link from "@mui/material/Link";
-import ErrorMessage from "../Message/ErrorMessage.jsx";
-
-import { InteractionRequiredAuthError } from "@azure/msal-browser";
-import { msalInstance } from "../../msalInstance.js";
-import { loginRequest, apiUrl } from "../../msalConfig.js";
-import { useGetSystemLogFilesQuery } from "../../store/slices/apiSlice.jsx";
 import { useSelector } from "react-redux";
+
+import { apiUrl,loginRequest } from "../../msalConfig.js";
+import { msalInstance } from "../../msalInstance.js";
+import { useGetSystemLogFilesQuery } from "../../store/slices/apiSlice.jsx";
+import ErrorMessage from "../Message/ErrorMessage.jsx";
 function splitDateTime(isoString) {
   const [date, timeFull] = isoString.split("T");
   const time = timeFull.slice(0, 8);

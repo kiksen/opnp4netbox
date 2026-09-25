@@ -1,18 +1,13 @@
-import * as React from "react";
 
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-
-import ErrorMessage from "../Message/ErrorMessage.jsx";
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useGetSystemLogsQuery } from "../../store/slices/apiSlice.jsx";
-import { useSelector, useDispatch } from "react-redux";
+import ErrorMessage from "../Message/ErrorMessage.jsx";
 import SystemLogEntry from "./SystemLogEntry.jsx";
 const SystemLogList = () => {
   const [limit, setLimit] = useState(20);

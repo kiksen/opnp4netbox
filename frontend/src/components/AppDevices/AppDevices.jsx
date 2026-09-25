@@ -1,8 +1,7 @@
-import Typography from "@mui/material/Typography";
 
 import Box from "@mui/material/Box";
-
 import { useTheme } from "@mui/material/styles";
+
 import DeviceList from "./Devices/DeviceList.jsx";
 import SiteList from "./Sites/SiteList.jsx";
 import Workplace from "./Workplace/Workplace.jsx";

@@ -1,43 +1,16 @@
-import { useEffect, useState, useRef } from "react";
-import Typography from "@mui/material/Typography";
-import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import { useSelector, useDispatch } from "react-redux";
+import Alert from "@mui/material/Alert";
+import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
-import FormControl from "@mui/material/FormControl";
 import Select from "@mui/material/Select";
-import Box from "@mui/material/Box";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
-import Dialog from "@mui/material/Dialog";
-import { useMsal } from "@azure/msal-react";
-
 import Snackbar from "@mui/material/Snackbar";
+import { useEffect,useState } from "react";
+import { useDispatch,useSelector } from "react-redux";
 
-import ErrorMessage from "../../Message/ErrorMessage";
 import {
-  useGetUserQuery,
   useUpdateUserRoleMutation,
-  useGetSitesQuery,
-  useDeleteUserSiteMutation,
-  useUpdateUserSiteMutation,
-  useDeleteUserMutation,
 } from "../../../store/slices/apiSlice";
-import { setUserObj } from "../../../store/slices/appSlice";
-
-import Alert from "@mui/material/Alert";
 import InfoMessage from "../../Message/InfoMessage.jsx";
-
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
-import Checkbox from "@mui/material/Checkbox";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
 
 const EditUserRole = () => {
   /* Shows one device table entry */

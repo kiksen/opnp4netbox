@@ -1,24 +1,10 @@
-import { useEffect, useState, useRef } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import Box from "@mui/material/Box";
-import { useMsal } from "@azure/msal-react";
+import { useDispatch,useSelector } from "react-redux";
 
-import ErrorMessage from "../../Message/ErrorMessage.jsx";
-import {
-  useGetUserQuery,
-  useUpdateUserRoleMutation,
-  useGetSitesQuery,
-  useDeleteUserSiteMutation,
-  useUpdateUserSiteMutation,
-  useDeleteUserMutation,
-} from "../../../store/slices/apiSlice.jsx";
-import { setUserObj } from "../../../store/slices/appSlice.jsx";
-
+import InfoMessage from "../../Message/InfoMessage.jsx";
+import DeleteUser from "./DeleteUser.jsx";
 import EditUserRole from "./EditUserRole.jsx";
 import EditUserSites from "./EditUserSites.jsx";
-import DeleteUser from "./DeleteUser.jsx";
 import ResetPassword from "./ResetPassword.jsx";
-import InfoMessage from "../../Message/InfoMessage.jsx";
 
 const EditUser = () => {
   /* Shows one device table entry */

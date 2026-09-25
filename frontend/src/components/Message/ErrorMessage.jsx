@@ -1,10 +1,7 @@
-import Typography from "@mui/material/Typography";
-
-import Box from "@mui/material/Box";
-import { useColorScheme, useTheme } from "@mui/material/styles";
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
-import { useEffect } from "react";
+import { useIsAuthenticated,useMsal } from "@azure/msal-react";
 import Alert from "@mui/material/Alert";
+import { useTheme } from "@mui/material/styles";
+import Typography from "@mui/material/Typography";
 
 function ErrorMessage({ error }) {
   const theme = useTheme();

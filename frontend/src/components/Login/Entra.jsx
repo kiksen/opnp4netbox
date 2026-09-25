@@ -1,16 +1,10 @@
-import Typography from "@mui/material/Typography";
-import { Routes, Route } from "react-router-dom";
-import Logo from "../../assets/logo-responsive.svg?react";
-import { useDispatch, useSelector } from "react-redux";
 //import { setToken } from "../../store/slices/appSlice.jsx";
-import MicrosoftEntraIDIcon from "../../assets/MicrosoftEntraID.svg";
-
+import { useMsal } from "@azure/msal-react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { useColorScheme, useTheme } from "@mui/material/styles";
-import { useMsal } from "@azure/msal-react";
+
+import MicrosoftEntraIDIcon from "../../assets/MicrosoftEntraID.svg";
 import { loginRequest } from "../../msalConfig";
-import { useEffect } from "react";
 
 function EntraLoginButton() {
   const { instance, accounts } = useMsal();

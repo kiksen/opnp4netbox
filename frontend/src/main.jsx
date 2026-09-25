@@ -3,16 +3,17 @@ import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 
+import { MsalProvider } from "@azure/msal-react";
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.jsx";
-import store from "./store/store.jsx";
 import { Provider } from "react-redux";
-import { ThemeProvider } from "@mui/material/styles";
-import CssBaseline from "@mui/material/CssBaseline";
 import { BrowserRouter } from "react-router-dom";
-import { msalInstance, initializeMsal } from "./msalInstance.js";
-import { MsalProvider } from "@azure/msal-react";
+
+import App from "./App.jsx";
+import { initializeMsal,msalInstance } from "./msalInstance.js";
+import store from "./store/store.jsx";
 import { lightAdminTheme } from "./themes/adminGreen.js";
 
 async function bootstrap() {

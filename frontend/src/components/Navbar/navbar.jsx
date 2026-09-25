@@ -1,26 +1,22 @@
-import Typography from "@mui/material/Typography";
-import { Link } from "react-router-dom";
-
-import { useDispatch, useSelector } from "react-redux";
-//import { setToken } from "../../store/slices/appSlice.jsx";
-import Logo from "../../assets/logo-responsive.svg?react";
-
-import PeopleIcon from "@mui/icons-material/People";
+import {useMsal } from "@azure/msal-react";
+import ArticleIcon from "@mui/icons-material/Article";
 import DescriptionIcon from "@mui/icons-material/Description";
+import LogoutIcon from "@mui/icons-material/Logout";
+import PeopleIcon from "@mui/icons-material/People";
 import RouterIcon from "@mui/icons-material/Router";
 import SettingsIcon from "@mui/icons-material/Settings";
-import ArticleIcon from "@mui/icons-material/Article";
-
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
-
-import LogoutIcon from "@mui/icons-material/Logout";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { useColorScheme, useTheme } from "@mui/material/styles";
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
+import Typography from "@mui/material/Typography";
 import { useEffect } from "react";
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+
+//import { setToken } from "../../store/slices/appSlice.jsx";
+import Logo from "../../assets/logo-responsive.svg?react";
 import { useGetMeQuery } from "../../store/slices/apiSlice";
 import { setLoggedOnUser } from "../../store/slices/appSlice";
 

@@ -1,18 +1,14 @@
-import Typography from "@mui/material/Typography";
 
-import { useDispatch, useSelector } from "react-redux";
 
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Tabs from "@mui/material/Tabs";
+import { useTheme } from "@mui/material/styles";
 import Tab from "@mui/material/Tab";
-import { useColorScheme, useTheme } from "@mui/material/styles";
-import { useMsal, useIsAuthenticated } from "@azure/msal-react";
-import { useEffect, useState } from "react";
-import { useGetUsersQuery } from "../../store/slices/apiSlice";
-import ListUser from "./UserList/ListUser";
+import Tabs from "@mui/material/Tabs";
+import { useState } from "react";
+
 import EditUser from "./EditUser/EditUser";
 import NewUser from "./NewUser/NewUser";
+import ListUser from "./UserList/ListUser";
 
 function AppUsers() {
   const theme = useTheme();

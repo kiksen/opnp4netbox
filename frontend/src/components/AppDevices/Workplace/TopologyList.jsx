@@ -1,14 +1,9 @@
-import { useTheme } from "@mui/material/styles";
-import { useSelector } from "react-redux";
-import { useGetDeviceLogsQuery } from "../../../store/slices/apiSlice";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import CachedIcon from "@mui/icons-material/Cached";
+import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import ElapsedTime from "./ElapsedTime";
+import { useSelector } from "react-redux";
+
 import TopologyElement from "./TopologyElement";
-import Dialog from "@mui/material/Dialog";
 
 function TopologyList() {
   const theme = useTheme();

@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
-import { useSelector } from "react-redux";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import Visibility from "@mui/icons-material/Visibility";
+import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
@@ -9,13 +10,12 @@ import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import Select from "@mui/material/Select";
-import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import Visibility from "@mui/icons-material/Visibility";
-import VisibilityOff from "@mui/icons-material/VisibilityOff";
+import { useEffect, useId, useState } from "react";
+import { useSelector } from "react-redux";
 
 import { useCreateUserMutation } from "../../../store/slices/apiSlice";
-import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar";
 import InfoMessage from "../../Message/InfoMessage.jsx";
+import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar";
 
 const NewUser = () => {
   const roles = useSelector((state) => state.app.roles);

@@ -1,19 +1,18 @@
-import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-
-import InfoIcon from "@mui/icons-material/Info";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
-
+import InfoIcon from "@mui/icons-material/Info";
+import Button from "@mui/material/Button";
+import Toolbar from "@mui/material/Toolbar";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
+
+import { DELETE,DEVICEINFO, TOPOLOGY } from "../../../constants.js";
+import {
+  useDeleteDevicesMutation,
+  useSetDevicesWorkMutation,
+} from "../../../store/slices/apiSlice.jsx";
 import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
 import MultiActionDialog from "./dialog_multi.jsx";
-import {
-  useSetDevicesWorkMutation,
-  useDeleteDevicesMutation,
-} from "../../../store/slices/apiSlice.jsx";
-import { DEVICEINFO, TOPOLOGY, DELETE } from "../../../constants.js";
 
 const options = [
   { label: "Info", value: DEVICEINFO, icon: <InfoIcon /> },

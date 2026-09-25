@@ -1,33 +1,32 @@
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
-
 import MenuItem from "@mui/material/MenuItem";
-
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
-import DefaultConfigDialog from "./dialog_config.jsx";
-import OtherDialog from "./dialog_other.jsx";
-import ImageUpgradeDialog from "./dialog_image.jsx";
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  useSetDeviceWorkMutation,
-  useDeleteDeviceMutation,
-} from "../../../store/slices/apiSlice.jsx";
-import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
+
 import {
   DEFAULT_CONFIG,
-  NETBOX_CONFIG,
-  IMAGE,
   DELETE,
   DEVICEINFO,
   EXEC,
+  GET_RUNNING,
+  IMAGE,
+  NETBOX_CONFIG,
   RELOAD,
   TOPOLOGY,
-  WRITE_MEM,
-  GET_RUNNING,
   WORKS_LIST,
+  WRITE_MEM,
 } from "../../../constants.js";
+import {
+  useDeleteDeviceMutation,
+  useSetDeviceWorkMutation,
+} from "../../../store/slices/apiSlice.jsx";
+import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
+import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
+import DefaultConfigDialog from "./dialog_config.jsx";
+import ImageUpgradeDialog from "./dialog_image.jsx";
+import OtherDialog from "./dialog_other.jsx";
 
 const options = [
   {
