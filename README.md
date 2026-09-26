@@ -71,14 +71,35 @@ Password: admin
 
 ## Permissions
 
-opnp support different roles:
+## Rollen-Hierarchie
 
-* no_permission  -> no permissions
-* reloader       -> reload a device
-* upgrade        -> reload and update a device
-* default config -> reload, update and load the default configuration
-* netbox config  -> reload, update, load default config and load netbox configuration
+(`ROLE_HIERARCHY`, höchste Privilegien zuerst — `NoPermission` ist ausgeschlossen und erfüllt nie eine Prüfung)
 
+| Rang | Rolle |
+|---|---|
+| 1 | Admin |
+| 2 | NetboxConfig |
+| 3 | DefaultConfig |
+| 4 | Updater |
+| 5 | Reloader |
+| — | NoPermission (außerhalb der Hierarchie, immer verweigert) |
+
+## Rolle → PnP-Work-Permissions
+
+(seeded in `opnp4nb/database.py:120-232`, `seed_defaults()`, über die `work_role`-Join-Tabelle)
+
+| Rolle | DEFAULT_CONFIG | NETBOX_CONFIG | IMAGE | RELOAD | DEVICEINFO | EXEC | TOPOLOGY | GET_RUNNING | WRITE_MEM |
+|---|---|---|---|---|---|---|---|---|---|
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| NetboxConfig | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| DefaultConfig | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Updater | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Reloader | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| NoPermission | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+## Users ##
+
+Users can only be changed by role Admin
 
 
 ## Configuration
@@ -134,9 +155,18 @@ NETBOX__TOKEN=REMOVED_SECRET_3```
 
 #### Site determination
 
-Each device connects to opnp4nb uses an ip-address. This IP address is looked up in netbox to determin to which site the device belongs. If you search for the IP in the netbox search box you need to get exactly *one* prefix back. If you don't get anything back or more than one prefix opnp4nb will assign the new device to the default site.
+Each device that connects to opnp4nb uses an IP address. This IP address is looked up in netbox to determine to which site the device belongs.
 
+How it works:
 
+1. opnp4nb queries netbox's prefixes for the prefix that contains the device's IP address, optionally narrowed down by `NETBOX__PREFIX_API_FILTER`.
+2. The matching prefix must have a **site** assigned as its scope. If it doesn't (e.g. it's scoped to a region instead), the lookup is treated as failed.
+3. If exactly one matching prefix is found, its site is used for the new device.
+4. If netbox is unreachable, no prefix matches at all, or the matching prefix has no site scope, opnp4nb falls back to `NETBOX__DEFAULT_SITE_SLUG`.
+5. If more than one prefix matches, opnp4nb does **not** raise an error — it silently uses the last prefix netbox returns. This is why the filter should be narrowed down enough to be unambiguous; don't rely on picking the "right" one out of several matches.
+6. If no site could be determined this way **and** no `NETBOX__DEFAULT_SITE_SLUG` is configured, device creation fails hard (no device is created/updated).
+7. Whichever site slug is used (looked up or default), it must already exist as a Site in opnp4netbox's own database — i.e. it must have been synced/created from netbox beforehand.
+8. For stacks: site determination only happens once per device, based on the IP address the stack connects with. All stack members are then created in that same site — there is no per-member lookup.
 
 ```
 NETBOX__PREFIX_API_FILTER={} 
@@ -145,14 +175,8 @@ e.g. NETBOX__PREFIX_API_FILTER={"role": "network-management"}
 NETBOX__DEFAULT_SITE_SLUG=dahn
 ```
 
-
-# JSON object passed as filter when looking up prefixes to determine the site. This should narrow down the returned ammount of prefixes.
-# This result must be unambiguously
-
-#### Site determination
-
-
-
+* `NETBOX__PREFIX_API_FILTER` (default `{}`): JSON object passed as an additional filter when looking up prefixes, on top of the IP match. Use it to narrow down the result to a single, unambiguous prefix (e.g. by role, tenant, etc.).
+* `NETBOX__DEFAULT_SITE_SLUG` (default `dahn`): fallback site slug used whenever the IP lookup doesn't resolve to exactly one site-scoped prefix. Leave it empty to make an unresolved lookup a hard failure instead of falling back.
 
 
 
