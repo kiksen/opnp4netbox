@@ -300,6 +300,7 @@ class WorkNetboxConfigParameter(BaseModelConfig):
     reload: bool
     abort_on_syntax_fault: bool
     save_config: bool = False
+    default_interfaces: bool = False
 
 
 class WorkDefaultConfigParameter(BaseModelConfig):
@@ -313,6 +314,7 @@ class WorkDefaultConfigParameter(BaseModelConfig):
     reload: bool
     abort_on_syntax_fault: bool
     save_config: bool = False
+    default_interfaces: bool = False
 
 
 class WorkBackoffParameter(BaseModelConfig):

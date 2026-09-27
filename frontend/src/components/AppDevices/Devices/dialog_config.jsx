@@ -1,3 +1,4 @@
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -15,6 +16,8 @@ import Paper from "@mui/material/Paper";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import Select from "@mui/material/Select";
+import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
 import * as React from "react";
 
 import { DEFAULT_CONFIG, NETBOX_CONFIG } from "../../../constants";
@@ -37,6 +40,7 @@ function DefaultConfigDialog({
   const [reload, setReload] = React.useState(false);
   const [saveConfig, setSaveConfig] = React.useState(false);
   const [selectedConfigId, setSelectedConfigId] = React.useState("");
+  const [defaultInterfaces, setDefaultInterfaces] = React.useState(false);
 
   React.useEffect(() => {
     if (open) {
@@ -44,6 +48,7 @@ function DefaultConfigDialog({
       setReload(false);
       setSaveConfig(false);
       setSelectedConfigId("");
+      setDefaultInterfaces(false);
     }
   }, [open, clicked_option]);
 
@@ -202,6 +207,30 @@ function DefaultConfigDialog({
             label="Save config"
           />
         </Box>
+        <Box
+          sx={(theme) => ({
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            p: 2,
+            mt: 2,
+          })}
+        >
+          <Stack direction="row" alignItems="center" spacing={0.5}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={defaultInterfaces}
+                  onChange={(e) => setDefaultInterfaces(e.target.checked)}
+                />
+              }
+              label="Default interfaces"
+            />
+            <Tooltip title="Insert a 'default interface X' line above every 'interface X' line in the config, resetting each interface to its factory state before the new config is applied.">
+              <InfoOutlinedIcon fontSize="small" color="action" />
+            </Tooltip>
+          </Stack>
+        </Box>
       </DialogContent>
 
       <DialogActions sx={{ pt: 2, pb: 2, pr: 5 }}>
@@ -212,6 +241,7 @@ function DefaultConfigDialog({
               apply_to: applyTo,
               reload,
               abort_on_syntax_fault: true,
+              default_interfaces: defaultInterfaces,
               ...(reload ? { save_config: saveConfig } : {}),
               ...(clicked_option === DEFAULT_CONFIG
                 ? { config_id: selectedConfigId }

@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy import select
 from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +22,16 @@ def _normalize(content: str) -> str:
     forever after a save.
     """
     return content.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def insert_default_interfaces(content: str) -> str:
+    """
+    Inserts a new "default interface X" line immediately above every
+    existing "interface X" line, which is left untouched. Resets that
+    interface to its factory state before the following interface config
+    is applied on top of it.
+    """
+    return re.sub(r"^(interface\s+\S.*)$", r"default \1\n\1", content, flags=re.MULTILINE)
 
 
 def _check_size(content: str) -> None:

@@ -75,8 +75,12 @@ async def get_default_config(
             headers={"Content-Disposition": f"filename={uuid_str}"},
         )
 
+    content = config_file.content
+    if params.get("default_interfaces", False):
+        content = CF.insert_default_interfaces(content)
+
     return Response(
-        config_file.content,
+        content,
         media_type="text/plain",
         headers={"Content-Disposition": f"filename={uuid_str}"},
     )
@@ -149,6 +153,10 @@ async def get_netbox_config(
         )
 
     config_text = await nb.get_device_config(device.serial_number)
+
+    params = device.work_parameters or {}
+    if params.get("default_interfaces", False):
+        config_text = CF.insert_default_interfaces(config_text)
 
     return Response(
         config_text,

@@ -228,6 +228,36 @@ async def test_update_config_normalizes_crlf(
     assert reread.json()["content"] == "!\nhostname CRLF\n!\n"
 
 
+def test_insert_default_interfaces() -> None:
+    content = (
+        "!\n"
+        "hostname SWITCH\n"
+        "interface GigabitEthernet0/1\n"
+        " description uplink\n"
+        " switchport mode trunk\n"
+        "no interface GigabitEthernet0/2\n"
+        "interface Vlan1\n"
+        " ip address 10.0.0.1 255.255.255.0\n"
+        "!\n"
+    )
+
+    result = CF.insert_default_interfaces(content)
+
+    assert result == (
+        "!\n"
+        "hostname SWITCH\n"
+        "default interface GigabitEthernet0/1\n"
+        "interface GigabitEthernet0/1\n"
+        " description uplink\n"
+        " switchport mode trunk\n"
+        "no interface GigabitEthernet0/2\n"
+        "default interface Vlan1\n"
+        "interface Vlan1\n"
+        " ip address 10.0.0.1 255.255.255.0\n"
+        "!\n"
+    )
+
+
 async def test_update_config_keeps_own_name(
     client: AsyncClient, temp_config: D.ConfigFile
 ) -> None:
