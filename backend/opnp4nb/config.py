@@ -77,54 +77,34 @@ def create_directories(config: Settings) -> None:
 IMAGE_SERVER_SCHEMES = ("ftp", "tftp", "sftp", "scp", "http", "https")
 
 
-def _check_sqlalchemy_url(
+def _check_internet_url(
     name: str, value: str, allowed_schemes: tuple[str, ...]
 ) -> list[str]:
-    """
-    Validate a URL the same way its consumers do it - with make_url().
-    routers/devicetype.py and routers/info.py call make_url() on this value at
-    runtime, so whatever survives this check can't blow up there anymore.
-    """
+    """Validate an internet URL independently of SQLAlchemy's URL parser."""
     if not value:
         return [f"{name} is empty."]
 
     try:
-        url = make_url(value)
-    except ArgumentError as e:
+        parsed = urlparse(value)
+        hostname = parsed.hostname
+        # Accessing ``port`` makes urlparse reject malformed port values.
+        parsed.port
+    except (ValueError, AttributeError) as e:
         return [f"{name}: '{value}' is not a valid URL ({e})."]
 
     errors: list[str] = []
 
-    scheme = url.drivername.split("+")[0].lower()
+    scheme = parsed.scheme.lower()
     if scheme not in allowed_schemes:
         errors.append(
             f"{name}: scheme '{scheme}' is not supported - "
             f"use one of {', '.join(allowed_schemes)}."
         )
 
-    if not url.host:
+    if not hostname:
         errors.append(f"{name}: '{value}' has no host.")
 
     return errors
-
-
-def _check_http_url(name: str, value: str) -> list[str]:
-    """
-    Validate a plain http(s) URL. make_url() is too permissive here, it accepts
-    things httpx or a browser would never resolve.
-    """
-    if not value:
-        return [f"{name} is empty."]
-
-    parsed = urlparse(value)
-
-    if parsed.scheme not in ("http", "https"):
-        return [f"{name}: '{value}' must start with http:// or https://."]
-
-    if not parsed.netloc:
-        return [f"{name}: '{value}' has no host."]
-
-    return []
 
 
 def _check_port(name: str, value: str | int | None) -> list[str]:
@@ -153,14 +133,20 @@ def validate_config(settings: Settings) -> list[str]:
     errors: list[str] = []
 
     # The trailing slash is enforced by the field validator on Settings.
-    errors += _check_sqlalchemy_url(
+    errors += _check_internet_url(
         "IMAGE_SERVER", settings.IMAGE_SERVER, IMAGE_SERVER_SCHEMES
     )
 
-    errors += _check_http_url("ENDPOINT_URL", settings.ENDPOINT_URL)
-    errors += _check_http_url("REDIRECT_URL", settings.REDIRECT_URL)
+    errors += _check_internet_url(
+        "ENDPOINT_URL", settings.ENDPOINT_URL, ("http", "https")
+    )
+    errors += _check_internet_url(
+        "REDIRECT_URL", settings.REDIRECT_URL, ("http", "https")
+    )
 
-    errors += _check_http_url("NETBOX__ENDPOINT", settings.NETBOX.ENDPOINT)
+    errors += _check_internet_url(
+        "NETBOX__ENDPOINT", settings.NETBOX.ENDPOINT, ("http", "https")
+    )
     if not settings.NETBOX.TOKEN:
         errors.append("NETBOX__TOKEN is empty.")
 
@@ -192,7 +178,9 @@ def validate_config(settings: Settings) -> list[str]:
         errors += _check_port("LOG__SYSLOG_PORT", settings.LOG.syslog_port)
 
     if settings.SENTRY_DSN:
-        errors += _check_http_url("SENTRY_DSN", settings.SENTRY_DSN)
+        errors += _check_internet_url(
+            "SENTRY_DSN", settings.SENTRY_DSN, ("http", "https")
+        )
 
     return errors
 
