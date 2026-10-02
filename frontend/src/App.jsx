@@ -1,10 +1,10 @@
-import { useIsAuthenticated, useMsal } from "@azure/msal-react";
+import { useIsAuthenticated } from "@azure/msal-react";
 //import { setToken } from "./store/slices/appSlice.jsx";
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
 import Stack from "@mui/material/Stack";
-import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { Outlet, Route, Routes } from "react-router-dom";
 
 import GitHubIcon from "./assets/GitHub_Invertocat_Black.svg?react";
@@ -13,49 +13,51 @@ import AppDevices from "./components/AppDevices/AppDevices.jsx";
 import AppLogs from "./components/AppLogs/AppLogs.jsx";
 import AppSettings from "./components/AppSettings/AppSettings.jsx";
 import AppUsers from "./components/AppUsers/AppUsers.jsx";
+import AccessPending from "./components/Auth/AccessPending.jsx";
 import Login from "./components/Login/login.jsx";
 import Navbar from "./components/Navbar/navbar.jsx";
+import { useGetMeQuery } from "./store/slices/apiSlice";
 
 function MainLayout() {
   //const [count, setCount] = useState(0)
-  const theme = useTheme();
   const token = useSelector((state) => state.app.token);
-  const logged_on_user = useSelector((state) => state.app.logged_on_user);
-
-  const dispatch = useDispatch();
 
   //const { mode, systemMode } = useColorScheme();
   //console.log(mode); // "system"
   //console.log(systemMode); // "light" | "dark" based on the user's preference.
 
-  const { instance, accounts } = useMsal();
   const isAuthenticated = useIsAuthenticated();
 
-  if (!isAuthenticated && !token) return <Login />;
+  // read the logged on user here to gate the layout - RTK Query dedupes the
+  // request with the navbar. Skipped until a token exists.
+  const loggedIn = isAuthenticated || Boolean(token);
+  const {
+    data: me,
+    isLoading: meIsLoading,
+    isFetching: meIsFetching,
+    refetch,
+  } = useGetMeQuery(undefined, { skip: !loggedIn });
 
-  console.log(logged_on_user);
+  if (!loggedIn) return <Login />;
 
-  if (logged_on_user && logged_on_user.role.role == "NoPermission") {
+  if (meIsLoading) {
     return (
-      <>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            height: "100vh",
-            overflow: "hidden",
-          }}
-        >
-          {/* Navbar */}
-          <Box>
-            <Navbar />
-          </Box>
-          <Box>
-            <Typography>You don&apos;t have any permissions.</Typography>
-            <Typography>Your role: {logged_on_user.role.role}</Typography>
-          </Box>
-        </Box>
-      </>
+      <Box
+        sx={{
+          height: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (me?.role?.role === "NoPermission") {
+    return (
+      <AccessPending user={me} refetch={refetch} isFetching={meIsFetching} />
     );
   }
 

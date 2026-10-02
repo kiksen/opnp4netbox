@@ -1,4 +1,3 @@
-import { useMsal } from "@azure/msal-react";
 import ArticleIcon from "@mui/icons-material/Article";
 import DescriptionIcon from "@mui/icons-material/Description";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -16,15 +15,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import Logo from "../../assets/logo-responsive.svg?react";
-import { pnpApi, useGetMeQuery } from "../../store/slices/apiSlice";
-import { resetSession, setLoggedOnUser } from "../../store/slices/appSlice";
+import { useGetMeQuery } from "../../store/slices/apiSlice";
+import { setLoggedOnUser } from "../../store/slices/appSlice";
+import useLogout from "../Auth/useLogout";
 
 const Navbar = () => {
   const [value, setValue] = useState("/");
   const dispatch = useDispatch();
   const logged_on_user = useSelector((state) => state.app.logged_on_user);
-
-  const { instance } = useMsal();
 
   // read logged on user in navbar because it is always mounted!
   const { data, isSuccess } = useGetMeQuery();
@@ -35,22 +33,8 @@ const Navbar = () => {
     }
   }, [isSuccess]);
 
-  const handleLogout = () => {
-    // Clears local-login session state regardless of auth method; a no-op
-    // if no local token was ever set.
-    dispatch(resetSession());
+  const handleLogout = useLogout();
 
-    // Drop cached API data (e.g. /user/me) so it can't leak into the next session.
-    dispatch(pnpApi.util.resetApiState());
-
-    // Only touch MSAL if an Entra session actually exists.
-    // Uses redirect (not popup) to match the loginRedirect flow in Entra.jsx.
-    if (instance.getAllAccounts().length > 0) {
-      instance.logoutRedirect().catch((err) => {
-        console.error("MSAL logout failed:", err);
-      });
-    }
-  };
   return (
     <Box
       sx={{
