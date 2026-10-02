@@ -9,7 +9,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
 COPY frontend/ ./
-RUN npm run build
+RUN export VITE_BUILD_TIME="$(date -u +'%Y-%m-%dT%H:%M:%SZ')" && npm run build
 
 
 # Stage 2: Backend

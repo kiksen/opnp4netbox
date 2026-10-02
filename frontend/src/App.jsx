@@ -1,6 +1,7 @@
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 //import { setToken } from "./store/slices/appSlice.jsx";
 import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
 import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { useDispatch, useSelector } from "react-redux";
@@ -101,7 +102,12 @@ function MainLayout() {
             py: 1,
           }}
         >
-          <Typography>{"// Happy installing... //"}</Typography>
+          <Stack direction="row" spacing={1.5} alignItems="baseline">
+            <Typography>{"// Happy installing... //"}</Typography>
+            <Typography variant="caption" color="text.secondary">
+              build {import.meta.env.VITE_BUILD_TIME ?? "dev"}
+            </Typography>
+          </Stack>
           <a
             href="https://github.com/kiksen/opnp4netbox"
             target="_blank"
