@@ -96,14 +96,28 @@ async def update_config(
     )
 
     db_config = await CF.get_config_db(db, id)
+
+    # remember the default state before the update, so the log says what the
+    # change actually was (the star toggle in the UI is a plain update)
+    was_default = db_config.is_default
+    previous_default = await CF.get_default_config_db(db)
+    previous_default_name = previous_default.name if previous_default else None
+
     db_config = await CF.update_config(db, db_config, update)
 
-    await system_log.add_user_log(
-        db,
-        user,
-        MSG.CONFIG.LOG_UPDATED.format(name=db_config.name),
-        data=db_config.as_dict(),
-    )
+    if db_config.is_default and not was_default:
+        if previous_default_name:
+            message = MSG.CONFIG.LOG_SET_DEFAULT_REPLACING.format(
+                name=db_config.name, previous=previous_default_name
+            )
+        else:
+            message = MSG.CONFIG.LOG_SET_DEFAULT.format(name=db_config.name)
+    elif was_default and not db_config.is_default:
+        message = MSG.CONFIG.LOG_UNSET_DEFAULT.format(name=db_config.name)
+    else:
+        message = MSG.CONFIG.LOG_UPDATED.format(name=db_config.name)
+
+    await system_log.add_user_log(db, user, message, data=db_config.as_dict())
 
     return P.ConfigFile.model_validate(db_config)
 

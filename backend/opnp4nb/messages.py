@@ -131,6 +131,9 @@ class MSG:
         # routers/config_file.py - system log
         LOG_CREATED = "created config '{name}'"
         LOG_UPDATED = "updated config '{name}'"
+        LOG_SET_DEFAULT = "set config '{name}' as default"
+        LOG_SET_DEFAULT_REPLACING = "set config '{name}' as default (replacing '{previous}')"
+        LOG_UNSET_DEFAULT = "removed config '{name}' as default"
         LOG_DELETED = "deleted config '{name}'"
         # routers/download.py
         NO_CONFIG_ASSIGNED = "No config assigned to this work!"
