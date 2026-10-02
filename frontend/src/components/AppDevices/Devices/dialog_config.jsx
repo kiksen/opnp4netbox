@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -7,17 +8,18 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
+import Divider from "@mui/material/Divider";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import FormLabel from "@mui/material/FormLabel";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import CodeMirror from "@uiw/react-codemirror";
 import * as React from "react";
 
 import { DEFAULT_CONFIG, NETBOX_CONFIG } from "../../../constants";
@@ -26,6 +28,7 @@ import {
   useGetConfigsQuery,
   useGetNetboxConfigQuery,
 } from "../../../store/slices/apiSlice";
+import { cisco } from "../../AppConfigs/Editor/ciscoLanguage";
 
 function DefaultConfigDialog({
   onSendDefaultConfig,
@@ -70,21 +73,14 @@ function DefaultConfigDialog({
     skip: skip_netbox_config,
   });
 
-  let config_lines = [];
+  let config_text = "";
 
   if (clicked_option === DEFAULT_CONFIG) {
-    if (selected_config_data.isSuccess) {
-      config_lines = selected_config_data.data.content
-        .split("\n")
-        .map((line, index) => <p key={index}>{line}</p>);
-    } else {
-      config_lines = [<p key="none">No config selected yet.</p>];
-    }
+    config_text = selected_config_data.isSuccess
+      ? selected_config_data.data.content
+      : "No config selected yet.";
   } else if (netbox_config_data.isSuccess && clicked_option === NETBOX_CONFIG) {
-    config_lines = [];
-    netbox_config_data.data.config.map((line, index) =>
-      config_lines.push(<p key={index}>{line}</p>),
-    );
+    config_text = netbox_config_data.data.config.join("\n");
   }
 
   return (
@@ -109,14 +105,21 @@ function DefaultConfigDialog({
           ? "Prepare netbox rendered configuration for pickup"
           : "Prepare configuration for pickup"}
       </DialogTitle>
-      <DialogContent>
-        <DialogContentText id="alert-dialog-description">
+      <DialogContent
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
+          height: "100%",
+        }}
+      >
+        <DialogContentText id="alert-dialog-description" sx={{ flexShrink: 0 }}>
           The device will contact opnp4nb regularly. and pickup the following
           configuration:
         </DialogContentText>
 
         {clicked_option === DEFAULT_CONFIG && (
-          <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+          <FormControl fullWidth size="small" sx={{ mb: 2, flexShrink: 0 }}>
             <InputLabel id="app-config-select-label">Config</InputLabel>
             <Select
               labelId="app-config-select-label"
@@ -133,103 +136,129 @@ function DefaultConfigDialog({
           </FormControl>
         )}
 
-        <Paper
-          elevation={2}
-          sx={{
-            //maxHeight: "200px",
-            overflow: "auto",
-            flexGrow: 1,
-            p: 1,
-            fontFamily: "monospace",
-            fontSize: "0.875rem",
-            whiteSpace: "pre",
-          }}
+        <Box
+          sx={(theme) => ({
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            p: 2,
+            mb: 2,
+            flexShrink: 0,
+          })}
         >
-          {config_lines}
-        </Paper>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            flexWrap="wrap"
+            spacing={2}
+            divider={
+              <Divider
+                orientation="vertical"
+                flexItem
+                sx={{ display: { xs: "none", sm: "block" } }}
+              />
+            }
+            alignItems={{ xs: "flex-start", sm: "center" }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <Typography
+                id="apply-to-label"
+                variant="body2"
+                color="text.secondary"
+              >
+                Apply to
+              </Typography>
+              <RadioGroup
+                row
+                aria-labelledby="apply-to-label"
+                value={applyTo}
+                onChange={(e) => setApplyTo(e.target.value)}
+                sx={{ flexWrap: "nowrap" }}
+              >
+                <FormControlLabel
+                  value="running"
+                  control={<Radio />}
+                  label="running"
+                />
+                <FormControlLabel
+                  value="startup"
+                  control={<Radio />}
+                  label="startup"
+                />
+              </RadioGroup>
+            </Stack>
+
+            <Stack direction="row">
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={reload}
+                    onChange={(e) => setReload(e.target.checked)}
+                  />
+                }
+                label="Reload"
+              />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={saveConfig}
+                    disabled={!reload}
+                    onChange={(e) => setSaveConfig(e.target.checked)}
+                  />
+                }
+                label="Save config"
+              />
+            </Stack>
+
+            <Stack direction="row" alignItems="center" spacing={0.5}>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={defaultInterfaces}
+                    onChange={(e) => setDefaultInterfaces(e.target.checked)}
+                  />
+                }
+                label="Default interfaces"
+              />
+              <Tooltip title="Insert a 'default interface X' line above every 'interface X' line in the config, resetting each interface to its factory state before the new config is applied.">
+                <InfoOutlinedIcon fontSize="small" color="action" />
+              </Tooltip>
+            </Stack>
+          </Stack>
+        </Box>
 
         <Box
-          sx={(theme) => ({
-            border: "1px solid",
-            borderColor: theme.palette.divider,
-            borderRadius: 2,
-            p: 2,
-            mt: 2,
-          })}
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            flex: 1,
+            minHeight: 0,
+          }}
         >
-          <FormControl>
-            <FormLabel id="apply-to-label">Apply to</FormLabel>
-            <RadioGroup
-              row
-              aria-labelledby="apply-to-label"
-              value={applyTo}
-              onChange={(e) => setApplyTo(e.target.value)}
-            >
-              <FormControlLabel
-                value="running"
-                control={<Radio />}
-                label="running"
-              />
-              <FormControlLabel
-                value="startup"
-                control={<Radio />}
-                label="startup"
-              />
-            </RadioGroup>
-          </FormControl>
-        </Box>
-        <Box
-          sx={(theme) => ({
-            border: "1px solid",
-            borderColor: theme.palette.divider,
-            borderRadius: 2,
-            p: 2,
-            mt: 2,
-          })}
-        >
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={reload}
-                onChange={(e) => setReload(e.target.checked)}
-              />
-            }
-            label="Reload"
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={saveConfig}
-                disabled={!reload}
-                onChange={(e) => setSaveConfig(e.target.checked)}
-              />
-            }
-            label="Save config"
-          />
-        </Box>
-        <Box
-          sx={(theme) => ({
-            border: "1px solid",
-            borderColor: theme.palette.divider,
-            borderRadius: 2,
-            p: 2,
-            mt: 2,
-          })}
-        >
-          <Stack direction="row" alignItems="center" spacing={0.5}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={defaultInterfaces}
-                  onChange={(e) => setDefaultInterfaces(e.target.checked)}
-                />
-              }
-              label="Default interfaces"
+          <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5 }}>
+            Configuration preview
+          </Typography>
+          <Box
+            sx={(theme) => ({
+              flex: 1,
+              minHeight: 0,
+              overflow: "auto",
+              border: "1px solid",
+              borderColor: theme.palette.divider,
+              borderRadius: 2,
+            })}
+          >
+            <CodeMirror
+              value={config_text}
+              height="100%"
+              editable={false}
+              extensions={[cisco(), EditorView.lineWrapping]}
+              basicSetup={{
+                lineNumbers: true,
+                foldGutter: false,
+                highlightActiveLine: false,
+              }}
             />
-            <Tooltip title="Insert a 'default interface X' line above every 'interface X' line in the config, resetting each interface to its factory state before the new config is applied.">
-              <InfoOutlinedIcon fontSize="small" color="action" />
-            </Tooltip>
-          </Stack>
+          </Box>
         </Box>
       </DialogContent>
 
