@@ -21,8 +21,9 @@ function splitDateTime(isoString) {
 const DownloadLogs = ({ download_path }) => {
   const token = useSelector((state) => state.app.token);
   // read file list via API
-  const { data, error, isError, isSuccess, isLoading } =
-    useGetSystemLogFilesQuery({ download_path: download_path });
+  const { data, error, isSuccess } = useGetSystemLogFilesQuery({
+    download_path: download_path,
+  });
 
   const handleClick = async (e, filename) => {
     e.preventDefault();
@@ -73,7 +74,8 @@ const DownloadLogs = ({ download_path }) => {
     URL.revokeObjectURL(url);
   };
 
-  if (isError) {
+  // check error, not isError - isError turns false while a refetch is running
+  if (error) {
     return <ErrorMessage error={error} />;
   }
 
@@ -84,7 +86,7 @@ const DownloadLogs = ({ download_path }) => {
       </>
     );
 
-  if (isLoading) return <p>Loading...</p>;
+  if (!data) return <p>Loading...</p>;
   return (
     <>
       <Table aria-labelledby="tableTitle" stickyHeader>

@@ -10,17 +10,15 @@ import ErrorMessage from "../Message/ErrorMessage.jsx";
 import SystemLogEntry from "./SystemLogEntry.jsx";
 const SystemLogList = () => {
   const [limit, setLimit] = useState(20);
-  const { data, error, isError, isSuccess, isLoading } = useGetSystemLogsQuery(
-    limit,
-    {
-      pollingInterval: 5000,
-      skipPollingIfUnfocused: true,
-      refetchOnFocus: true,
-      refetchOnReconnect: true,
-    },
-  );
+  const { data, error, isSuccess } = useGetSystemLogsQuery(limit, {
+    pollingInterval: 5000,
+    skipPollingIfUnfocused: true,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
 
-  if (isError) {
+  // check error, not isError - isError turns false while polling refetches
+  if (error) {
     return <ErrorMessage error={error} />;
   }
 
@@ -31,7 +29,7 @@ const SystemLogList = () => {
       </>
     );
 
-  if (isLoading) return <p>Loading...</p>;
+  if (!data) return <p>Loading...</p>;
 
   return (
     <>

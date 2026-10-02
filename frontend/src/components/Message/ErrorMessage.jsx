@@ -8,6 +8,14 @@ function ErrorMessage({ error }) {
   const { instance, accounts } = useMsal();
   const isAuthenticated = useIsAuthenticated();
 
+  if (error?.status === 403)
+    return (
+      <Alert variant="outlined" severity="warning">
+        You don&apos;t have permission to view this. Ask an administrator if you
+        need access.
+      </Alert>
+    );
+
   const data = error.data ? JSON.stringify(error.data, null, 4) : "No data";
 
   return (
