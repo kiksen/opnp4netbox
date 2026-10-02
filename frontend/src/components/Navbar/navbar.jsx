@@ -15,10 +15,9 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
-//import { setToken } from "../../store/slices/appSlice.jsx";
 import Logo from "../../assets/logo-responsive.svg?react";
-import { useGetMeQuery } from "../../store/slices/apiSlice";
-import { setLoggedOnUser } from "../../store/slices/appSlice";
+import { pnpApi, useGetMeQuery } from "../../store/slices/apiSlice";
+import { resetSession, setLoggedOnUser } from "../../store/slices/appSlice";
 
 const Navbar = () => {
   const [value, setValue] = useState("/");
@@ -37,7 +36,20 @@ const Navbar = () => {
   }, [isSuccess]);
 
   const handleLogout = () => {
-    instance.logoutPopup();
+    // Clears local-login session state regardless of auth method; a no-op
+    // if no local token was ever set.
+    dispatch(resetSession());
+
+    // Drop cached API data (e.g. /user/me) so it can't leak into the next session.
+    dispatch(pnpApi.util.resetApiState());
+
+    // Only touch MSAL if an Entra session actually exists.
+    // Uses redirect (not popup) to match the loginRedirect flow in Entra.jsx.
+    if (instance.getAllAccounts().length > 0) {
+      instance.logoutRedirect().catch((err) => {
+        console.error("MSAL logout failed:", err);
+      });
+    }
   };
   return (
     <Box

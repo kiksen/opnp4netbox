@@ -40,6 +40,10 @@ export const appSlice = createSlice({
     setToken: (state, action) => {
       state.token = action.payload;
     },
+    resetSession: (state) => {
+      state.token = null;
+      state.logged_on_user = null;
+    },
   },
 });
 
@@ -55,6 +59,7 @@ export const {
   setLoggedOnUser,
   setRoles,
   setToken,
+  resetSession,
 } = appSlice.actions;
 
 export default appSlice.reducer;
