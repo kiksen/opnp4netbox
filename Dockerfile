@@ -15,10 +15,20 @@ RUN export VITE_BUILD_TIME="$(date -u +'%Y-%m-%dT%H:%M:%SZ')" && npm run build
 # Stage 2: Backend
 FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim AS backend
 
+# PYTHONDONTWRITEBYTECODE: don't write .pyc files at runtime; bytecode is precompiled
+#   at build time (UV_COMPILE_BYTECODE), runtime writes would only bloat the container layer.
+# PYTHONUNBUFFERED: flush stdout/stderr immediately so logs show up in `docker logs` without delay.
+# UV_COMPILE_BYTECODE: let `uv sync` compile .pyc during build -> faster container startup.
+# UV_LINK_MODE=copy: copy packages from the uv cache instead of hardlinking; avoids
+#   warnings/failures since cache and venv are on different filesystems in the build.
+# UV_NO_SYNC: make `uv run` (entrypoint + CMD) use the .venv built above as-is. Without it,
+#   `uv run` re-syncs against uv.lock incl. the dev group and tries to download dev deps
+#   (pytest, types-*) at container start - which fails without network/DNS.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
+    UV_LINK_MODE=copy \
+    UV_NO_SYNC=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends git curl dnsutils iputils-ping && rm -rf /var/lib/apt/lists/*
 

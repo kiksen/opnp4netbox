@@ -57,6 +57,9 @@ services:
       DEFAULT_CONFIG_FILE: default.txt
 
       # ── Authentifizierung ─────────────────────────────────────────────────────
+      # false = lokale Tokens, true = Microsoft Entra ID (dann ENTRA__* setzen)
+      ENTRA_LOGIN: "false"
+
       # Lokale Tokens (Entwicklung/Test – NICHT für Produktion):
       LOCAL_TOKEN__ISS_LOCAL: local_token
       LOCAL_TOKEN__AUDIENCE: local
