@@ -1,5 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -82,13 +84,23 @@ function DefaultConfigDialog({
     skip: skip_netbox_config,
   });
 
+  const isNetbox = clicked_option === NETBOX_CONFIG;
+  const netboxLoading = isNetbox && netbox_config_data.isFetching;
+  const netboxError = isNetbox && netbox_config_data.isError;
+  const netboxErrorText =
+    netbox_config_data.error?.data?.detail?.message ??
+    netbox_config_data.error?.error ?? // RTK: FETCH_ERROR / TIMEOUT
+    "Unknown error";
+
   let config_text = "";
 
   if (clicked_option === DEFAULT_CONFIG) {
     config_text = selected_config_data.isSuccess
       ? selected_config_data.data.content
       : "No config selected yet.";
-  } else if (netbox_config_data.isSuccess && clicked_option === NETBOX_CONFIG) {
+  } else if (netboxLoading) {
+    config_text = "Loading configuration from NetBox…";
+  } else if (netbox_config_data.isSuccess && isNetbox) {
     config_text = netbox_config_data.data.config.join("\n");
   }
 
@@ -235,6 +247,25 @@ function DefaultConfigDialog({
           </Stack>
         </Box>
 
+        {netboxError && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2, flexShrink: 0 }}
+            action={
+              <Button
+                color="inherit"
+                size="small"
+                onClick={netbox_config_data.refetch}
+              >
+                Retry
+              </Button>
+            }
+          >
+            <AlertTitle>NetBox configuration could not be loaded</AlertTitle>
+            {netboxErrorText}
+          </Alert>
+        )}
+
         <Box
           sx={{
             display: "flex",
@@ -273,7 +304,11 @@ function DefaultConfigDialog({
 
       <DialogActions sx={{ pt: 2, pb: 2, pr: 5 }}>
         <Button
-          disabled={clicked_option === DEFAULT_CONFIG && !selectedConfigId}
+          disabled={
+            (clicked_option === DEFAULT_CONFIG && !selectedConfigId) ||
+            netboxLoading ||
+            netboxError
+          }
           onClick={() =>
             handleYes({
               apply_to: applyTo,
