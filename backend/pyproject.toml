@@ -7,7 +7,7 @@ name = "opnp4nb"
 version = "0.1.0"
 description = "opnp-4-netbox"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = "==3.14.*"
 dependencies = [
     "aiomysql>=0.3.2",
     "aiosqlite>=0.22.1",

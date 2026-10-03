@@ -2,25 +2,19 @@ import CachedIcon from "@mui/icons-material/Cached";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
 
 import { useUpdateDeviceFixMutation } from "../../store/slices/apiSlice.jsx";
 
 function FindButton() {
-  const [fixDevice_message, setFixDeviceMessage] = useState("");
   const [fixDevices, fixDevicesResult] = useUpdateDeviceFixMutation();
 
-  useEffect(() => {
-    if (fixDevicesResult.isSuccess) {
-      setFixDeviceMessage(`${fixDevicesResult?.data?.detail?.message}`);
-    }
+  const fixDevice_message = fixDevicesResult.isSuccess
+    ? `${fixDevicesResult.data?.detail?.message}`
+    : fixDevicesResult.isError
+      ? `${fixDevicesResult.error?.data?.detail} / ${fixDevicesResult.error?.status}`
+      : "";
 
-    if (fixDevicesResult.isError) {
-      setFixDeviceMessage(
-        `${fixDevicesResult?.error?.data?.detail} / ${fixDevicesResult.error.status}`,
-      );
-    }
-  }, [fixDevicesResult.isError, fixDevicesResult.isSuccess]);
+  console.log(fixDevice_message);
 
   return (
     <Box

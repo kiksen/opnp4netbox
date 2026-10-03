@@ -110,13 +110,6 @@ export function LongMenu() {
   const [open_image_dialog, setOpenImageDialog] = useState(false);
 
   useEffect(() => {
-    // Show snackbar if user set new work, but an error occured
-    if (result_setDeviceWork.status !== "uninitialized") {
-      setSnackbarWorkOpen(true);
-    }
-  }, [result_setDeviceWork.isError]);
-
-  useEffect(() => {
     //console.log("RENDER deviceObj:", deviceObj);
   }, [deviceObj]);
 
@@ -137,6 +130,11 @@ export function LongMenu() {
       setDeviceWork({
         id: deviceObj.id,
         parameters: { work: option, ...parameters },
+      }).then((result) => {
+        // Show snackbar if user set new work, but an error occured
+        if (result.error) {
+          setSnackbarWorkOpen(true);
+        }
       });
     }
 

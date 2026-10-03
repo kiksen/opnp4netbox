@@ -4,7 +4,7 @@ services:
       context: ../..
       target: backend
     working_dir: /backend
-    command: uv run uvicorn opnp4nb.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn opnp4nb.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ../../backend/opnp4nb:/backend/opnp4nb
       - opnp4nb-db:/backend/opnp4nb/database

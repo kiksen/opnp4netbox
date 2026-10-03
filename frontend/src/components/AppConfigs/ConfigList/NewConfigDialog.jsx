@@ -5,7 +5,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import TextField from "@mui/material/TextField";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { useCreateConfigMutation } from "../../../store/slices/apiSlice";
@@ -29,16 +29,11 @@ const NewConfigDialog = ({ open, onClose }) => {
     setDescription("");
   };
 
-  // start with an empty form every time the dialog is opened
-  useEffect(() => {
-    if (open) resetForm();
-  }, [open]);
-
-  useEffect(() => {
-    if (result_createConfig.isSuccess || result_createConfig.isError) {
-      setShowSnackbar(true);
-    }
-  }, [result_createConfig.isSuccess, result_createConfig.isError]);
+  // empty the form on every way out, so the dialog always opens with an empty form
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
 
   const handleCreate = async () => {
     try {
@@ -51,10 +46,11 @@ const NewConfigDialog = ({ open, onClose }) => {
       // open the new (empty) config right away
       dispatch(setConfigDirty(false));
       dispatch(setConfigObj(created));
-      onClose();
+      handleClose();
     } catch {
       // the snackbar shows the error, keep the dialog open so the name can be fixed
     }
+    setShowSnackbar(true);
   };
 
   const handleSnackbarClose = () => {
@@ -86,7 +82,7 @@ const NewConfigDialog = ({ open, onClose }) => {
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={handleClose}>Cancel</Button>
           <Button
             loading={result_createConfig.isLoading}
             disabled={!name.trim()}
@@ -100,7 +96,7 @@ const NewConfigDialog = ({ open, onClose }) => {
       <MutationSnackbar
         open={showSnackbar}
         mutation_result={result_createConfig}
-        success_message={`Config '${name}' created!`}
+        success_message={`Config '${result_createConfig.data?.name}' created!`}
         error_message={
           result_createConfig?.error?.data?.detail?.message ?? "Unknown error!"
         }

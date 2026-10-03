@@ -45,15 +45,24 @@ function DefaultConfigDialog({
   const [selectedConfigId, setSelectedConfigId] = React.useState("");
   const [defaultInterfaces, setDefaultInterfaces] = React.useState(false);
 
-  React.useEffect(() => {
-    if (open) {
-      setApplyTo("running");
-      setReload(false);
-      setSaveConfig(false);
-      setSelectedConfigId("");
-      setDefaultInterfaces(false);
-    }
-  }, [open, clicked_option]);
+  // reset the form on every way out, so the dialog always opens with the defaults
+  const resetForm = () => {
+    setApplyTo("running");
+    setReload(false);
+    setSaveConfig(false);
+    setSelectedConfigId("");
+    setDefaultInterfaces(false);
+  };
+
+  const handleCancel = () => {
+    resetForm();
+    onCancel();
+  };
+
+  const handleYes = (parameters) => {
+    resetForm();
+    onYes(clicked_option, parameters);
+  };
 
   const skip_default_config = !open || clicked_option !== DEFAULT_CONFIG;
   const skip_netbox_config = !open || clicked_option !== NETBOX_CONFIG;
@@ -86,7 +95,7 @@ function DefaultConfigDialog({
   return (
     <Dialog
       open={open}
-      onClose={onCancel}
+      onClose={handleCancel}
       aria-labelledby="alert-dialog-title"
       aria-describedby="alert-dialog-description"
       fullWidth
@@ -266,7 +275,7 @@ function DefaultConfigDialog({
         <Button
           disabled={clicked_option === DEFAULT_CONFIG && !selectedConfigId}
           onClick={() =>
-            onYes(clicked_option, {
+            handleYes({
               apply_to: applyTo,
               reload,
               abort_on_syntax_fault: true,
@@ -280,7 +289,7 @@ function DefaultConfigDialog({
         >
           Yes!
         </Button>
-        <Button onClick={onCancel} autoFocus>
+        <Button onClick={handleCancel} autoFocus>
           Cancel
         </Button>
       </DialogActions>

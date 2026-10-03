@@ -4,7 +4,7 @@ import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Snackbar from "@mui/material/Snackbar";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useUpdateUserRoleMutation } from "../../../store/slices/apiSlice";
@@ -20,34 +20,19 @@ const EditUserRole = () => {
   // called if a user was changed by the permission dropdown menu
   const [updateUserRole, result_roleUpdate] = useUpdateUserRoleMutation();
 
-  // enalbe / disable dropdown box
-  const [dropdown_disable, set_dropdown_disable] = useState(false);
+  // the logged on user must not change its own role
+  const dropdown_disable = userObj?.oid === logged_on_user.oid;
 
-  /* muss einen gültigen Wert haben, welcher ist egal damit es kein Problem beim rendern von Select gibt,
-  ursprünglich war hier userObj.role.role, aber das ist zu dem Zeitpunkt nicht sicher geladen */
-  const [roleValue, setRoleValue] = useState("NoPermission");
+  /* role picked in the dropdown, remembered together with the user object it was
+  picked for. As soon as another user is clicked or the user is refetched after the
+  update (new userObj), the role of userObj is shown again.
+  "NoPermission" is only a valid fallback so Select never renders without a value */
+  const [picked, setPicked] = useState({ user: null, role: null });
+  const roleValue =
+    picked.user === userObj
+      ? picked.role
+      : (userObj?.role?.role ?? "NoPermission");
   const [snackBarPermissionOpen, setSnackBarPermissionOpen] = useState(false);
-
-  useEffect(() => {
-    // User was clicked, set current role of user
-    if (userObj) {
-      // update drop down bux when user changes
-      setRoleValue(userObj.role.role);
-
-      if (userObj.oid === logged_on_user.oid) {
-        set_dropdown_disable(true);
-      } else {
-        set_dropdown_disable(false);
-      }
-    }
-  }, [userObj]);
-
-  useEffect(() => {
-    // Show snackbar if user role was changed
-    if (result_roleUpdate.status !== "uninitialized") {
-      setSnackBarPermissionOpen(true);
-    }
-  }, [result_roleUpdate.isError, result_roleUpdate.isSuccess]);
 
   // Roles are loaded in ListUser, so they don't need to be refetched if another user is clicked
   if (roles?.length === 0 || roles === undefined) {
@@ -60,11 +45,13 @@ const EditUserRole = () => {
     result_roleUpdate.reset();
   };
 
-  const handleChangeRole = ({ target }) => {
+  const handleChangeRole = async ({ target }) => {
     // update select
-    setRoleValue(target.value);
+    setPicked({ user: userObj, role: target.value });
     // update API - will reload all users due to invalid tag users (all!)
-    updateUserRole({ id: userObj.id, role: target.value });
+    await updateUserRole({ id: userObj.id, role: target.value });
+    // show snackbar once the role was changed (or failed)
+    setSnackBarPermissionOpen(true);
   };
 
   const errorMessage =

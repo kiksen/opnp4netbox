@@ -4,7 +4,7 @@ import InfoIcon from "@mui/icons-material/Info";
 import Button from "@mui/material/Button";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { DELETE, DEVICEINFO, TOPOLOGY } from "../../../constants.js";
 import {
@@ -34,18 +34,6 @@ const MultiMenuBar = ({ selected, onDone }) => {
   // snackbar reports the result of that one instead of a stale earlier call
   const [lastAction, setLastAction] = useState(null);
 
-  useEffect(() => {
-    if (result_setDevicesWork.status !== "uninitialized") {
-      setSnackbarOpen(true);
-    }
-  }, [result_setDevicesWork.isError, result_setDevicesWork.isSuccess]);
-
-  useEffect(() => {
-    if (result_deleteDevices.status !== "uninitialized") {
-      setSnackbarOpen(true);
-    }
-  }, [result_deleteDevices.isError, result_deleteDevices.isSuccess]);
-
   const has_selection = !!selected && selected.length > 0;
 
   const handleOptionClick = (option) => {
@@ -70,6 +58,8 @@ const MultiMenuBar = ({ selected, onDone }) => {
       setLastAction("delete");
       await deleteDevices(selected);
     }
+
+    setSnackbarOpen(true);
 
     setClickedOption(null);
     onDone?.();

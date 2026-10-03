@@ -10,7 +10,7 @@ import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import Select from "@mui/material/Select";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useSelector } from "react-redux";
 
 import { useCreateUserMutation } from "../../../store/slices/apiSlice";
@@ -51,28 +51,23 @@ const NewUser = () => {
     setRole("NoPermission");
   };
 
-  useEffect(() => {
-    if (result_create_user.isSuccess || result_create_user.isError) {
-      setShowSnackbar(true);
-    }
-
-    if (result_create_user.isSuccess) {
-      resetForm();
-    }
-  }, [result_create_user.isSuccess, result_create_user.isError]);
-
   if (roles?.length === 0 || roles === undefined) {
     return <InfoMessage message="No roles found" severity="info" />;
   }
 
-  const handleCreateButton = () => {
-    create_user({
+  const handleCreateButton = async () => {
+    const result = await create_user({
       preferred_username: email,
       password_clear: new_password,
       name: email,
       role,
       sites: [],
     });
+
+    setShowSnackbar(true);
+    if (!result.error) {
+      resetForm();
+    }
   };
 
   const handleCancelButton = () => {

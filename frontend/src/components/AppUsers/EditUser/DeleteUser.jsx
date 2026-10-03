@@ -7,7 +7,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Divider from "@mui/material/Divider";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useDeleteUserMutation } from "../../../store/slices/apiSlice";
@@ -19,29 +19,24 @@ const DeleteUser = () => {
   const userObj = useSelector((state) => state.app.selected_user_obj);
   const logged_on_user = useSelector((state) => state.app.logged_on_user);
   const { accounts } = useMsal();
-  const [disable_delete_button, set_disable_delete_button] = useState(false);
   const [deleteUser, result_deleteUser] = useDeleteUserMutation();
   const [snackBarDeleteUserOpen, setSnackBarDeleteUserOpen] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
-  useEffect(() => {
-    if (userObj?.user_type === "entraId") {
-      set_disable_delete_button(userObj.oid === logged_on_user.oid);
-    } else {
-      set_disable_delete_button(false);
-    }
-  }, [userObj]);
+  // the logged on entraId user must not delete itself
+  const disable_delete_button =
+    userObj?.user_type === "entraId" && userObj.oid === logged_on_user.oid;
 
-  useEffect(() => {
-    if (result_deleteUser.status !== "uninitialized") {
-      setSnackBarDeleteUserOpen(true);
-    }
-  }, [result_deleteUser.isError]);
-
-  const handleDeleteUser = () => {
-    deleteUser({ id: userObj.id });
+  const handleDeleteUser = async () => {
+    const pending = deleteUser({ id: userObj.id });
     setShowDeleteDialog(false);
     dispatch(setUserObj(null));
+
+    // only errors are reported, the user list shows a successful delete
+    const result = await pending;
+    if (result.error) {
+      setSnackBarDeleteUserOpen(true);
+    }
   };
 
   const handleSnackbarCloseDeleteUser = () => {

@@ -27,6 +27,16 @@ const EMPTY_DRAFT = {
   is_default: false,
 };
 
+const toDraft = (server) =>
+  server
+    ? {
+        name: server.name,
+        description: server.description ?? "",
+        content: server.content ?? "",
+        is_default: server.is_default ?? false,
+      }
+    : EMPTY_DRAFT;
+
 const ConfigEditor = () => {
   const dispatch = useDispatch();
 
@@ -42,30 +52,24 @@ const ConfigEditor = () => {
   const [updateConfig, result_updateConfig] = useUpdateConfigMutation();
   const [deleteConfig, result_deleteConfig] = useDeleteConfigMutation();
 
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [edits, setEdits] = useState({ version: null, draft: EMPTY_DRAFT });
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showSnackbar, setShowSnackbar] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
   /*
-    The RTK Query cache entry IS the baseline for the dirty check. The draft is
-    re-seeded whenever another config is opened or the server version changes -
-    so after a successful save the "Config" tag invalidation refetches, updated
-    changes, the draft is reset and dirty falls back to false on its own.
+    The RTK Query cache entry IS the baseline for the dirty check. Edits are
+    stored together with the server version they were made on - as soon as
+    another config is opened or the server version changes, they no longer
+    match and the draft falls back to the server state. So after a successful
+    save the "Config" tag invalidation refetches, updated changes, the draft is
+    reset and dirty falls back to false on its own.
     No manual "saved" flag that could drift.
   */
-  useEffect(() => {
-    if (!server) {
-      setDraft(EMPTY_DRAFT);
-      return;
-    }
-    setDraft({
-      name: server.name,
-      description: server.description ?? "",
-      content: server.content ?? "",
-      is_default: server.is_default ?? false,
-    });
-  }, [server?.id, server?.updated]);
+  const version = server ? `${server.id}/${server.updated}` : null;
+  const draft = edits.version === version ? edits.draft : toDraft(server);
+  const updateDraft = (changes) =>
+    setEdits({ version, draft: { ...draft, ...changes } });
 
   /*
     "dirty" = the editor holds unsaved changes, i.e. the draft differs from the
@@ -110,22 +114,6 @@ const ConfigEditor = () => {
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
-  useEffect(() => {
-    if (
-      result_updateConfig.isSuccess ||
-      result_updateConfig.isError ||
-      result_deleteConfig.isSuccess ||
-      result_deleteConfig.isError
-    ) {
-      setShowSnackbar(true);
-    }
-  }, [
-    result_updateConfig.isSuccess,
-    result_updateConfig.isError,
-    result_deleteConfig.isSuccess,
-    result_deleteConfig.isError,
-  ]);
-
   if (!configObj) {
     return <InfoMessage message="No config selected!" severity="info" />;
   }
@@ -138,14 +126,15 @@ const ConfigEditor = () => {
     return <Typography>Loading...</Typography>;
   }
 
-  const handleSave = () => {
-    updateConfig({
+  const handleSave = async () => {
+    await updateConfig({
       id: server.id,
       name: draft.name,
       description: draft.description || null,
       content: draft.content,
       is_default: draft.is_default,
     });
+    setShowSnackbar(true);
   };
 
   // download and copy work on the draft - what you see is what you get,
@@ -160,11 +149,13 @@ const ConfigEditor = () => {
     if (!ok) setShowSnackbar(true);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     setShowDeleteDialog(false);
-    deleteConfig({ id: server.id });
+    const pending = deleteConfig({ id: server.id });
     dispatch(setConfigDirty(false));
     dispatch(setConfigObj(null));
+    await pending;
+    setShowSnackbar(true);
   };
 
   const handleSnackbarClose = () => {
@@ -195,9 +186,7 @@ const ConfigEditor = () => {
           label="Name"
           value={draft.name}
           slotProps={{ htmlInput: { maxLength: 75 } }}
-          onChange={(event) =>
-            setDraft((d) => ({ ...d, name: event.target.value }))
-          }
+          onChange={(event) => updateDraft({ name: event.target.value })}
         />
         <TextField
           size="small"
@@ -205,9 +194,7 @@ const ConfigEditor = () => {
           fullWidth
           value={draft.description}
           slotProps={{ htmlInput: { maxLength: 255 } }}
-          onChange={(event) =>
-            setDraft((d) => ({ ...d, description: event.target.value }))
-          }
+          onChange={(event) => updateDraft({ description: event.target.value })}
         />
       </Box>
 
@@ -221,7 +208,7 @@ const ConfigEditor = () => {
             foldGutter: false,
             highlightActiveLine: true,
           }}
-          onChange={(value) => setDraft((d) => ({ ...d, content: value }))}
+          onChange={(value) => updateDraft({ content: value })}
         />
       </Box>
 

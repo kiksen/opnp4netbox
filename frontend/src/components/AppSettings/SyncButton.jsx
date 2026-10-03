@@ -2,30 +2,17 @@ import CachedIcon from "@mui/icons-material/Cached";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
 
 import { useUpdateSiteSyncMutation } from "../../store/slices/apiSlice.jsx";
 
 function SyncButton() {
-  const [sync_message, setMessage] = useState("");
   const [syncSites, syncSiteResult] = useUpdateSiteSyncMutation();
 
-  useEffect(() => {
-    if (syncSiteResult.isSuccess) {
-      setMessage(
-        `Synchronized ${syncSiteResult.data.length} sites with Netbox`,
-      );
-    }
-
-    if (syncSiteResult.isError) {
-      console.log(syncSiteResult);
-      setMessage(
-        `Error: ${syncSiteResult?.error?.data?.detail?.message} / ${syncSiteResult.error.status}`,
-      );
-    }
-
-    syncSiteResult.reset();
-  }, [syncSiteResult.isError, syncSiteResult.isSuccess]);
+  const sync_message = syncSiteResult.isSuccess
+    ? `Synchronized ${syncSiteResult.data.length} sites with Netbox`
+    : syncSiteResult.isError
+      ? `Error: ${syncSiteResult.error?.data?.detail?.message} / ${syncSiteResult.error?.status}`
+      : "";
 
   return (
     <Box

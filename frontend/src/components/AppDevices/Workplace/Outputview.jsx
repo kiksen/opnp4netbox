@@ -12,7 +12,7 @@ import Select from "@mui/material/Select";
 import { useTheme } from "@mui/material/styles";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 
 import { useGetExecResultsQuery } from "../../../store/slices/apiSlice";
@@ -39,29 +39,29 @@ const Outputview = () => {
 
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
 
-  const { isError, isLoading, isFetching, data, error, refetch } =
-    useGetExecResultsQuery(deviceObj?.id, {
-      skip: !deviceObj,
-    });
+  // currentData instead of data: while the results of another device are
+  // fetched, data would still hold the results of the previous device
+  const {
+    isError,
+    isLoading,
+    isFetching,
+    currentData: data,
+    error,
+    refetch,
+  } = useGetExecResultsQuery(deviceObj?.id, {
+    skip: !deviceObj,
+  });
 
-  // id of the exec result which is shown in the paper below the dropdown
-  const [selectedId, setSelectedId] = useState("");
+  // exec result picked in the dropdown, remembered together with its device -
+  // so it is dropped as soon as another device is picked in the device list
+  const [picked, setPicked] = useState({ device_id: null, id: "" });
+  const picked_id = picked.device_id === deviceObj?.id ? picked.id : "";
 
-  // reset the selection when another device is picked in the device list
-  useEffect(() => {
-    setSelectedId("");
-  }, [deviceObj?.id]);
-
-  // preselect the newest result - and keep the select in a valid range
-  useEffect(() => {
-    if (!data || data.length === 0) {
-      setSelectedId("");
-      return;
-    }
-    setSelectedId((current) =>
-      data.some((entry) => entry.id === current) ? current : data[0].id,
-    );
-  }, [data]);
+  // id of the exec result which is shown in the paper below the dropdown:
+  // the picked one, or the newest one if nothing (valid) was picked
+  const selectedId = data?.some((entry) => entry.id === picked_id)
+    ? picked_id
+    : (data?.[0]?.id ?? "");
 
   if (!deviceObj)
     return (
@@ -154,7 +154,9 @@ const Outputview = () => {
           id="exec-result-select"
           value={selectedId}
           label="Output"
-          onChange={({ target }) => setSelectedId(target.value)}
+          onChange={({ target }) =>
+            setPicked({ device_id: deviceObj.id, id: target.value })
+          }
         >
           {(data ?? []).map((entry) => (
             <MenuItem key={entry.id} value={entry.id}>
