@@ -4,7 +4,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 
 import {
   useGetUserRolesQuery,
@@ -16,12 +16,12 @@ import ShowUser from "./ShowUser.jsx";
 
 const ListUser = () => {
   const dispatch = useDispatch();
-  const userObj = useSelector((state) => state.app.userObj);
+  //const userObj = useSelector((state) => state.app.userObj);
   const { data, error, isError, isSuccess } = useGetUsersQuery();
   const {
     data: rolesData,
     isSuccess: rolesIsSuccess,
-    isLoading: rolesIsLoading,
+    // isLoading: rolesIsLoading,
     isError: rolesIsError,
     error: rolesError,
   } = useGetUserRolesQuery();
@@ -29,10 +29,6 @@ const ListUser = () => {
   useEffect(() => {
     dispatch(setRoles(rolesData));
   }, [rolesData]);
-
-  // useEffect(() => {
-  //   dispatch(setUserObj(userObj));
-  // }, [data]);
 
   if (isError) {
     return <ErrorMessage error={error} />;

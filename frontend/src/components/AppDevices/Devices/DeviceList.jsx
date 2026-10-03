@@ -45,7 +45,6 @@ function getComparator(order, orderBy) {
 }
 
 const DeviceList = () => {
-  const [hover, setHover] = useState(false);
   //const deviceObj = useSelector( (state) => state.app.selected_device_obj )
   const siteObj = useSelector((state) => state.app.selected_site_obj);
   const deviceObj = useSelector((state) => state.app.selected_device_obj);

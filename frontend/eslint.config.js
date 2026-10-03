@@ -58,10 +58,9 @@ export default [
         },
       ],
 
-      // Projekt nutzt PropTypes bisher nur punktuell (keine TS-Typisierung).
-      // Vorerst als Warnung, um nicht 100+ Komponenten sofort umschreiben
-      // zu müssen. Kandidat für eine spätere, eigene Migration.
-      "react/prop-types": "warn",
+      // PropTypes sind eine Laufzeit-Typprüfung, die React 19 nicht mehr
+      // auswertet - die Regel würde nur Deklarationen ohne Wirkung erzwingen.
+      "react/prop-types": "off",
 
       // Alle aktuellen Treffer sind autoFocus auf dem ersten Feld in
       // MUI-Dialogen – ein bewusstes, akzeptables UX-Pattern, keine A11y-Lücke.
