@@ -1,4 +1,5 @@
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 //import { setToken } from "../../store/slices/appSlice.jsx";
 import Divider from "@mui/material/Divider";
@@ -14,6 +15,7 @@ function Login() {
   //const [count, setCount] = useState(0)
 
   const count = useSelector((state) => state.app.value);
+  const sessionExpired = useSelector((state) => state.app.session_expired);
   const dispatch = useDispatch();
 
   const { mode, systemMode } = useColorScheme();
@@ -46,6 +48,12 @@ function Login() {
       >
         <Logo style={{ maxHeight: "100%", maxWidth: "100%", width: "auto" }} />
       </Box>
+
+      {sessionExpired && (
+        <Alert severity="warning">
+          Your session has expired. Please log in again.
+        </Alert>
+      )}
 
       {login_options.local_login && <LocalLogin />}
 

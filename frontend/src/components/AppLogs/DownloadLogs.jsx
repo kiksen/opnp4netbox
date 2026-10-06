@@ -1,4 +1,3 @@
-import { InteractionRequiredAuthError } from "@azure/msal-browser";
 import Link from "@mui/material/Link";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -6,11 +5,12 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
-import { apiUrl, loginRequest } from "../../msalConfig.js";
-import { msalInstance } from "../../msalInstance.js";
+import { getAuthToken } from "../../auth/authToken.js";
+import { apiUrl } from "../../msalConfig.js";
 import { useGetSystemLogFilesQuery } from "../../store/slices/apiSlice.jsx";
+import { sessionExpired } from "../../store/slices/appSlice.jsx";
 import ErrorMessage from "../Message/ErrorMessage.jsx";
 function splitDateTime(isoString) {
   const [date, timeFull] = isoString.split("T");
@@ -20,6 +20,7 @@ function splitDateTime(isoString) {
 
 const DownloadLogs = ({ download_path }) => {
   const token = useSelector((state) => state.app.token);
+  const dispatch = useDispatch();
   // read file list via API
   const { data, error, isSuccess } = useGetSystemLogFilesQuery({
     download_path: download_path,
@@ -28,29 +29,11 @@ const DownloadLogs = ({ download_path }) => {
   const handleClick = async (e, filename) => {
     e.preventDefault();
 
-    let download_token = null;
-
-    if (token) {
-      // found local user token
-      download_token = token;
-    } else {
-      // find entra access token
-      const accounts = msalInstance.getAllAccounts();
-      if (accounts.length > 0) {
-        try {
-          const result = await msalInstance.acquireTokenSilent({
-            account: accounts[0],
-            ...loginRequest,
-          });
-          download_token = result.accessToken;
-        } catch (err) {
-          if (err instanceof InteractionRequiredAuthError) {
-            msalInstance.acquireTokenRedirect(loginRequest);
-            return;
-          }
-          throw err;
-        }
-      }
+    const download_token = await getAuthToken(token);
+    if (!download_token) {
+      // no usable session anymore -> back to the login page
+      dispatch(sessionExpired());
+      return;
     }
     const response = await fetch(
       `${

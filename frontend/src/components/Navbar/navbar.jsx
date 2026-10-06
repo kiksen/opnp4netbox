@@ -1,3 +1,4 @@
+import { useIsAuthenticated } from "@azure/msal-react";
 import ArticleIcon from "@mui/icons-material/Article";
 import DescriptionIcon from "@mui/icons-material/Description";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -25,7 +26,12 @@ const Navbar = () => {
   const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
   // read logged on user in navbar because it is always mounted!
-  const { data, isSuccess } = useGetMeQuery();
+  const token = useSelector((state) => state.app.token);
+  const sessionExpired = useSelector((state) => state.app.session_expired);
+  const isAuthenticated = useIsAuthenticated();
+  const { data, isSuccess } = useGetMeQuery(undefined, {
+    skip: sessionExpired || !(isAuthenticated || token),
+  });
 
   useEffect(() => {
     if (isSuccess) {

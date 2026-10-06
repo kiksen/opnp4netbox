@@ -1,51 +1,95 @@
-import { InteractionRequiredAuthError } from "@azure/msal-browser";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
-import { apiUrl, loginRequest } from "../../msalConfig.js";
+import { clearEntraSession, getAuthToken } from "../../auth/authToken.js";
+import { apiUrl } from "../../msalConfig.js";
 import { msalInstance } from "../../msalInstance.js";
+import { sessionExpired } from "./appSlice.jsx";
 
-const prepareHeaders = async (headers, { getState }) => {
-  const state = getState();
-  const token = state.app.token;
-
-  // is called for each request
-  const accounts = msalInstance.getAllAccounts();
-
-  // if not tokens are know, no headers
-  if (accounts.length === 0 && token === null) return headers;
-
-  // if a local token is used:
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-
-    return headers;
-  }
-
-  // try entra
-  try {
-    const result = await msalInstance.acquireTokenSilent({
-      account: accounts[0],
-      ...loginRequest,
-    });
-    headers.set("Authorization", `Bearer ${result.accessToken}`);
-  } catch (e) {
-    if (e instanceof InteractionRequiredAuthError) {
-      msalInstance.acquireTokenRedirect(loginRequest);
-    }
-  }
+const prepareHeaders = async (headers, { getState, extra }) => {
+  // token is resolved in baseQueryWithReauth (extra.token) so it is fetched once
+  const token = extra?.token ?? getState().app.token;
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   return headers;
 };
 
-const dynamicFetchBaseQuery = (args, api, extraOptions) => {
-  return fetchBaseQuery({ baseUrl: apiUrl.api_url, prepareHeaders })(
+const rawBaseQuery = (args, api, extraOptions) =>
+  fetchBaseQuery({ baseUrl: apiUrl.api_url, prepareHeaders })(
     args,
     api,
     extraOptions,
   );
+
+// single-flight: parallel requests fail at the same time, clean up only once
+let expiring = null;
+const endSession = (api) => {
+  if (!expiring) {
+    expiring = (async () => {
+      try {
+        await clearEntraSession();
+      } catch (e) {
+        console.error("Clearing MSAL cache failed:", e);
+      }
+      // flag + token reset -> MainLayout renders the login page
+      api.dispatch(sessionExpired());
+      // drop cached API data (e.g. /user/me)
+      api.dispatch(pnpApi.util.resetApiState());
+    })().finally(() => {
+      expiring = null;
+    });
+  }
+  return expiring;
 };
+
+// Adds the token to each request. On 401 the token is renewed once
+// (Entra: forceRefresh, local tokens cannot be renewed) and the request is
+// repeated. If that fails too, the session is over -> login page.
+const baseQueryWithReauth = async (args, api, extraOptions) => {
+  const localToken = api.getState().app.token;
+  const hadSession =
+    Boolean(localToken) || msalInstance.getAllAccounts().length > 0;
+
+  let token = null;
+  try {
+    token = await getAuthToken(localToken);
+  } catch (e) {
+    // network problem while renewing - let the request fail normally
+    console.warn("Token acquisition failed:", e);
+  }
+  if (hadSession && !token) {
+    await endSession(api);
+    return { error: { status: 401, data: "Session expired" } };
+  }
+
+  let result = await rawBaseQuery(
+    args,
+    { ...api, extra: { token } },
+    extraOptions,
+  );
+
+  if (result.error?.status === 401 && hadSession) {
+    let renewed = null;
+    if (!localToken) {
+      try {
+        renewed = await getAuthToken(null, { forceRefresh: true });
+      } catch (e) {
+        console.warn("Token renewal failed:", e);
+      }
+    }
+    if (renewed) {
+      result = await rawBaseQuery(
+        args,
+        { ...api, extra: { token: renewed } },
+        extraOptions,
+      );
+    }
+    if (result.error?.status === 401) await endSession(api);
+  }
+  return result;
+};
+
 export const pnpApi = createApi({
   reducerPath: "pnpApi",
-  baseQuery: dynamicFetchBaseQuery,
+  baseQuery: baseQueryWithReauth,
   tagTypes: [
     "Devices",
     "Logs",

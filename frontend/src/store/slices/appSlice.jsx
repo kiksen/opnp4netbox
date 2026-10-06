@@ -13,6 +13,8 @@ export const appSlice = createSlice({
     logged_on_user: null,
     roles: [],
     token: null,
+    // session ended by an expired/invalid token - login page shows a hint
+    session_expired: false,
   },
   reducers: {
     setSiteObj: (state, action) => {
@@ -39,6 +41,12 @@ export const appSlice = createSlice({
     },
     setToken: (state, action) => {
       state.token = action.payload;
+      state.session_expired = false;
+    },
+    sessionExpired: (state) => {
+      state.token = null;
+      state.logged_on_user = null;
+      state.session_expired = true;
     },
     resetSession: (state) => {
       state.token = null;
@@ -59,6 +67,7 @@ export const {
   setLoggedOnUser,
   setRoles,
   setToken,
+  sessionExpired,
   resetSession,
 } = appSlice.actions;
 

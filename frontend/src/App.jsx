@@ -30,7 +30,9 @@ function MainLayout() {
 
   // read the logged on user here to gate the layout - RTK Query dedupes the
   // request with the navbar. Skipped until a token exists.
-  const loggedIn = isAuthenticated || Boolean(token);
+  // session_expired wins: the MSAL hook may lag behind a cleared cache
+  const sessionExpired = useSelector((state) => state.app.session_expired);
+  const loggedIn = !sessionExpired && (isAuthenticated || Boolean(token));
   const {
     data: me,
     isLoading: meIsLoading,
