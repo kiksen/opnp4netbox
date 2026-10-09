@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
 
 import DeviceList from "./Devices/DeviceList.jsx";
-import SiteList from "./Sites/SiteList.jsx";
+import SiteSelect from "./Sites/SiteSelect.jsx";
 import Workplace from "./Workplace/Workplace.jsx";
 
 function AppDevices() {
@@ -10,42 +10,30 @@ function AppDevices() {
 
   return (
     <>
-      {/* Spalte 1  -> hatte mal               justifyContent: "flex-start" */}
+      {/* Spalte 1: Site-Auswahl + Devices - flex 3 1 0 -> Flex-Grow: 3 / Flex-Shrink: 1 / Flex-Basis: 0 */}
       <Box
         variant="outlined"
         sx={{
-          border: "1px solid",
-          borderColor: theme.palette.divider,
-          borderRadius: 2,
-          overflow: "auto",
-          flex: {
-            xs: "1 1 auto",
-            md: "0.5 1 0",
-          },
-          m: 2,
-          p: 2,
-        }}
-      >
-        <SiteList />
-      </Box>
-
-      <Box
-        variant="outlined"
-        sx={(theme) => ({
-          overflow: "auto",
-          flex: { xs: "1 1 auto", md: "2.5 1 0" },
+          flex: { xs: "1 1 auto", md: "3 1 0" },
           border: "1px solid",
           borderColor: theme.palette.divider,
           borderRadius: 2,
           display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
           m: 2,
           p: 2,
-        })}
+        }}
       >
-        <DeviceList />
+        <Box sx={{ flexShrink: 0, mb: 2 }}>
+          <SiteSelect />
+        </Box>
+        <Box sx={{ flex: "1 1 auto", minHeight: 0, overflow: "auto" }}>
+          <DeviceList />
+        </Box>
       </Box>
 
-      {/* Spalte 3 - flex 2 1 0 -> Flex-Grow: 2 / Flex-Shring:1, / Flex-Basis: 0 */}
+      {/* Spalte 2: Workplace */}
       <Box
         // variant="outlined"
         sx={(theme) => ({
@@ -68,7 +56,7 @@ function AppDevices() {
       >
         <Workplace />
       </Box>
-      {/* Ende Hauptbereich der drei Spalten */}
+      {/* Ende Hauptbereich der zwei Spalten */}
     </>
   );
 }
