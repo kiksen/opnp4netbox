@@ -14,6 +14,7 @@ from ..messages import MSG
 from ..models.pnp_models import (
     PnpConfigResponse,
     PnpDeviceInfoResponse,
+    PnpDeviceSetupResponse,
     PnpExecResponse,
     PnpFaultResponse,
     PnpImageResponse,
@@ -225,11 +226,29 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
             f"Device delivered running config. Got {lines} lines of configuration!"
         )
         await add_exec_result(ctx.db, ctx.device, ctx.data)
-
-    elif ctx.device.work == C.PnpWork.WRITE_MEM:
-        message = f"Device executed 'write memory': {ctx.data.received_text} (Command:{ctx.data.exec_send})"
     else:
-        message = f"Devicec delifered some exec content {ctx.device.work}"
+        message = f"Device delivered exec content ({ctx.device.work}): {ctx.data.received_text} (Command: {ctx.data.exec_send})"
+
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        message,
+        preferred_username=C.PNP_SERVICE_USER,
+    )
+
+
+async def handle_device_setup(ctx: WorkContext[PnpDeviceSetupResponse]) -> None:
+
+    action = {
+        C.PnpWork.WRITE_MEM: "write memory",
+        C.PnpWork.WRITE_ERASE: "write erase",
+    }.get(ctx.device.work, f"device setup ({ctx.device.work})")
+
+    if not ctx.data.success:
+        # response_result falls back to "error" if the device sent no errorInfo
+        message = f"Device failed to execute '{action}': '{ctx.data.response_result}'"
+    else:
+        message = f"Device executed '{action}' successfully!"
 
     await devlog.add_log_device_id(
         ctx.db,
@@ -325,6 +344,7 @@ URN_WORK_RESPONSE_HANDLERS: dict[str, Any] = {
     C.URN_RELOAD: handle_reload,
     C.URN_TOPOLOGY: handle_topology,
     C.URN_IMAGE: handle_image,
+    C.URN_DEVICE_SETUP: handle_device_setup,
 }
 
 

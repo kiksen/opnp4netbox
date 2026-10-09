@@ -79,6 +79,9 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
     case "WRITE_MEM":
       current_work = "write memory!";
       break;
+    case "WRITE_ERASE":
+      current_work = "write erase!";
+      break;
     default:
       current_work = "work not found!";
   }

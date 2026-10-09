@@ -13,6 +13,7 @@ import {
   IMAGE,
   RELOAD,
   TOPOLOGY,
+  WRITE_ERASE,
   WRITE_MEM,
 } from "../../../constants";
 
@@ -65,6 +66,10 @@ function OtherDialog({
     title = "Prepare a job to write running-config to startup-config?";
     description =
       "Your device will pick up a job to save its running configuration to memory (write memory).";
+  } else if (clicked_option === WRITE_ERASE) {
+    title = "Prepare a job to ERASE the startup-config?";
+    description =
+      "Your device will pick up a job to erase its startup configuration (write erase). After the next reload the device starts with an empty configuration!";
   } else if (clicked_option === GET_RUNNING) {
     title = "Prepare a job to fetch the running configuration?";
     description =

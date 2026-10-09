@@ -33,6 +33,7 @@ URN_CAPABILITY: str = "urn:cisco:pnp:capability"
 URN_BACKOFF: str = "urn:cisco:pnp:backoff"
 URN_RELOAD: str = "urn:cisco:pnp:reload"
 URN_TOPOLOGY: str = "urn:cisco:pnp:topology"
+URN_DEVICE_SETUP: str = "urn:cisco:pnp:device-setup"
 
 
 class PnpPacketType(StrEnum):
@@ -61,6 +62,7 @@ class PnpWork(StrEnum):
     FILETRANSFER = "FILETRANSFER"
     TOPOLOGY = "TOPOLOGY"
     WRITE_MEM = "WRITE_MEM"
+    WRITE_ERASE = "WRITE_ERASE"
     GET_RUNNING = "GET_RUNNING"
 
 

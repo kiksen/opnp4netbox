@@ -161,6 +161,9 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
         work=C.PnpWork.GET_RUNNING, description="Get running config"
     )
     write_mem = D.Work(work=C.PnpWork.WRITE_MEM, description="Write running config!")
+    write_erase = D.Work(
+        work=C.PnpWork.WRITE_ERASE, description="Erase startup config!"
+    )
     # review if pause needs to be here.
     all_works = [
         # pause_work,
@@ -173,6 +176,7 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
         topology_work,
         get_running_work,
         write_mem,
+        write_erase,
     ]
 
     for work in all_works:
@@ -211,6 +215,7 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, config_role, exec_work, verbose)
     await attach_work_to_role(db, config_role, topology_work, verbose)
     await attach_work_to_role(db, config_role, write_mem, verbose)
+    await attach_work_to_role(db, config_role, write_erase, verbose)
     await attach_work_to_role(db, config_role, get_running_work, verbose)
     # attach_work_to_role(db, config_role, pause_work, verbose)
 

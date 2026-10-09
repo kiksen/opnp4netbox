@@ -74,6 +74,12 @@ def log_set_work_factory(
             message=MSG.DEVICE.LOG_WRITE_MEM,
             preferred_username=preferred_username,
         ),
+        C.PnpWork.WRITE_ERASE: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_WRITE_ERASE,
+            preferred_username=preferred_username,
+        ),
         C.PnpWork.GET_RUNNING: D.DeviceLog(
             device_id=device_id,
             level="Info",

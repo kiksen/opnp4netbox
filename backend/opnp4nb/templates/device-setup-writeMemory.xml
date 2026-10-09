@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+<request xmlns="urn:cisco:pnp:device-setup" correlator="{{ correlator }}">
+<deviceSetup>
+<doWriteMemory/>
+</deviceSetup>
+</request>
+</pnp>

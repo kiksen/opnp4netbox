@@ -26,6 +26,7 @@ type ResponseUrn = Literal[
     "urn:cisco:pnp:capability",
     "urn:cisco:pnp:reload",
     "urn:cisco:pnp:topology",
+    "urn:cisco:pnp:device-setup",
 ]
 
 type RequestUrn = Literal["urn:cisco:pnp:work-info"]
@@ -374,6 +375,14 @@ class PnpReloadResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:reload"] = "urn:cisco:pnp:reload"
 
 
+class PnpDeviceSetupResponse(PnpResponse):
+    """
+    No further fields required
+    """
+
+    response_urn: Literal["urn:cisco:pnp:device-setup"] = "urn:cisco:pnp:device-setup"
+
+
 class PnpFaultResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:fault"] = "urn:cisco:pnp:fault"
 
@@ -426,6 +435,7 @@ class PnpEnvelope(BaseModel):
         | PnpTopologyResponse
         | PnpImageResponse
         | PnpReloadResponse
+        | PnpDeviceSetupResponse
         | PnpFaultResponse
         | PnpConfigResponse,
         Field(discriminator="response_urn"),
@@ -446,6 +456,7 @@ PnpResponseT: TypeAlias = (
     | PnpExecResponse
     | PnpImageResponse
     | PnpReloadResponse
+    | PnpDeviceSetupResponse
     | PnpFaultResponse
     | PnpConfigResponse
 )

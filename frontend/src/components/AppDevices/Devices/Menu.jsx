@@ -16,6 +16,7 @@ import {
   RELOAD,
   TOPOLOGY,
   WORKS_LIST,
+  WRITE_ERASE,
   WRITE_MEM,
 } from "../../../constants.js";
 import {
@@ -51,6 +52,12 @@ const options = [
   {
     label: "Write memory",
     value: WRITE_MEM,
+    needs_netbox: true,
+    divider: false,
+  },
+  {
+    label: "Write erase",
+    value: WRITE_ERASE,
     needs_netbox: true,
     divider: false,
   },
@@ -187,6 +194,7 @@ export function LongMenu() {
       option == EXEC ||
       option == RELOAD ||
       option == WRITE_MEM ||
+      option == WRITE_ERASE ||
       option == GET_RUNNING
     ) {
       // Dialog einblenden

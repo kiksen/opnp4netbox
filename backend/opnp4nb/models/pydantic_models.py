@@ -376,15 +376,23 @@ class WorkTopologyParameter(BaseModelConfig):
 
 class WorkWriteMemParameter(BaseModelConfig):
     """
-    Parameters needed for topology work
+    Parameters needed for write memory work
     """
 
     work: Literal[C.PnpWork.WRITE_MEM] = C.PnpWork.WRITE_MEM
 
 
+class WorkWriteEraseParameter(BaseModelConfig):
+    """
+    Parameters needed for write erase work
+    """
+
+    work: Literal[C.PnpWork.WRITE_ERASE] = C.PnpWork.WRITE_ERASE
+
+
 class WorkGetRunningParameter(BaseModelConfig):
     """
-    Parameters needed for topology work
+    Parameters needed for get running config work
     """
 
     work: Literal[C.PnpWork.GET_RUNNING] = C.PnpWork.GET_RUNNING
@@ -405,6 +413,7 @@ WorkParameters = Annotated[
     | WorkFileTransferParameter
     | WorkTopologyParameter
     | WorkWriteMemParameter
+    | WorkWriteEraseParameter
     | WorkGetRunningParameter,
     Field(discriminator="work"),
 ]

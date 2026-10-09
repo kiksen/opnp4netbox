@@ -35,7 +35,8 @@ async def render_jinja_template(
         C.PnpWork.TERMINATE: "terminate_pnp.xml",
         C.PnpWork.FILETRANSFER: "filetransfer.xml",
         C.PnpWork.TOPOLOGY: "topology.xml",
-        C.PnpWork.WRITE_MEM: "exec.xml",
+        C.PnpWork.WRITE_MEM: "device-setup-writeMemory.xml",
+        C.PnpWork.WRITE_ERASE: "device-setup-writeErase.xml",
         C.PnpWork.GET_RUNNING: "exec.xml",
     }
     rendered_xml_str: str = jinja_templates.get_template(mapping[work]).render(
@@ -141,8 +142,12 @@ async def render_filetransfer(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
 async def render_write_mem(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-    jinja_data["command"] = "write memory"
-    return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
+    return await render_jinja_template(C.PnpWork.WRITE_MEM, jinja_data)
+
+
+async def render_write_erase(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    return await render_jinja_template(C.PnpWork.WRITE_ERASE, jinja_data)
 
 
 async def render_get_running(ctx: WorkContext[PnpWorkRequest]) -> Response:
@@ -166,6 +171,7 @@ async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Respon
         C.PnpWork.FILETRANSFER: render_filetransfer,
         C.PnpWork.TOPOLOGY: render_topology,
         C.PnpWork.WRITE_MEM: render_write_mem,
+        C.PnpWork.WRITE_ERASE: render_write_erase,
         C.PnpWork.GET_RUNNING: render_get_running,
     }
     handler = mapping[ctx.device.work]

@@ -7,6 +7,7 @@ export const EXEC = "EXEC";
 export const RELOAD = "RELOAD";
 export const TOPOLOGY = "TOPOLOGY";
 export const WRITE_MEM = "WRITE_MEM";
+export const WRITE_ERASE = "WRITE_ERASE";
 export const GET_RUNNING = "GET_RUNNING";
 
 export const WORKS_LIST = [
@@ -18,5 +19,6 @@ export const WORKS_LIST = [
   RELOAD,
   TOPOLOGY,
   WRITE_MEM,
+  WRITE_ERASE,
   GET_RUNNING,
 ];
