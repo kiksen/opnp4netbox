@@ -7,7 +7,7 @@
           <location>{{ config_http_server }}{{ default_config_file }}</location>
         </source>
         <applyTo>{{ target_config }}</applyTo> 
-        <abortOnSyntaxFault />
+        <!-- <abortOnSyntaxFault /> -->
       </copy>
       
     </config>
