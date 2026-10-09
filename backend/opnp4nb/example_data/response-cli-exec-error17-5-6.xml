@@ -1,0 +1,11 @@
+<pnp
+	xmlns="urn:cisco:pnp" version="1.0" udi="PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_20">
+	<response correlator="CiscoPnP-1.0-R35.201014-I2-P455-T157324-3" success="0"
+		xmlns="urn:cisco:pnp:cli-exec">
+		<errorInfo>
+			<errorSeverity>ERROR</errorSeverity>
+			<errorCode>PnP Service Error 16</errorCode>
+			<errorMessage>Insufficient PnP CLI-Exec Service Privilege</errorMessage>
+		</errorInfo>
+	</response>
+</pnp>

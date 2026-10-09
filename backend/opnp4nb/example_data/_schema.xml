@@ -1,0 +1,452 @@
+
+hugoMax#show pnp schema
+
+------------------ show pnp schema ------------------
+
+Schema for profile test
+New Name Space 'urn:cisco:pnp'
+<VirtualRootTag> [0, 1] required
+  <pnp> 1+ required
+    <auth> [0, 1] required
+      <Security> [0, 1] required
+        <UsernameToken> 1 required
+          <Username> 1 required
+          <Password> 1 required
+    <-> Rule requirements INVALID
+    New Name Space 'urn:cisco:pnp:capability'
+    <request> [0, 1] required
+    New Name Space 'urn:cisco:pnp:device-info'
+    <request> [0, 1] required
+      <deviceInfo> 1 required
+    New Name Space 'urn:cisco:pnp:file-transfer'
+    <request> [0, 1] required
+      <fileTransfer> 1 required
+        <copy> 1 required
+          <source> 1 required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+            <filesize> [0, 1] required
+            <checksum> [0, 1] required
+          <destination> 1 required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+    New Name Space 'urn:cisco:pnp:reload'
+    <request> [0, 1] required
+      <reload> 1 required
+        <reason> [0, 1] required
+        <delayIn> [0, 1] required
+        <user> [0, 1] required
+        <saveConfig> [0, 1] required
+        <pnpReset> [0, 1] required
+        <eraseConfig> [0, 1] required
+    New Name Space 'urn:cisco:pnp:backoff'
+    <request> [0, 1] required
+      <backoff> 1 required
+        <reason> 1 required
+        <terminate> [0, 1] required
+        <defaultMinutes> [0, 1] required
+        <callbackAfter> [0, 1] required
+          <hours> [0, 1] required
+          <minutes> [0, 1] required
+          <seconds> [0, 1] required
+    New Name Space 'urn:cisco:pnp:backoff'
+    <response> [0, 1] required
+      <errorInfo> [0, 1] required
+        <errorSeverity> [0, 1] required
+        <errorCode> [0, 1] required
+        <errorMessage> [0, 1] required
+    New Name Space 'urn:cisco:pnp:config-upgrade'
+    <request> [0, 1] required
+      <config> 1 required
+        <copy> 1 required
+          <source> 1 required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+            <inline> [0, 1] required
+            <filesize> [0, 1] required
+            <checksum> [0, 1] required
+          <applyTo> [0, 1] required
+          <abortOnSyntaxFault> [0, 1] required
+      <reload> [0, 1] required
+        <reason> [0, 1] required
+        <delayIn> [0, 1] required
+        <user> [0, 1] required
+        <saveConfig> [0, 1] required
+      <noReload> [0, 1] required
+    New Name Space 'urn:cisco:pnp:image-install'
+    <request> [0, 1] required
+      <image> [0, 1] required
+        <copy> 1 required
+          <source> 1 required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+            <filesize> [0, 1] required
+            <checksum> [0, 1] required
+          <destination> [0, 1] required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+      <reload> [0, 1] required
+        <reason> [0, 1] required
+        <delayIn> [0, 1] required
+        <user> [0, 1] required
+        <saveConfig> [0, 1] required
+      <noReload> [0, 1] required
+      <commit> [0, 1] required
+      <removeInactive> [0, 1] required
+    New Name Space 'urn:cisco:pnp:smu'
+    <request> [0, 1] required
+      <smu> 1 required
+        <smuManagement> [0, 1] required
+          <smuBundle> 1+ required
+            <name> 1 required
+            <filesize> [0, 1] required
+            <checksum> [0, 1] required
+            <add> [0, 1] required
+              <location> [0, 1] required
+              <uri> [0, 1] required
+            <activate> [0, 1] required
+            <deactivate> [0, 1] required
+            <remove> [0, 1] required
+        <smuInfo> [0, 1] required
+        <commit> [0, 1] required
+        <rollbackIdInfo> [0, 1] required
+        <rollback> [0, 1] required
+          <base> [0, 1] required
+          <lastCommitted> [0, 1] required
+          <id> [0, 1] required
+        <noReload> [0, 1] required
+        <commitNoReload> [0, 1] required
+        <reload> [0, 1] required
+          <reason> [0, 1] required
+          <delayIn> [0, 1] required
+          <user> [0, 1] required
+          <saveConfig> [0, 1] required
+    New Name Space 'urn:cisco:pnp:script'
+    <request> [0, 1] required
+      <script> 1 required
+        <copy> 1 required
+          <source> 1 required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+            <inline> [0, 1] required
+            <filesize> [0, 1] required
+            <checksum> [0, 1] required
+        <arguments> [0, 1] required
+    New Name Space 'urn:cisco:pnp:syslog'
+    <request> [0, 1] required
+      <notification> 1 required
+        <type> 1 required
+        <severity> 1 required
+        <recipient> 1 required
+        <enable> 1 required
+    New Name Space 'urn:cisco:pnp:snmp'
+    <request> [0, 1] required
+      <snmp> 1 required
+        <rawFormat> 1 required
+    New Name Space 'urn:cisco:pnp:licensing'
+    <request> [0, 1] required
+      <licensing> 1 required
+        <EULA> 1 required
+        <copy> [0, 1] required
+          <source> 1 required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+        <level> [0, 1] required
+        <apply> [0, 1] required
+          <feature> 1 required
+        <delete> [0, 1] required
+          <feature> 1 required
+      <reload> [0, 1] required
+        <reason> [0, 1] required
+        <delayIn> [0, 1] required
+        <user> [0, 1] required
+        <saveConfig> [0, 1] required
+      <noReload> [0, 1] required
+    New Name Space 'urn:cisco:pnp:snooping'
+    <request> [0, 1] required
+      <snooping> 1 required
+        <enableSnooping> [0, 1] required
+          <op43Str> [0, 1] required
+          <trustedInterfaces> [0, 1] required
+            <interfaces> 0+ required
+          <vlanId> [0, 1] required
+          <mustOverwrite> [0, 1] required
+        <disableSnooping> [0, 1] required
+          <unTrustedInterfaces> [0, 1] required
+            <interfaces> 0+ required
+          <vlanId> [0, 1] required
+    New Name Space 'urn:cisco:pnp:topology'
+    <request> [0, 1] required
+    New Name Space 'urn:cisco:pnp:topology'
+    <response> [0, 1] required
+      <topology> [0, 1] required
+        <element> [0, 1] required
+          <local> [0, 1] required
+            <interface> [0, 1] required
+            <shortInterface> [0, 1] required
+            <macAddress> [0, 1] required
+          <remote> [0, 1] required
+            <interface> [0, 1] required
+            <shortInterface> [0, 1] required
+            <macAddress> [0, 1] required
+            <deviceName> [0, 1] required
+            <platform> [0, 1] required
+            <version> [0, 1] required
+            <udi> [0, 1] required
+    New Name Space 'urn:cisco:pnp:cli-exec'
+    <request> [0, 1] required
+      <execCLI> [0, 1] required
+        <cmd> 1 required
+        <dialogue> 0+ required
+          <expect> 1 required
+          <reply> 1 required
+      <execTest> [0, 1] required
+        <exec-data> 1 required
+          <cli-exec-data> [0, 1] required
+            <cmd> 1 required
+          <cli-exec-data-block> [0, 1] required
+          <xml-exec-data> [0, 1] required
+            <Device-Configuration> [0, 1] required
+              <> any subtree is allowed
+    New Name Space 'urn:cisco:pnp:cli-config'
+    <request> [0, 1] required
+      <configTest> [0, 1] required
+        <config-data> 1 required
+          <cli-config-data> [0, 1] required
+            <cmd> 1+ required
+          <cli-config-data-block> [0, 1] required
+          <xml-config-data> [0, 1] required
+            <Device-Configuration> [0, 1] required
+              <> any subtree is allowed
+      <configApply> [0, 1] required
+        <config-data> 1 required
+          <cli-config-data> [0, 1] required
+            <cmd> 1+ required
+          <cli-config-data-block> [0, 1] required
+          <xml-config-data> [0, 1] required
+            <Device-Configuration> [0, 1] required
+              <> any subtree is allowed
+      <configPersist> [0, 1] required
+      <configExt> [0, 1] required
+        <config-ext-data> 1 required
+    New Name Space 'urn:cisco:pnp:napp'
+    <request> [0, 1] required
+      <napp> 1 required
+        <napp-device-info> 1 required
+          <udi> 1 required
+        <query> 1 required
+          <configlet> 1 required
+    New Name Space 'urn:cisco:pnp:napp-server'
+    <request> [0, 1] required
+      <napp-server> 1 required
+        <enable-napp> [0, 1] required
+        <disable-napp> [0, 1] required
+    New Name Space 'urn:cisco:pnp:tag'
+    <request> [0, 1] required
+      <tag> 1 required
+        <set> 1 required
+        <tagValue> 1 required
+    New Name Space 'urn:cisco:pnp:redirection'
+    <request> [0, 1] required
+      <redirection> 1 required
+        <callback> [0, 1] required
+        <organization-name> [0, 1] required
+        <primary-server> 1 required
+          <protocol> 1 required
+          <server-address> 1 required
+            <ipv4> [0, 1] required
+            <ipv6> [0, 1] required
+            <host> [0, 1] required
+            <port> [0, 1] required
+          <encryption> [0, 1] required
+            <localcert> [0, 1] required
+            <remotecert> [0, 1] required
+            <sasl> [0, 1] required
+          <authentication> [0, 1] required
+            <username> [0, 1] required
+            <password-type> [0, 1] required
+            <password> [0, 1] required
+            <server-xmpp-jid> [0, 1] required
+            <device-xmpp-jid> [0, 1] required
+          <source-interface> [0, 1] required
+          <reconnect-timer> [0, 1] required
+            <pause-in-seconds> 1 required
+            <exponential-reconnect-factor> [0, 1] required
+            <random> [0, 1] required
+        <backup-server> [0, 1] required
+          <protocol> 1 required
+          <server-address> 1 required
+            <ipv4> [0, 1] required
+            <ipv6> [0, 1] required
+            <host> [0, 1] required
+            <port> [0, 1] required
+          <encryption> [0, 1] required
+            <localcert> [0, 1] required
+            <remotecert> [0, 1] required
+            <sasl> [0, 1] required
+          <authentication> [0, 1] required
+            <username> [0, 1] required
+            <password-type> [0, 1] required
+            <password> [0, 1] required
+            <server-xmpp-jid> [0, 1] required
+            <device-xmpp-jid> [0, 1] required
+          <source-interface> [0, 1] required
+          <reconnect-timer> [0, 1] required
+            <pause-in-seconds> 1 required
+            <exponential-reconnect-factor> [0, 1] required
+            <random> [0, 1] required
+    New Name Space 'urn:cisco:pnp:work-info'
+    <info> [0, 1] required
+      <workInfo> [0, 1] required
+        <bye> 1 required
+        <sid> [0, 1] required
+      <deviceId> [0, 1] required
+        <udi> 1 required
+        <SUDI> [0, 1] required
+        <macAddress> [0, 1] required
+        <hostname> [0, 1] required
+        <authRequired> [0, 1] required
+        <viaProxy> [0, 1] required
+        <securityAdvise> [0, 1] required
+    New Name Space 'urn:cisco:pnp:certificate-install'
+    <request> [0, 1] required
+      <certificateInstall> 1 required
+        <cert> 1 required
+          <set> [0, 1] required
+            <ntp> [0, 1] required
+              <ip-address> 1 required
+            <clock> [0, 1] required
+              <year> 1 required
+              <month> 1 required
+              <day> 1 required
+              <hour> 1 required
+              <min> 1 required
+              <sec> 1 required
+          <install> [0, 1] required
+            <trustpool> [0, 1] required
+              <copy> 1 required
+                <source> 1 required
+                  <location> [0, 1] required
+                  <uri> [0, 1] required
+                  <filesize> [0, 1] required
+                  <checksum> [0, 1] required
+            <trustpoint> [0, 1] required
+              <label> [0, 1] required
+              <copy> 1 required
+                <source> 1 required
+                  <location> [0, 1] required
+                  <uri> [0, 1] required
+                  <filesize> [0, 1] required
+                  <checksum> [0, 1] required
+          <uninstall> [0, 1] required
+            <trustpool> [0, 1] required
+            <trustpoint> [0, 1] required
+              <label> [0, 1] required
+        <reconnect> [0, 1] required
+          <primary-server> [0, 1] required
+            <protocol> 1 required
+            <server-address> [0, 1] required
+              <ipv4> [0, 1] required
+              <ipv6> [0, 1] required
+              <host> [0, 1] required
+              <port> [0, 1] required
+            <encryption> [0, 1] required
+              <localcert> [0, 1] required
+              <remotecert> [0, 1] required
+              <sasl> [0, 1] required
+            <authentication> [0, 1] required
+              <username> [0, 1] required
+              <password-type> [0, 1] required
+              <password> [0, 1] required
+              <server-xmpp-jid> [0, 1] required
+              <device-xmpp-jid> [0, 1] required
+            <source-interface> [0, 1] required
+            <reconnect-timer> [0, 1] required
+              <pause-in-seconds> 1 required
+              <exponential-reconnect-factor> [0, 1] required
+              <random> [0, 1] required
+          <backup-server> [0, 1] required
+            <protocol> 1 required
+            <server-address> [0, 1] required
+              <ipv4> [0, 1] required
+              <ipv6> [0, 1] required
+              <host> [0, 1] required
+              <port> [0, 1] required
+            <encryption> [0, 1] required
+              <localcert> [0, 1] required
+              <remotecert> [0, 1] required
+              <sasl> [0, 1] required
+            <authentication> [0, 1] required
+              <username> [0, 1] required
+              <password-type> [0, 1] required
+              <password> [0, 1] required
+              <server-xmpp-jid> [0, 1] required
+              <device-xmpp-jid> [0, 1] required
+            <source-interface> [0, 1] required
+            <reconnect-timer> [0, 1] required
+              <pause-in-seconds> 1 required
+              <exponential-reconnect-factor> [0, 1] required
+              <random> [0, 1] required
+    New Name Space 'urn:cisco:pnp:device-auth'
+    <request> [0, 1] required
+      <deviceAuth> 1 required
+        <challenge-request> 1 required
+        <encryption-method> 1 required
+        <hash-method> 1 required
+    New Name Space 'urn:cisco:pnp:eem-proxy'
+    <request> [0, 1] required
+      <eemProxy> 1 required
+        <EEM-Data-Format> [0, 1] required
+        <EEM-Data-Block> [0, 1] required
+    New Name Space 'urn:cisco:pnp:device-id-cert'
+    <request> [0, 1] required
+      <deviceIdCert> 1 required
+        <install> 1 required
+          <source> [0, 1] required
+            <location> [0, 1] required
+            <uri> [0, 1] required
+            <embedded-cert> [0, 1] required
+          <destination> [0, 1] required
+            <location> [0, 1] required
+          <ntp-server> [0, 1] required
+          <label> [0, 1] required
+          <pwd> [0, 1] required
+          <enrollment-url> [0, 1] required
+          <fqdn> [0, 1] required
+          <subject-name> [0, 1] required
+          <revocation-check> [0, 1] required
+          <auto-enroll> [0, 1] required
+        <overwrite> [0, 1] required
+    New Name Space 'urn:cisco:pnp:interface-info'
+    <request> [0, 1] required
+      <interfaceInfo> 1 required
+    New Name Space 'urn:cisco:pnp:monitor'
+    <request> [0, 1] required
+      <monitor> 1 required
+        <eventUnwatch> [0, 1] required
+          <unwatchId> [0, 1] required
+          <eventToUnwatch> [0, 1] required
+        <eventWatch> [0, 1] required
+          <watchId> [0, 1] required
+          <eventToWatch> [0, 1] required
+          <eventParamStr> [0, 1] required
+          <eventParamValue> [0, 1] required
+          <actionToTake> [0, 1] required
+          <actionParamStr> [0, 1] required
+          <actionParamValue> [0, 1] required
+          <actionDelayInSec> [0, 1] required
+          <actionIntervalInSec> [0, 1] required
+        <showSummary> [0, 1] required
+        <ackNotifications> [0, 1] required
+        <clearAllWatches> [0, 1] required
+    New Name Space 'urn:cisco:pnp:device-setup'
+    <request> [0, 1] required
+      <deviceSetup> 1 required
+        <doChangeMode> [0, 1] required
+        <doWriteErase> [0, 1] required
+        <doWriteMemory> [0, 1] required
+    New Name Space 'urn:cisco:pnp:token-auth'
+    <request> [0, 1] required
+      <tokenAuth> 1 required
+
+hugoMax#

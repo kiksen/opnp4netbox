@@ -331,8 +331,12 @@ class PnpExecResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:cli-exec"] = "urn:cisco:pnp:cli-exec"
 
     # cli-exec has error_info below execLog and not below response (like all other types)
+    # fall back to response/errorInfo in case the device reports it there
     error_info: PnpErrorInfo | None = Field(
-        validation_alias=AliasPath("pnp", "response", "execLog", "errorInfo"),
+        validation_alias=AliasChoices(
+            AliasPath("pnp", "response", "execLog", "errorInfo"),
+            AliasPath("pnp", "response", "errorInfo"),
+        ),
         default=None,
     )
 

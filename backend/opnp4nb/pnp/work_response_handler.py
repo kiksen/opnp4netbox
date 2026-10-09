@@ -213,18 +213,18 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
 
     pnp_response = ctx.data
 
-    if ctx.device.work == C.PnpWork.GET_RUNNING:
+    if not pnp_response.success:
+        # response_result falls back to "error" if the device sent no errorInfo
+        message = (
+            f"Device exec error ({ctx.device.work}): '{pnp_response.response_result}'"
+            f" (Command: {pnp_response.exec_send})"
+        )
+    elif ctx.device.work == C.PnpWork.GET_RUNNING:
         lines = len(ctx.data.received_text.split("\n"))
-
-        if not pnp_response.success:
-            message = (
-                f"Device running-config error '{pnp_response.error_info.error_message}'"
-            )
-        else:
-            message = (
-                f"Device delivered running config. Got {lines} lines of configuration!"
-            )
-            await add_exec_result(ctx.db, ctx.device, ctx.data)
+        message = (
+            f"Device delivered running config. Got {lines} lines of configuration!"
+        )
+        await add_exec_result(ctx.db, ctx.device, ctx.data)
 
     elif ctx.device.work == C.PnpWork.WRITE_MEM:
         message = f"Device executed 'write memory': {ctx.data.received_text} (Command:{ctx.data.exec_send})"
@@ -237,8 +237,6 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
         message,
         preferred_username=C.PNP_SERVICE_USER,
     )
-
-    pass
 
 
 async def handle_topology(ctx: WorkContext[PnpTopologyResponse]) -> None:
