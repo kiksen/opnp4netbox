@@ -49,10 +49,21 @@ class PnpWorkRequest(BaseModelConfig):
     request_urn: RequestUrn = Field(
         validation_alias=AliasPath("pnp", "info", "@xmlns"),
     )
+    sudi: str | None = Field(default=None,
+        validation_alias=AliasPath("pnp", "info", "deviceId", "sudi"),
+    )    
+
     hostname: str = Field(
         default="",
         validation_alias=AliasPath("pnp", "info", "deviceId", "hostname"),
     )
+    auth_required : bool = Field(default=False,
+        validation_alias=AliasPath("pnp", "info", "deviceId", "authRequired")
+    )
+    security_advise: str = Field(default="",
+        validation_alias=AliasPath("pnp", "info", "deviceId", "securityAdvise")
+    )
+
     mac_address: str | None = Field(
         default=None,
         validation_alias=AliasPath("pnp", "info", "deviceId", "macAddress"),
@@ -144,6 +155,8 @@ class PnpResponse(BaseModelConfig):
         if self.success:
             return "success"
         if self.error_info:
+            if self.error_info.error_code:
+                return f"{self.error_info.error_message} ({self.error_info.error_code})"
             return self.error_info.error_message
         return "error"
 
@@ -383,6 +396,51 @@ class PnpDeviceSetupResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:device-setup"] = "urn:cisco:pnp:device-setup"
 
 
+class PnpTokenAuthResponse(PnpResponse):
+    response_urn: Literal["urn:cisco:pnp:token-auth"] = "urn:cisco:pnp:token-auth"
+
+    auth_token: str | None = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "auth-token"),
+        default=None,
+    )
+    token_length: int = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "token-length"),
+        default=0,
+    )
+    token_type: str | None = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "token-type"),
+        default=None,
+    )
+
+
+class PnpDeviceAuthResponse(PnpResponse):
+    """
+    No further fields yet - add them once a real device response is known
+    """
+
+    response_urn: Literal["urn:cisco:pnp:device-auth"] = "urn:cisco:pnp:device-auth"
+
+    challenge_response: str = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "challenge-response"),
+        default="",
+    )
+
+    sudi_cert: str = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "sudi-cert"),
+        default="",
+    )
+
+    encryption_method: str = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "encryption-method"),
+        default="",
+    )
+    hashing_method: str = Field(
+        validation_alias=AliasPath("pnp", "response", "auth", "hashing-method"),
+        default="",
+    )
+
+
+
 class PnpFaultResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:fault"] = "urn:cisco:pnp:fault"
 
@@ -436,6 +494,8 @@ class PnpEnvelope(BaseModel):
         | PnpImageResponse
         | PnpReloadResponse
         | PnpDeviceSetupResponse
+        | PnpTokenAuthResponse
+        | PnpDeviceAuthResponse
         | PnpFaultResponse
         | PnpConfigResponse,
         Field(discriminator="response_urn"),
@@ -457,6 +517,8 @@ PnpResponseT: TypeAlias = (
     | PnpImageResponse
     | PnpReloadResponse
     | PnpDeviceSetupResponse
+    | PnpTokenAuthResponse
+    | PnpDeviceAuthResponse
     | PnpFaultResponse
     | PnpConfigResponse
 )

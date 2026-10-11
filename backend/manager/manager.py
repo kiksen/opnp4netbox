@@ -5,6 +5,7 @@ import typer
 from async_typer import AsyncTyper
 from rich.console import Console
 from rich.table import Table
+from sqlalchemy import select
 
 from opnp4nb import constants as C
 from opnp4nb import database
@@ -13,6 +14,7 @@ from opnp4nb.crud import user as U
 from opnp4nb.database import get_db_cli
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
 from opnp4nb.helper.password import PasswordHash
+from opnp4nb.models import database_models as D
 from opnp4nb.models import pydantic_models as P
 
 app = AsyncTyper(no_args_is_help=True)
@@ -31,6 +33,13 @@ def _parse_role(role: str) -> C.UserRoles:
     match = next((r for r in C.UserRoles if r.name.lower() == role.lower()), None)
     if match is None:
         raise KeyError(role)
+    return match
+
+
+def _parse_work(work: str) -> C.PnpWork:
+    match = next((w for w in C.PnpWork if w.value.lower() == work.lower()), None)
+    if match is None:
+        raise KeyError(work)
     return match
 
 
@@ -150,6 +159,46 @@ async def role(email: str, role: str):
         except (NotFoundError, ChangeError) as e:
             typer.echo(f"Error: {e.message}")
             raise typer.Exit(code=1)
+
+
+@app.async_command()
+async def work(serial: str, work: str):
+    """Set the next work of a device (any PnpWork, no permission checks).
+    e.g. manager work REMOVED_SECRET_26 TOKEN_AUTH
+         manager work REMOVED_SECRET_26 device_auth
+    """
+
+    try:
+        work_enum = _parse_work(work)
+    except KeyError:
+        typer.echo(f"Unknown work '{work}'. Available: {[w.value for w in C.PnpWork]}")
+        raise typer.Exit(code=1)
+
+    async with get_db_cli() as db:
+        result = await db.execute(
+            select(D.Device).where(D.Device.serial_number == serial)
+        )
+        devices = result.scalars().all()
+
+        if not devices:
+            typer.echo(f"Error: Device with serial number '{serial}' not found")
+            raise typer.Exit(code=1)
+        if len(devices) > 1:
+            udis = ", ".join(d.udi for d in devices)
+            typer.echo(f"Error: Serial number '{serial}' is not unique: {udis}")
+            raise typer.Exit(code=1)
+
+        device = devices[0]
+        before = f"{device.work}/{device.work_status.value}"
+        if device.work_status == C.PnpWorkStatus.WORKING:
+            typer.echo(f"Warning: device is still working on '{device.work}'")
+
+        device.work = work_enum
+        device.work_parameters = None
+        device.work_status = C.PnpWorkStatus.WAITING
+        await db.commit()
+
+        typer.echo(f"{serial}: {before} -> {device.work}/{device.work_status.value}")
 
 
 @user_app.async_command()

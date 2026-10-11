@@ -2,6 +2,8 @@ import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import HotelIcon from "@mui/icons-material/Hotel";
+import KeyIcon from "@mui/icons-material/Key";
+import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import TableCell from "@mui/material/TableCell";
@@ -82,9 +84,29 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
     case "WRITE_ERASE":
       current_work = "write erase!";
       break;
+    case "TOKEN_AUTH":
+      current_work = "token auth";
+      break;
+    case "DEVICE_AUTH":
+      current_work = "device auth";
+      break;
     default:
       current_work = "work not found!";
   }
+
+  // auth works get a key icon in the label, the chip icon slot shows the work status
+  const AUTH_WORKS = ["TOKEN_AUTH", "DEVICE_AUTH"];
+  const chip_label = AUTH_WORKS.includes(device.work) ? (
+    <Box
+      component="span"
+      sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+    >
+      <KeyIcon sx={{ fontSize: 16 }} />
+      {current_work}
+    </Box>
+  ) : (
+    current_work
+  );
   //console.log(device);
   return (
     <>
@@ -131,7 +153,7 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
           <Chip
             variant="filled"
             size="medium"
-            label={current_work}
+            label={chip_label}
             icon={
               {
                 ["WAITING"]: (
@@ -156,6 +178,8 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
                 ["BACKOFF"]: "action",
                 ["BYE"]: "primary",
                 ["RELOAD"]: "warning",
+                ["TOKEN_AUTH"]: "secondary",
+                ["DEVICE_AUTH"]: "secondary",
               }[device.work]
             }
           />

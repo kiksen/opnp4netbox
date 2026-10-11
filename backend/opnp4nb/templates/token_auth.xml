@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+  <request correlator="{{ correlator }}" xmlns="urn:cisco:pnp:token-auth">
+    <tokenAuth/>
+  </request>
+</pnp>

@@ -2,7 +2,7 @@
         "pnp": {
             "@xmlns": "urn:cisco:pnp",
             "@version": "1.0",
-            "@udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_4",
+            "@udi": "PID:C9800-CL-K9,VID:V00,SN:REMOVED_SECRET_3",
             "response": {
                 "@xmlns": "urn:cisco:pnp:fault",
                 "fault": {"faultcode": "XSVC:Client", "faultstring": "Badly framed XML received", "detail": {"XSVC-ERR:error": {"@xmlns:XSVC-ERR": "urn:cisco:pnp:error", "XSVC-ERR:details": "Bad XML form, Last State INIT_BLDG, Last Known tag "VirtualRootTag""}}}

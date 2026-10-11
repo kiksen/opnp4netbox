@@ -13,6 +13,7 @@ from ..helper.data_helper import parse_service_log
 from ..messages import MSG
 from ..models.pnp_models import (
     PnpConfigResponse,
+    PnpDeviceAuthResponse,
     PnpDeviceInfoResponse,
     PnpDeviceSetupResponse,
     PnpExecResponse,
@@ -20,6 +21,7 @@ from ..models.pnp_models import (
     PnpImageResponse,
     PnpReloadResponse,
     PnpResponseT,
+    PnpTokenAuthResponse,
     PnpTopologyResponse,
 )
 from ..models.work_pnp_context import WorkContext
@@ -258,6 +260,40 @@ async def handle_device_setup(ctx: WorkContext[PnpDeviceSetupResponse]) -> None:
     )
 
 
+async def handle_token_auth(ctx: WorkContext[PnpTokenAuthResponse]) -> None:
+
+    if not ctx.data.success:
+        message = f"Token auth failed: '{ctx.data.response_result}'"
+    elif not ctx.data.auth_token or ctx.data.token_length == 0:
+        # device answers with success=1 but without a token if it has none
+        message = "Token auth failed: device returned no auth token (token-length 0)"
+    else:
+        # don't write the token itself to the log
+        message = f"Device delivered auth token (type: {ctx.data.token_type}, length: {ctx.data.token_length})"
+
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        message,
+        preferred_username=C.PNP_SERVICE_USER,
+    )
+
+
+async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
+
+    if not ctx.data.success:
+        message = f"Device auth failed: '{ctx.data.response_result}'"
+    else:
+        message = "Device answered device auth challenge"
+
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        message,
+        preferred_username=C.PNP_SERVICE_USER,
+    )
+
+
 async def handle_topology(ctx: WorkContext[PnpTopologyResponse]) -> None:
 
     if ctx.data.elements:
@@ -345,12 +381,41 @@ URN_WORK_RESPONSE_HANDLERS: dict[str, Any] = {
     C.URN_TOPOLOGY: handle_topology,
     C.URN_IMAGE: handle_image,
     C.URN_DEVICE_SETUP: handle_device_setup,
+    C.URN_TOKEN_AUTH: handle_token_auth,
+    C.URN_DEVICE_AUTH: handle_device_auth,
 }
+
+# These handlers write their own log message if the device reports success == False.
+# All other handlers are skipped on error and handle_response_error is used instead.
+# Fault responses have no success attribute (always False) and need their own handler.
+HANDLERS_WITH_OWN_ERROR_HANDLING: set[str] = {
+    C.URN_CONFIG,
+    C.URN_EXEC,
+    C.URN_IMAGE,
+    C.URN_DEVICE_SETUP,
+    C.URN_FAULT,
+    C.URN_TOKEN_AUTH,
+    C.URN_DEVICE_AUTH,
+}
+
+
+async def handle_response_error(ctx: WorkContext[PnpResponseT]) -> None:
+    # where the error is located in the xml is solved by the pnp models (error_info / response_result)
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        f"Device response {ctx.data.response_urn} ({ctx.device.work}) failed: '{ctx.data.response_result}'",
+        preferred_username=C.PNP_SERVICE_USER,
+    )
 
 
 def get_work_response_handler(
     urn: str,
+    success: bool,
 ) -> Callable[[WorkContext[PnpResponseT]], Awaitable[None]] | None:
+
+    if not success and urn not in HANDLERS_WITH_OWN_ERROR_HANDLING:
+        return handle_response_error
 
     # returns None if urn is not found
     return URN_WORK_RESPONSE_HANDLERS.get(urn)

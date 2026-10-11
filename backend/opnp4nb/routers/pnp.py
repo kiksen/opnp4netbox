@@ -16,6 +16,7 @@ from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
+from ..helper.print import print as print
 from ..messages import MSG
 from ..models.database_models import Device
 
@@ -86,6 +87,7 @@ async def post_work_request(
     except ValidationError as e:
         logger.debug(e)
         raise WrongValueError(f"{e}")
+
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
 
@@ -175,6 +177,10 @@ async def post_work_response(
         dump_xml_to_file(xml_str, "pydantic", force=True, verbose=False)
         raise WrongValueError(str(e))
 
+    print(pnp_response)
+    print(dict_data)
+
+
     device = await exists_device(db, pnp_response.udi)
 
     if not device:
@@ -210,7 +216,9 @@ async def post_work_response(
     )
 
     # needs to run before update_device_work_status, because it changes device.work which is part of ctx
-    handler = get_work_response_handler(pnp_response.response_urn)
+    handler = get_work_response_handler(
+        pnp_response.response_urn, pnp_response.success
+    )
     if handler is not None:
         await handler(ctx)
 

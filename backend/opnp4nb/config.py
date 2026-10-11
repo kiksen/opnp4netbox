@@ -299,6 +299,8 @@ class Settings(BaseSettings):
         "env_nested_delimiter": "__",
     }
 
+    SESSION_KEY : str = "ASFLIASDFASDFLI2342sdfsdfsdf3425345sdfsdfsdfsdfsdfsdfsdfsdfsdff3423423ASDFLKJASDFLKJ".upper()
+
     # OPENAPI_PATH needs to be an empty string to turn off swagger / openapi
     OPENAPI: bool = True
 

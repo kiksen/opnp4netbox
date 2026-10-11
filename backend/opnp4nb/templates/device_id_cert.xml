@@ -1,0 +1,23 @@
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:C9300-24P,VID:V01,SN:REMOVED_SECRET_26">
+  <request correlator="CiscoPnP-25" xmlns="urn:cisco:pnp:device-id-cert">
+    <deviceIdCert>
+      <install>
+        <source>
+          <uri>http://10.0.0.10/certs/device.p12</uri>
+        </source>
+        <destination>
+          <location>nvram:</location>
+        </destination>
+        <ntp-server>10.0.0.1</ntp-server>
+        <label>pnp-id-cert</label>
+        <pwd>changeme</pwd>
+        <enrollment-url>http://ca.example.local/certsrv/mscep/mscep.dll</enrollment-url>
+        <fqdn>sw01.example.local</fqdn>
+        <subject-name>CN=sw01.example.local</subject-name>
+        <revocation-check>none</revocation-check>
+        <auto-enroll>true</auto-enroll>
+      </install>
+      <overwrite/>
+    </deviceIdCert>
+  </request>
+</pnp>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28">
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_24">
   <response xmlns="urn:cisco:pnp:device-info" correlator="CiscoPnP-1.0-R22.80719-I21882-P378-T794163878-5" success="1">
     <udi>
       <primary-chassis>PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28</primary-chassis>

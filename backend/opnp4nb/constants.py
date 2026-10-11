@@ -34,6 +34,8 @@ URN_BACKOFF: str = "urn:cisco:pnp:backoff"
 URN_RELOAD: str = "urn:cisco:pnp:reload"
 URN_TOPOLOGY: str = "urn:cisco:pnp:topology"
 URN_DEVICE_SETUP: str = "urn:cisco:pnp:device-setup"
+URN_TOKEN_AUTH: str = "urn:cisco:pnp:token-auth"
+URN_DEVICE_AUTH: str = "urn:cisco:pnp:device-auth"
 
 
 class PnpPacketType(StrEnum):
@@ -64,6 +66,8 @@ class PnpWork(StrEnum):
     WRITE_MEM = "WRITE_MEM"
     WRITE_ERASE = "WRITE_ERASE"
     GET_RUNNING = "GET_RUNNING"
+    TOKEN_AUTH = "TOKEN_AUTH"
+    DEVICE_AUTH = "DEVICE_AUTH"
 
 
 # Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that
@@ -72,6 +76,8 @@ PnpWorkWithoutNetbox = (
     PnpWork.DEFAULT_CONFIG,
     PnpWork.TERMINATE,
     PnpWork.TOPOLOGY,
+    PnpWork.WRITE_ERASE,
+    PnpWork.RELOAD,
 )
 
 

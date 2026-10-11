@@ -1,0 +1,13 @@
+
+    'pnp': {
+        '@xmlns': 'urn:cisco:pnp',
+        '@version': '1.0',
+        '@udi': 'PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_18',
+        'response': {
+            '@correlator': 'CiscoPnP-1.0-R35.201014-I5-P454-T21611844-6',
+            '@success': '1',
+            '@xmlns': 'urn:cisco:pnp:token-auth',
+            'auth': {'auth-token': None, 'token-length': '0', 'token-type': None}
+        }
+    }
+}

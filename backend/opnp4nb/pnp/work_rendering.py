@@ -38,6 +38,8 @@ async def render_jinja_template(
         C.PnpWork.WRITE_MEM: "device-setup-writeMemory.xml",
         C.PnpWork.WRITE_ERASE: "device-setup-writeErase.xml",
         C.PnpWork.GET_RUNNING: "exec.xml",
+        C.PnpWork.TOKEN_AUTH: "token_auth.xml",
+        C.PnpWork.DEVICE_AUTH: "device_auth.xml",
     }
     rendered_xml_str: str = jinja_templates.get_template(mapping[work]).render(
         jinja_data
@@ -49,7 +51,12 @@ async def render_jinja_template(
 
 
 async def render_bye(ctx: WorkContext[PnpResponseT]) -> Response:
-    return await render_jinja_template(C.PnpWork.BYE, ctx.data.get_pnp_info)
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+
+    if config.SESSION_KEY:
+        jinja_data["session_key"] = config.SESSION_KEY
+
+    return await render_jinja_template(C.PnpWork.BYE, jinja_data)
 
 
 async def render_device_info(ctx: WorkContext[PnpWorkRequest]) -> Response:
@@ -153,8 +160,23 @@ async def render_write_erase(ctx: WorkContext[PnpWorkRequest]) -> Response:
 async def render_get_running(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+
+    if config.SESSION_KEY:
+        jinja_data["session_key"] = config.SESSION_KEY
+
     jinja_data["command"] = "show running-config"
     return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
+
+
+async def render_token_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    return await render_jinja_template(C.PnpWork.TOKEN_AUTH, jinja_data)
+
+
+async def render_device_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data["challange"] = "TestMessage"
+    return await render_jinja_template(C.PnpWork.DEVICE_AUTH, jinja_data)
 
 
 async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
@@ -173,6 +195,8 @@ async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Respon
         C.PnpWork.WRITE_MEM: render_write_mem,
         C.PnpWork.WRITE_ERASE: render_write_erase,
         C.PnpWork.GET_RUNNING: render_get_running,
+        C.PnpWork.TOKEN_AUTH: render_token_auth,
+        C.PnpWork.DEVICE_AUTH: render_device_auth,
     }
     handler = mapping[ctx.device.work]
     return await handler(ctx)
