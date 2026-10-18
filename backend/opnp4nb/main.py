@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 import sentry_sdk
 import uvicorn
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +18,7 @@ from .helper.logging_config import logger, setup_logging
 # from netboxcustom.netboxcustom import NetboxCustomBase
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from .helper.print import print as print
+from .routers.ca import ca
 from .routers.config_file import config_file
 from .routers.device import device
 from .routers.devicetype import devicetype
@@ -28,6 +29,9 @@ from .routers.pnp import pnp
 from .routers.roles import roles
 from .routers.site import site
 from .routers.user import user
+
+# first path segments served by the backend, never by the SPA fallback
+BACKEND_PREFIXES = ("api", "pnp", "ca")
 
 
 @asynccontextmanager
@@ -141,9 +145,16 @@ def create_app() -> FastAPI:
             }
         )
 
+    def spa_index() -> FileResponse:
+        index = config.SPA_PATH / "index.html"
+        # no frontend build (local development) -> 404 instead of a 500
+        if not index.is_file():
+            raise HTTPException(status_code=404)
+        return FileResponse(str(index))
+
     @application.get("/")
     def serve_index():
-        return FileResponse(str(config.SPA_PATH / "index.html"))
+        return spa_index()
 
     @application.get(
         "/health",
@@ -168,6 +179,9 @@ def create_app() -> FastAPI:
     # mount /pnp xml endpoint
     application.include_router(pnp)
 
+    # mount /ca/pem root-ca download for pnp devices
+    application.include_router(ca)
+
     # do the mount in lifespan to ensure the SPA_DIRECTORY is there
     application.mount(
         "/assets",
@@ -180,9 +194,12 @@ def create_app() -> FastAPI:
     # (typing the URL, a reload, or a browser back/forward that hits a history
     # entry created by a full page load) needs index.html served for that path
     # too, otherwise the browser gets a 404 and never loads the app (blank page).
+    # Unknown backend paths (devices, api clients) must get a 404, not index.html.
     @application.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str):
-        return FileResponse(str(config.SPA_PATH / "index.html"))
+        if full_path.split("/", 1)[0] in BACKEND_PREFIXES:
+            raise HTTPException(status_code=404)
+        return spa_index()
 
     return application
 

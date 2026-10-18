@@ -332,6 +332,10 @@ class Settings(BaseSettings):
     STATIC_FILES_PATH: Path = GLOBAL_BASE_DIR / "static"
     SPA_PATH: Path = GLOBAL_BASE_DIR / "spa/assets"
 
+    # Root-CA delivered to pnp devices under /ca/pem (replaces the Catalyst Center PEM)
+    CA_PEM_FILE: Path = GLOBAL_BASE_DIR / "static" / "ca.pem"
+    CA_PEM_DOWNLOAD_FILENAME: str = "gvCertFile-0000001-last-6026045916853653527.pem"
+
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true
     # if default_pnp_profile is found default config is send
