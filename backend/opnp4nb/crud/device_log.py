@@ -80,6 +80,18 @@ def log_set_work_factory(
             message=MSG.DEVICE.LOG_WRITE_ERASE,
             preferred_username=preferred_username,
         ),
+        C.PnpWork.CERT_INSTALL: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_CERT_INSTALL,
+            preferred_username=preferred_username,
+        ),
+        C.PnpWork.CERT_REMOVE: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_CERT_REMOVE,
+            preferred_username=preferred_username,
+        ),
         C.PnpWork.GET_RUNNING: D.DeviceLog(
             device_id=device_id,
             level="Info",

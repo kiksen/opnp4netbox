@@ -1,4 +1,7 @@
+import ipaddress
+from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import Response
 from fastapi.templating import Jinja2Templates
@@ -40,6 +43,8 @@ async def render_jinja_template(
         C.PnpWork.GET_RUNNING: "exec.xml",
         C.PnpWork.TOKEN_AUTH: "token_auth.xml",
         C.PnpWork.DEVICE_AUTH: "device_auth.xml",
+        C.PnpWork.CERT_INSTALL: "certificate_install.xml",
+        C.PnpWork.CERT_REMOVE: "certificate_install.xml",
     }
     rendered_xml_str: str = jinja_templates.get_template(mapping[work]).render(
         jinja_data
@@ -179,6 +184,93 @@ async def render_device_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.DEVICE_AUTH, jinja_data)
 
 
+# fixed english month abbreviations (like Catalyst Center), strftime("%b") depends on the locale
+MONTH_NAMES = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
+# after the certificate install the device reconnects to the endpoint via https/443,
+# after removing the trustpoint https can't be verified anymore -> back to http/80
+RECONNECT_HTTPS = ("https", 443)
+RECONNECT_HTTP = ("http", 80)
+
+
+def get_clock(now: datetime | None = None) -> dict[str, Any]:
+    """
+    Current time (UTC) for the <set><clock> block of the certificate install.
+    A device with a wrong clock rejects the certificate as not yet / no longer valid.
+    """
+    now = now or datetime.now(timezone.utc)
+    return {
+        "year": now.year,
+        "month": MONTH_NAMES[now.month - 1],
+        "day": now.day,
+        "hour": now.hour,
+        "min": now.minute,
+        "sec": now.second,
+    }
+
+
+def get_reconnect(
+    endpoint_url: str | None = None, https: bool = True
+) -> dict[str, Any]:
+    """
+    <reconnect><primary-server> block of the certificate install: the device
+    continues with the endpoint host via https/443 (install) or http/80 (uninstall).
+    addr_type is the element name inside <server-address> (ipv4, ipv6 or host).
+    """
+    host = urlparse(endpoint_url or config.ENDPOINT_URL).hostname or ""
+    try:
+        addr_type = f"ipv{ipaddress.ip_address(host).version}"
+    except ValueError:
+        addr_type = "host"
+    protocol, port = RECONNECT_HTTPS if https else RECONNECT_HTTP
+    return {
+        "protocol": protocol,
+        "addr_type": addr_type,
+        "host": host,
+        "port": port,
+    }
+
+
+async def render_cert_install(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data.update(
+        {
+            "label": config.CA_TRUSTPOINT_LABEL,
+            # relative, the device prefixes it with the current pnp server
+            "uri": "ca/pem",
+            "clock": get_clock(),
+            "reconnect": get_reconnect(),
+        }
+    )
+    return await render_jinja_template(C.PnpWork.CERT_INSTALL, jinja_data)
+
+
+async def render_cert_remove(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    # same certificate-install request, but <uninstall> instead of <install>
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data.update(
+        {
+            "label": config.CA_TRUSTPOINT_LABEL,
+            "uninstall": True,
+            "reconnect": get_reconnect(https=False),
+        }
+    )
+    return await render_jinja_template(C.PnpWork.CERT_REMOVE, jinja_data)
+
+
 async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
     mapping: dict[C.PnpWork, Any] = {
         C.PnpWork.BYE: render_bye,
@@ -197,6 +289,8 @@ async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Respon
         C.PnpWork.GET_RUNNING: render_get_running,
         C.PnpWork.TOKEN_AUTH: render_token_auth,
         C.PnpWork.DEVICE_AUTH: render_device_auth,
+        C.PnpWork.CERT_INSTALL: render_cert_install,
+        C.PnpWork.CERT_REMOVE: render_cert_remove,
     }
     handler = mapping[ctx.device.work]
     return await handler(ctx)

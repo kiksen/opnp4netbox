@@ -36,6 +36,7 @@ URN_TOPOLOGY: str = "urn:cisco:pnp:topology"
 URN_DEVICE_SETUP: str = "urn:cisco:pnp:device-setup"
 URN_TOKEN_AUTH: str = "urn:cisco:pnp:token-auth"
 URN_DEVICE_AUTH: str = "urn:cisco:pnp:device-auth"
+URN_CERT_INSTALL: str = "urn:cisco:pnp:certificate-install"
 
 
 class PnpPacketType(StrEnum):
@@ -68,6 +69,8 @@ class PnpWork(StrEnum):
     GET_RUNNING = "GET_RUNNING"
     TOKEN_AUTH = "TOKEN_AUTH"
     DEVICE_AUTH = "DEVICE_AUTH"
+    CERT_INSTALL = "CERT_INSTALL"
+    CERT_REMOVE = "CERT_REMOVE"
 
 
 # Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that
@@ -78,6 +81,8 @@ PnpWorkWithoutNetbox = (
     PnpWork.TOPOLOGY,
     PnpWork.WRITE_ERASE,
     PnpWork.RELOAD,
+    PnpWork.CERT_INSTALL,
+    PnpWork.CERT_REMOVE,
 )
 
 

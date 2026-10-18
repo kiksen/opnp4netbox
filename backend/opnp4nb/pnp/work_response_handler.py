@@ -9,9 +9,9 @@ from ..crud import system_log as system_log
 from ..crud.device import update_device_work_status
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
-from ..helper.data_helper import parse_service_log
 from ..messages import MSG
 from ..models.pnp_models import (
+    PnpCertificateInstallResponse,
     PnpConfigResponse,
     PnpDeviceAuthResponse,
     PnpDeviceInfoResponse,
@@ -294,6 +294,31 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
     )
 
 
+async def handle_cert_install(
+    ctx: WorkContext[PnpCertificateInstallResponse],
+) -> None:
+
+    # CERT_INSTALL and CERT_REMOVE share the certificate-install urn
+    label = config.CA_TRUSTPOINT_LABEL
+    removed = ctx.device.work == C.PnpWork.CERT_REMOVE
+
+    if not ctx.data.success:
+        # response_result contains errorMessage and errorCode (e.g. 3309 clock not set)
+        action = "Trustpoint removal" if removed else "Certificate install"
+        message = f"{action} failed: '{ctx.data.response_result}'"
+    elif removed:
+        message = f"Device removed trustpoint '{label}'"
+    else:
+        message = f"Device installed CA certificate as trustpoint '{label}'"
+
+    await devlog.add_log_device_id(
+        ctx.db,
+        ctx.device.id,
+        message,
+        preferred_username=C.PNP_SERVICE_USER,
+    )
+
+
 async def handle_topology(ctx: WorkContext[PnpTopologyResponse]) -> None:
 
     if ctx.data.elements:
@@ -383,6 +408,7 @@ URN_WORK_RESPONSE_HANDLERS: dict[str, Any] = {
     C.URN_DEVICE_SETUP: handle_device_setup,
     C.URN_TOKEN_AUTH: handle_token_auth,
     C.URN_DEVICE_AUTH: handle_device_auth,
+    C.URN_CERT_INSTALL: handle_cert_install,
 }
 
 # These handlers write their own log message if the device reports success == False.
@@ -396,6 +422,7 @@ HANDLERS_WITH_OWN_ERROR_HANDLING: set[str] = {
     C.URN_FAULT,
     C.URN_TOKEN_AUTH,
     C.URN_DEVICE_AUTH,
+    C.URN_CERT_INSTALL,
 }
 
 

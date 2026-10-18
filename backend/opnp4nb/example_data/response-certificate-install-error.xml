@@ -1,0 +1,9 @@
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:CISCO3945-CHASSIS,VID:V02,SN:REMOVED_SECRET_32">
+        <response correlator="CiscoPnP-1.0-1-11-23ADBFC-2" success="0" xmlns="urn:cisco:pnp:certificate-install">
+                <errorInfo>
+                        <errorSeverity>XSVC_ERROR</errorSeverity>
+                        <errorCode>PnP Service Error 3309</errorCode>
+                        <errorMessage>Clock not set</errorMessage>
+                </errorInfo>
+        </response>
+</pnp>

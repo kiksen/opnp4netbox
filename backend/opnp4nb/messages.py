@@ -85,6 +85,8 @@ class MSG:
         LOG_TOPOLOGY = "Device can pick up topology job!"
         LOG_WRITE_MEM = "Device can pick up write memory job!"
         LOG_WRITE_ERASE = "Device can pick up write erase job!"
+        LOG_CERT_INSTALL = "Device can pick up certificate install job!"
+        LOG_CERT_REMOVE = "Device can pick up certificate remove job!"
         LOG_GET_RUNNING = "Device can pick up get running configuration job!"
 
         # routers/device.py

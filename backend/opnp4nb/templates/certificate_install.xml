@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}">
+<request xmlns="urn:cisco:pnp:certificate-install" correlator="{{ correlator }}">
+    <certificateInstall>
+        <cert>
+{%- if clock %}
+            <set>
+                <clock>
+                    <year>{{ clock.year }}</year>
+                    <month>{{ clock.month }}</month>
+                    <day>{{ clock.day }}</day>
+                    <hour>{{ clock.hour }}</hour>
+                    <min>{{ clock.min }}</min>
+                    <sec>{{ clock.sec }}</sec>
+                </clock>
+            </set>
+{%- endif %}
+{%- if uninstall %}
+            <uninstall>
+                <trustpoint>
+                    <label>{{ label }}</label>
+                </trustpoint>
+            </uninstall>
+{%- else %}
+            <install>
+                <trustpoint>
+                    <label>{{ label }}</label>
+                    <copy>
+                        <source>
+                            <uri>{{ uri }}</uri>
+                        </source>
+                    </copy>
+                </trustpoint>
+            </install>
+{%- endif %}
+        </cert>
+{%- if reconnect %}
+        <reconnect>
+            <primary-server>
+                <protocol>{{ reconnect.protocol }}</protocol>
+                <server-address>
+                    <{{ reconnect.addr_type }}>{{ reconnect.host }}</{{ reconnect.addr_type }}>
+                    <port>{{ reconnect.port }}</port>
+                </server-address>
+            </primary-server>
+        </reconnect>
+{%- endif %}
+    </certificateInstall>
+</request>
+</pnp>

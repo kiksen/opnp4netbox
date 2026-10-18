@@ -11,7 +11,6 @@ from pydantic import (
 )
 
 from .. import constants as C
-from ..helper.data_helper import parse_service_log
 from ..helper.udi_parser import parse_udi, parse_udi_or_none
 from ..messages import MSG
 from ..models import database_models as D
@@ -27,6 +26,7 @@ type ResponseUrn = Literal[
     "urn:cisco:pnp:reload",
     "urn:cisco:pnp:topology",
     "urn:cisco:pnp:device-setup",
+    "urn:cisco:pnp:certificate-install",
 ]
 
 type RequestUrn = Literal["urn:cisco:pnp:work-info"]
@@ -440,6 +440,15 @@ class PnpDeviceAuthResponse(PnpResponse):
     )
 
 
+class PnpCertificateInstallResponse(PnpResponse):
+    """
+    No further fields required, errors are delivered in errorInfo
+    """
+
+    response_urn: Literal["urn:cisco:pnp:certificate-install"] = (
+        "urn:cisco:pnp:certificate-install"
+    )
+
 
 class PnpFaultResponse(PnpResponse):
     response_urn: Literal["urn:cisco:pnp:fault"] = "urn:cisco:pnp:fault"
@@ -496,6 +505,7 @@ class PnpEnvelope(BaseModel):
         | PnpDeviceSetupResponse
         | PnpTokenAuthResponse
         | PnpDeviceAuthResponse
+        | PnpCertificateInstallResponse
         | PnpFaultResponse
         | PnpConfigResponse,
         Field(discriminator="response_urn"),
@@ -519,6 +529,7 @@ PnpResponseT: TypeAlias = (
     | PnpDeviceSetupResponse
     | PnpTokenAuthResponse
     | PnpDeviceAuthResponse
+    | PnpCertificateInstallResponse
     | PnpFaultResponse
     | PnpConfigResponse
 )

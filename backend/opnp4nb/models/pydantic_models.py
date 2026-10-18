@@ -398,6 +398,22 @@ class WorkGetRunningParameter(BaseModelConfig):
     work: Literal[C.PnpWork.GET_RUNNING] = C.PnpWork.GET_RUNNING
 
 
+class WorkCertInstallParameter(BaseModelConfig):
+    """
+    Parameters needed for certificate install work (label/uri come from config)
+    """
+
+    work: Literal[C.PnpWork.CERT_INSTALL] = C.PnpWork.CERT_INSTALL
+
+
+class WorkCertRemoveParameter(BaseModelConfig):
+    """
+    Parameters needed for removing the trustpoint (label comes from config)
+    """
+
+    work: Literal[C.PnpWork.CERT_REMOVE] = C.PnpWork.CERT_REMOVE
+
+
 # https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
 
 WorkParameters = Annotated[
@@ -414,7 +430,9 @@ WorkParameters = Annotated[
     | WorkTopologyParameter
     | WorkWriteMemParameter
     | WorkWriteEraseParameter
-    | WorkGetRunningParameter,
+    | WorkGetRunningParameter
+    | WorkCertInstallParameter
+    | WorkCertRemoveParameter,
     Field(discriminator="work"),
 ]
 
