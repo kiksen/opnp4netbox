@@ -184,3 +184,37 @@ def test_get_reconnect_http_for_uninstall() -> None:
     reconnect = get_reconnect("https://pnp.example.com", https=False)
 
     assert (reconnect["protocol"], reconnect["port"]) == ("http", 80)
+
+
+@pytest.mark.parametrize(
+    "work",
+    [
+        C.PnpWork.DEVICEINFO,
+        C.PnpWork.EXEC,
+        C.PnpWork.NETBOX_CONFIG,
+        C.PnpWork.TOPOLOGY,
+        C.PnpWork.IMAGE,
+        C.PnpWork.RELOAD,
+        C.PnpWork.WRITE_MEM,
+        C.PnpWork.WRITE_ERASE,
+        C.PnpWork.FILETRANSFER,
+        C.PnpWork.TERMINATE,
+        C.PnpWork.TOKEN_AUTH,
+        C.PnpWork.BACKOFF,
+    ],
+)
+@pytest.mark.asyncio(loop_scope="session")
+async def test_render_pnp_credentials(
+    monkeypatch: pytest.MonkeyPatch, work: C.PnpWork
+) -> None:
+    jinja_data = {"udi": "PID:C9200,VID:V01,SN:ABC", "correlator": "corr-3"}
+
+    monkeypatch.setattr(config, "PNP_USER", "test")
+    monkeypatch.setattr(config, "PNP_PASSWORD", "secret")
+    pnp = xmltodict.parse((await render_jinja_template(work, jinja_data)).body)["pnp"]
+    assert (pnp["@usr"], pnp["@pwd"]) == ("test", "secret")
+
+    monkeypatch.setattr(config, "PNP_USER", None)
+    monkeypatch.setattr(config, "PNP_PASSWORD", None)
+    pnp = xmltodict.parse((await render_jinja_template(work, jinja_data)).body)["pnp"]
+    assert "@usr" not in pnp and "@pwd" not in pnp

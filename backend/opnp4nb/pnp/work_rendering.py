@@ -46,8 +46,10 @@ async def render_jinja_template(
         C.PnpWork.CERT_INSTALL: "certificate_install.xml",
         C.PnpWork.CERT_REMOVE: "certificate_install.xml",
     }
+    # usr / pwd for the <pnp> element, only used by templates that need them
+    credentials = {"pnp_user": config.PNP_USER, "pnp_password": config.PNP_PASSWORD}
     rendered_xml_str: str = jinja_templates.get_template(mapping[work]).render(
-        jinja_data
+        credentials | jinja_data
     )
 
     dump_xml_to_file(rendered_xml_str, "answer")

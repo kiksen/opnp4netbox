@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}"{% if session_key %} session-key="{{ session_key }}"{% endif %}>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}"{% if pnp_user %} usr="{{ pnp_user }}"{% endif %}{% if pnp_password %} pwd="{{ pnp_password }}"{% endif %}{% if session_key %} session-key="{{ session_key }}"{% endif %}>
 <request xmlns="urn:cisco:pnp:cli-exec" correlator="{{ correlator }}">
 <execCLI maxWait="PT30S">
 <cmd>{{ command }}</cmd>
