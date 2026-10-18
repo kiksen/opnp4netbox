@@ -99,6 +99,9 @@ async def post_work_request(
         raise WrongValueError(f"{e}")
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
+    if device:
+        # committed by update_device_work_status in every path below
+        device.auth_required = pnp_request.auth_required
 
     # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, DEVICEINFO anfordern
     if not device:

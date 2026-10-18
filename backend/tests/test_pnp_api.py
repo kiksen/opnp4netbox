@@ -8,7 +8,11 @@ from httpx import AsyncClient
 
 from opnp4nb import constants as C
 from opnp4nb.config import config
-from opnp4nb.models.pnp_models import PnpCertificateInstallResponse, PnpEnvelope
+from opnp4nb.models.pnp_models import (
+    PnpCertificateInstallResponse,
+    PnpEnvelope,
+    PnpWorkRequest,
+)
 from opnp4nb.pnp import work_response_handler
 from opnp4nb.pnp.work_rendering import (
     get_clock,
@@ -207,14 +211,42 @@ def test_get_reconnect_http_for_uninstall() -> None:
 async def test_render_pnp_credentials(
     monkeypatch: pytest.MonkeyPatch, work: C.PnpWork
 ) -> None:
-    jinja_data = {"udi": "PID:C9200,VID:V01,SN:ABC", "correlator": "corr-3"}
+    async def render(auth_required: bool) -> dict[str, Any]:
+        jinja_data = {
+            "udi": "PID:C9200,VID:V01,SN:ABC",
+            "correlator": "corr-3",
+            "auth_required": auth_required,
+        }
+        response = await render_jinja_template(work, jinja_data)
+        return xmltodict.parse(response.body)["pnp"]
 
     monkeypatch.setattr(config, "PNP_USER", "test")
     monkeypatch.setattr(config, "PNP_PASSWORD", "secret")
-    pnp = xmltodict.parse((await render_jinja_template(work, jinja_data)).body)["pnp"]
+    pnp = await render(auth_required=True)
     assert (pnp["@usr"], pnp["@pwd"]) == ("test", "secret")
+
+    # device didn't ask for authentication -> no credentials
+    pnp = await render(auth_required=False)
+    assert "@usr" not in pnp and "@pwd" not in pnp
 
     monkeypatch.setattr(config, "PNP_USER", None)
     monkeypatch.setattr(config, "PNP_PASSWORD", None)
-    pnp = xmltodict.parse((await render_jinja_template(work, jinja_data)).body)["pnp"]
+    pnp = await render(auth_required=True)
     assert "@usr" not in pnp and "@pwd" not in pnp
+
+
+@pytest.mark.parametrize("auth_required", [True, False])
+def test_create_device_takes_auth_required(auth_required: bool) -> None:
+    data = xmltodict.parse((EXAMPLE_DATA / "work-request.xml").read_text())
+    data["pnp"]["info"]["deviceId"]["authRequired"] = str(auth_required).lower()
+
+    device = PnpWorkRequest.model_validate(data).create_device()
+
+    assert device.auth_required is auth_required
+
+
+def test_work_request_pnp_info_contains_auth_required() -> None:
+    data = xmltodict.parse((EXAMPLE_DATA / "work-request.xml").read_text())
+    data["pnp"]["info"]["deviceId"]["authRequired"] = "true"
+
+    assert PnpWorkRequest.model_validate(data).get_pnp_info["auth_required"] is True

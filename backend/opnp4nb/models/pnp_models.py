@@ -82,7 +82,11 @@ class PnpWorkRequest(BaseModelConfig):
 
     @property
     def get_pnp_info(self) -> dict[str, Any]:
-        return {"correlator": self.correlator, "udi": self.udi}
+        return {
+            "correlator": self.correlator,
+            "udi": self.udi,
+            "auth_required": self.auth_required,
+        }
 
     def create_device(self) -> D.Device:
         device = D.Device()
@@ -93,6 +97,7 @@ class PnpWorkRequest(BaseModelConfig):
         device.correlator = self.correlator
         device.work = C.PnpWork.BACKOFF
         device.work_status = C.PnpWorkStatus.WAITING
+        device.auth_required = self.auth_required
         if self.hostname:
             device.hostname = self.hostname
 
