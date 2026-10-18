@@ -335,6 +335,9 @@ class Settings(BaseSettings):
     # Root-CA delivered to pnp devices under /ca/pem (replaces the Catalyst Center PEM)
     CA_PEM_FILE: Path = GLOBAL_BASE_DIR / "static" / "ca.pem"
     CA_PEM_DOWNLOAD_FILENAME: str = "gvCertFile-0000001-last-6026045916853653527.pem"
+    # PKCS#7 trustpool bundle delivered under /ca/trustpool
+    CA_TRUSTPOOL_FILE: Path = GLOBAL_BASE_DIR / "static" / "ca.p7b"
+    CA_TRUSTPOOL_DOWNLOAD_FILENAME: str = "ca.p7b"
 
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true

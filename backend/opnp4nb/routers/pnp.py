@@ -65,6 +65,16 @@ async def read_root():
     return {"Hello": "World"}
 
 
+@pnp.get(
+    "/HELLO", summary="Reachability check of the pnp agent. Only used by a device!"
+)
+async def get_hello(request: Request):
+    # the pnp agent checks with GET /pnp/HELLO if the server is reachable
+    client = request.client.host if request.client else "-"
+    logger.debug(f"/pnp/HELLO from {client}")
+    return Response(status_code=200)
+
+
 @pnp.post("/WORK-REQUEST", summary="Device asks for work via XML opnpPnp message!")
 async def post_work_request(
     request: Request,
@@ -87,7 +97,6 @@ async def post_work_request(
     except ValidationError as e:
         logger.debug(e)
         raise WrongValueError(f"{e}")
-
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
 
@@ -180,7 +189,6 @@ async def post_work_response(
     print(pnp_response)
     print(dict_data)
 
-
     device = await exists_device(db, pnp_response.udi)
 
     if not device:
@@ -216,9 +224,7 @@ async def post_work_response(
     )
 
     # needs to run before update_device_work_status, because it changes device.work which is part of ctx
-    handler = get_work_response_handler(
-        pnp_response.response_urn, pnp_response.success
-    )
+    handler = get_work_response_handler(pnp_response.response_urn, pnp_response.success)
     if handler is not None:
         await handler(ctx)
 
