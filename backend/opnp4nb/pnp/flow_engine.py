@@ -26,15 +26,13 @@ def _touch(ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT]) -> None
     ctx.device.ip_address = ctx.data.ip_address
 
 
-async def start_onboarding(ctx: WorkContext[PnpWorkRequest]) -> None:
+async def start_day0(ctx: WorkContext[PnpWorkRequest]) -> None:
     """
-    New device: start the default ZERO_DAY flow. Without a default template the
+    New device: start the default DAY0 flow. Without a default template the
     device gets at least DEVICEINFO (old behaviour).
     """
     try:
-        await F.start_default(
-            ctx.db, ctx.device, C.FlowKind.ZERO_DAY, C.PNP_SERVICE_USER
-        )
+        await F.start_default(ctx.db, ctx.device, C.FlowKind.DAY0, C.PNP_SERVICE_USER)
     except (NotFoundError, WrongValueError) as e:
         await devlog.add_log_device_id(
             ctx.db, ctx.device.id, str(e), C.PNP_SERVICE_USER, level="warn"

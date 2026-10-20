@@ -14,15 +14,12 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
-from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
-from ..config import config
 from ..crud import base as B
 from ..crud import device_log as devlog
-from ..exceptions import AlreadyExistsError, ChangeError, NotFoundError, WrongValueError
-from ..helper.logging_config import logger
+from ..exceptions import ChangeError, NotFoundError, WrongValueError
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
@@ -82,87 +79,26 @@ async def get_single_template(
     return None
 
 
-async def _clear_other_defaults(
-    db: AsyncSession, kind: C.FlowKind, keep_id: int | None
-) -> None:
-    """
-    At most one default template per kind.
-    """
-    stmt = (
-        sa_update(D.FlowTemplate)
-        .where(D.FlowTemplate.kind == kind, D.FlowTemplate.is_default.is_(True))
-        .values(is_default=False)
-    )
-    if keep_id is not None:
-        stmt = stmt.where(D.FlowTemplate.id != keep_id)
-    await db.execute(stmt)
-
-
-def _template_values(new: P.NewFlowTemplate) -> dict[str, Any]:
-    return {
-        "name": new.name,
-        "description": new.description,
-        "kind": new.kind,
-        "is_default": new.is_default,
-        "state_on_start": new.state_on_start,
-        "state_on_success": new.state_on_success,
-        "steps": [step.model_dump(mode="json") for step in new.steps],
-    }
-
-
-async def create_template(db: AsyncSession, new: P.NewFlowTemplate) -> D.FlowTemplate:
-    if await get_template_by_name(db, new.name):
-        raise AlreadyExistsError(MSG.FLOW.TEMPLATE_ALREADY_EXISTS.format(name=new.name))
-
-    if new.is_default:
-        await _clear_other_defaults(db, new.kind, None)
-
-    template = D.FlowTemplate(**_template_values(new))
-    db.add(template)
-    await db.commit()
-    await db.refresh(template)
-    return template
-
-
-async def update_template(
-    db: AsyncSession, template: D.FlowTemplate, new: P.NewFlowTemplate
-) -> D.FlowTemplate:
-    other = await get_template_by_name(db, new.name)
-    if other and other.id != template.id:
-        raise AlreadyExistsError(MSG.FLOW.TEMPLATE_ALREADY_EXISTS.format(name=new.name))
-
-    if new.is_default:
-        await _clear_other_defaults(db, new.kind, template.id)
-
-    for key, value in _template_values(new).items():
-        setattr(template, key, value)
-
-    await db.commit()
-    await db.refresh(template)
-    return template
-
-
-async def delete_template(db: AsyncSession, template: D.FlowTemplate) -> None:
-    # runs keep their copy of the steps, template_id is set to NULL by the FK
-    await db.delete(template)
-    await db.commit()
-
-
-async def create_template_if_needed(
+async def create_or_update_template(
     db: AsyncSession, new: P.NewFlowTemplate
 ) -> D.FlowTemplate:
     """
-    Used by seed_defaults: never overwrites a template an admin may have changed.
-    A seeded default is only set if there is no default of that kind yet.
+    Used by seed_defaults: the templates are defined in the code, the database
+    copy is created or updated (by name) on every start. Running flows keep
+    their own copy of the steps.
     """
     template = await get_template_by_name(db, new.name)
-    if template:
-        return template
+    if template is None:
+        template = D.FlowTemplate(name=new.name)
+        db.add(template)
 
-    if new.is_default and await get_default_template(db, new.kind):
-        new = new.model_copy(update={"is_default": False})
+    template.description = new.description
+    template.kind = new.kind
+    template.is_default = new.is_default
+    template.steps = [step.model_dump(mode="json") for step in new.steps]
 
-    return await create_template(db, new)
+    await db.commit()
+    return template
 
 
 #
@@ -330,22 +266,6 @@ def project_to_device(device: D.Device, run: D.FlowRun | None) -> None:
     )
 
 
-async def set_lifecycle_state(
-    db: AsyncSession, device: D.Device, state: C.LifecycleState | None
-) -> None:
-    if state is None or device.lifecycle_state == state:
-        return
-
-    before = device.lifecycle_state
-    device.lifecycle_state = state
-    await devlog.add_log_device_id(
-        db,
-        device.id,
-        MSG.FLOW.LOG_STATE.format(before=before, after=state),
-        preferred_username=C.PNP_SERVICE_USER,
-    )
-
-
 #
 # Runs - start / abort / insert
 #
@@ -403,8 +323,6 @@ async def start_run(
     steps: list[dict[str, Any]],
     started_by: str,
     template_id: int | None = None,
-    state_on_start: C.LifecycleState | None = None,
-    state_on_success: C.LifecycleState | None = None,
 ) -> D.FlowRun:
     """
     Creates a run from already built steps (see build_run_steps).
@@ -418,7 +336,6 @@ async def start_run(
         template_id=template_id,
         name=name,
         kind=kind,
-        state_on_success=state_on_success,
         steps=steps,
         current_index=0,
         status=C.FlowRunStatus.RUNNING,
@@ -434,8 +351,6 @@ async def start_run(
         MSG.FLOW.LOG_STARTED.format(name=name, user=started_by, total=len(steps)),
         preferred_username=started_by,
     )
-    await set_lifecycle_state(db, device, state_on_start)
-    await db.commit()
 
     return run
 
@@ -456,8 +371,6 @@ async def start_template(
         steps,
         started_by,
         template_id=template.id,
-        state_on_start=template.state_on_start,
-        state_on_success=template.state_on_success,
     )
 
 
@@ -618,8 +531,8 @@ async def finish_current_step(
     """
     Sets the result of the current step and moves on:
     * success / on_error CONTINUE / recovered (a handler inserted a fix) -> next step
-    * on_error ABORT -> run FAILED, lifecycle ERROR for lifecycle flows
-    * last step -> run DONE, lifecycle state_on_success, auto claim after onboarding
+    * on_error ABORT -> run FAILED
+    * last step -> run DONE
     """
     step = current_step(run)
     assert step is not None
@@ -657,10 +570,6 @@ async def finish_current_step(
             preferred_username=C.PNP_SERVICE_USER,
             level="warn",
         )
-        # only flows which move the lifecycle (onboarding / deploy) mark the device
-        if run.state_on_success is not None:
-            await set_lifecycle_state(db, device, C.LifecycleState.ERROR)
-            await db.commit()
         return
 
     run.current_index += 1
@@ -680,69 +589,33 @@ async def finish_current_step(
         MSG.FLOW.LOG_DONE.format(name=run.name),
         preferred_username=C.PNP_SERVICE_USER,
     )
-    await set_lifecycle_state(db, device, run.state_on_success)
+
+
+async def stop_run(db: AsyncSession, device: D.Device, reason: str) -> bool:
+    """
+    A handler ends the run early (e.g. day0 criteria not met): run DONE, the
+    open steps are SKIPPED. Returns False if no run is active.
+    """
+    run = await get_active_run(db, device.id)
+    if run is None:
+        return False
+
+    # the step whose response led to the stop was executed successfully
+    step = current_step(run)
+    if step is not None and step["status"] == C.FlowStepStatus.WORKING:
+        _update_current_step(run, status=C.FlowStepStatus.DONE, finished_at=_now())
+
+    _close_run(run, C.FlowRunStatus.DONE)
+    project_to_device(device, None)
     await db.commit()
-
-    if run.kind == C.FlowKind.ZERO_DAY:
-        await auto_claim(db, device)
-
-
-#
-# Claim
-#
-
-
-def auto_claim_wanted(device: D.Device) -> bool:
-    mode = C.AutoClaim(config.AUTO_CLAIM)
-    return mode == C.AutoClaim.ALL or (
-        mode == C.AutoClaim.PREPARED and device.prepared_in_netbox
-    )
-
-
-async def auto_claim(db: AsyncSession, device: D.Device) -> D.FlowRun | None:
-    if not auto_claim_wanted(device):
-        await devlog.add_log_device_id(
-            db,
-            device.id,
-            MSG.FLOW.LOG_NO_AUTO_CLAIM.format(
-                mode=config.AUTO_CLAIM, prepared=device.prepared_in_netbox
-            ),
-            preferred_username=C.PNP_SERVICE_USER,
-        )
-        return None
 
     await devlog.add_log_device_id(
         db,
         device.id,
-        MSG.FLOW.LOG_AUTO_CLAIM.format(mode=config.AUTO_CLAIM),
+        MSG.FLOW.LOG_STOPPED.format(name=run.name, reason=reason),
         preferred_username=C.PNP_SERVICE_USER,
     )
-    try:
-        return await claim(db, device, C.PNP_SERVICE_USER)
-    except (NotFoundError, ChangeError, WrongValueError) as e:
-        logger.warning(f"auto claim of {device.serial_number} failed: {e}")
-        await devlog.add_log_device_id(
-            db, device.id, str(e), preferred_username=C.PNP_SERVICE_USER, level="warn"
-        )
-        return None
-
-
-def check_claimable(device: D.Device) -> None:
-    if device.lifecycle_state not in C.CLAIMABLE_STATES:
-        raise ChangeError(
-            MSG.FLOW.NOT_CLAIMABLE.format(
-                state=device.lifecycle_state,
-                states=[s.value for s in C.CLAIMABLE_STATES],
-            )
-        )
-
-
-async def claim(db: AsyncSession, device: D.Device, started_by: str) -> D.FlowRun:
-    """
-    Starts the default N_DAY (deploy) flow.
-    """
-    check_claimable(device)
-    return await start_default(db, device, C.FlowKind.N_DAY, started_by)
+    return True
 
 
 #

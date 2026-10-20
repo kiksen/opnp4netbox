@@ -50,15 +50,34 @@ class FakeNetbox:
         self.created.append(args)
 
 
+async def ensure_default_config(db: AsyncSession) -> D.ConfigFile:
+    default = await CF.get_default_config_db(db)
+    if default is None:
+        default = await CF.create_config(
+            db, P.NewConfigFile(name="flow-default", content="hostname x")
+        )
+        default.is_default = True
+        await db.commit()
+    return default
+
+
 @pytest.fixture
-def netbox(monkeypatch: pytest.MonkeyPatch, create_client: AsyncClient) -> FakeNetbox:
+async def netbox(
+    monkeypatch: pytest.MonkeyPatch,
+    create_client: AsyncClient,
+    db_session: AsyncSession,
+) -> FakeNetbox:
+    """
+    Fake netbox + day0 criteria met for the example device infos (independent of the .env)
+    """
     nb = FakeNetbox()
     monkeypatch.setitem(
         app.dependency_overrides, dependencies.get_inventory_adapter, lambda: nb
     )
-    # deterministic, independent of the local .env
-    monkeypatch.setattr(config, "DEFAULT_SEND_DEFAULT_CONFIG", False)
-    monkeypatch.setattr(config, "AUTO_CLAIM", "prepared")
+    monkeypatch.setattr(config, "DEFAULT_SEND_DEFAULT_CONFIG", True)
+    monkeypatch.setattr(config, "DEFAULT_DEVICE_NAMES", ["switch", "SZDEWGZSED01-1"])
+    monkeypatch.setattr(config, "DEFAULT_PNP_PROFILES", ["test", "TEST"])
+    await ensure_default_config(db_session)
     return nb
 
 
@@ -99,7 +118,7 @@ class PnpDevice:
     ) -> dict[str, Any]:
         path = EXAMPLE_DATA / filename
         if path.suffix == ".json":
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(), strict=False)
         else:
             data = xmltodict.parse(path.read_text())
         data["pnp"]["@udi"] = self.udi
@@ -132,9 +151,9 @@ async def get_device(db: AsyncSession, pnp_device: PnpDevice) -> D.Device:
     return device
 
 
-async def onboard_until_topology(pnp_device: PnpDevice, devinfo: str) -> None:
+async def day0_until_topology(pnp_device: PnpDevice) -> None:
     assert request_urn(await pnp_device.work_request()) == C.URN_DEVICEINFO
-    await pnp_device.work_response(devinfo)
+    await pnp_device.work_response(DEVINFO)
     assert request_urn(await pnp_device.work_request()) == C.URN_CERT_INSTALL
     await pnp_device.work_response("response-certificate-install-success.xml")
     assert request_urn(await pnp_device.work_request()) == C.URN_DEVICE_AUTH
@@ -142,6 +161,7 @@ async def onboard_until_topology(pnp_device: PnpDevice, devinfo: str) -> None:
     assert request_urn(await pnp_device.work_request()) == C.URN_TOPOLOGY
 
 
+# hostname "switch", pnp profile "test"
 DEVINFO = "response-dev-info-backup-server.xml"
 
 
@@ -151,19 +171,16 @@ DEVINFO = "response-dev-info-backup-server.xml"
 
 
 async def test_seeded_templates(db_session: AsyncSession) -> None:
-    onboarding = await F.get_default_template(db_session, C.FlowKind.ZERO_DAY)
-    deploy = await F.get_default_template(db_session, C.FlowKind.N_DAY)
+    day0 = await F.get_default_template(db_session, C.FlowKind.DAY0)
 
-    assert onboarding is not None and onboarding.name == "onboarding"
-    assert F.step_works(onboarding.steps) == [
+    assert day0 is not None and day0.name == "day0"
+    assert F.step_works(day0.steps) == [
         C.PnpWork.DEVICEINFO,
         C.PnpWork.CERT_INSTALL,
         C.PnpWork.DEVICE_AUTH,
         C.PnpWork.TOPOLOGY,
+        C.PnpWork.DEFAULT_CONFIG,
     ]
-    assert deploy is not None and deploy.name == "deploy"
-    assert onboarding.state_on_success == C.LifecycleState.ZERO_DAY_DONE
-    assert deploy.state_on_success == C.LifecycleState.PROVISIONED
 
     for work in C.PnpWork:
         template = await F.get_single_template(db_session, work)
@@ -174,75 +191,111 @@ async def test_seeded_templates(db_session: AsyncSession) -> None:
 
 
 # ──────────────────────────────────────────────
-# Onboarding via pnp
+# day0 via pnp
 # ──────────────────────────────────────────────
 
 
-async def test_onboarding_new_device(
+async def test_day0_new_device(
     netbox: FakeNetbox, create_client: AsyncClient, db_session: AsyncSession
 ) -> None:
     pnp_device = PnpDevice(create_client, "FLOWNEW001")
 
-    await onboard_until_topology(pnp_device, DEVINFO)
+    await day0_until_topology(pnp_device)
     device = await get_device(db_session, pnp_device)
-    assert device.lifecycle_state == C.LifecycleState.ONBOARDING
     assert device.work == C.PnpWork.TOPOLOGY
     assert device.work_status == C.PnpWorkStatus.WORKING
+    # created in netbox and assigned to the site
+    assert len(netbox.created) == 1
+    assert device.exists_in_netbox
+    assert device.site.slug == "bonn"
 
     await pnp_device.work_response("response-topology-no-Elements.xml")
+    pnp = await pnp_device.work_request()
+    assert request_urn(pnp) == C.URN_CONFIG
+    assert "download/default/" in xmltodict.unparse({"pnp": pnp})
+    # the config marked as default (no config_id in the template)
+    assert device.work_parameters is not None
+    assert device.work_parameters["config_id"] is None
 
-    # created in netbox by opnp -> not prepared -> waits for a claim
-    assert len(netbox.created) == 1
-    assert device.exists_in_netbox and not device.prepared_in_netbox
-    assert device.lifecycle_state == C.LifecycleState.ZERO_DAY_DONE
-    assert await F.get_active_run(db_session, device.id) is None
+    await pnp_device.work_response("response-config-success-C9800.json")
     assert request_urn(await pnp_device.work_request()) == "bye"
+    assert await F.get_active_run(db_session, device.id) is None
 
     runs = await F.get_runs(db_session, device.id)
-    assert runs[0].name == "onboarding"
+    assert runs[0].name == "day0"
     assert runs[0].status == C.FlowRunStatus.DONE
     assert all(s.status == C.FlowStepStatus.DONE for s in runs[0].steps)
 
 
-async def test_onboarding_prepared_device_auto_claims(
+async def test_day0_prepared_device(
     netbox: FakeNetbox, create_client: AsyncClient, db_session: AsyncSession
 ) -> None:
+    """
+    Already in netbox: same day0, just not created again.
+    """
     netbox.prepared = True
     pnp_device = PnpDevice(create_client, "FLOWPREP01")
 
-    await onboard_until_topology(pnp_device, DEVINFO)
-    await pnp_device.work_response("response-topology-no-Elements.xml")
+    await day0_until_topology(pnp_device)
 
     device = await get_device(db_session, pnp_device)
-    assert device.prepared_in_netbox
     assert netbox.created == []
-    assert device.lifecycle_state == C.LifecycleState.DEPLOYING
-
-    # deploy flow: netbox config, write memory
-    assert request_urn(await pnp_device.work_request()) == C.URN_CONFIG
-    run = await F.get_active_run(db_session, device.id)
-    assert run is not None and run.name == "deploy"
+    assert device.exists_in_netbox
 
 
-async def test_auto_claim_none(
+@pytest.mark.parametrize(
+    ("setting", "value"),
+    [
+        ("DEFAULT_SEND_DEFAULT_CONFIG", False),
+        ("DEFAULT_DEVICE_NAMES", ["router"]),
+        ("DEFAULT_PNP_PROFILES", ["pnp-zero-touch"]),
+    ],
+)
+async def test_day0_stops_if_criteria_not_met(
     netbox: FakeNetbox,
     create_client: AsyncClient,
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
+    setting: str,
+    value: Any,
 ) -> None:
-    monkeypatch.setattr(config, "AUTO_CLAIM", "none")
-    netbox.prepared = True
-    pnp_device = PnpDevice(create_client, "FLOWNONE01")
+    monkeypatch.setattr(config, setting, value)
+    pnp_device = PnpDevice(create_client, f"FLOWSTOP{setting[8:12]}")
 
-    await onboard_until_topology(pnp_device, DEVINFO)
-    await pnp_device.work_response("response-topology-no-Elements.xml")
+    assert request_urn(await pnp_device.work_request()) == C.URN_DEVICEINFO
+    await pnp_device.work_response(DEVINFO)
+    assert request_urn(await pnp_device.work_request()) == "bye"
 
     device = await get_device(db_session, pnp_device)
-    assert device.lifecycle_state == C.LifecycleState.ZERO_DAY_DONE
-    assert await F.get_active_run(db_session, device.id) is None
+    # created in netbox anyway
+    assert device.exists_in_netbox
+
+    run = (await F.get_runs(db_session, device.id))[0]
+    assert run.status == C.FlowRunStatus.DONE
+    assert [s.status for s in run.steps] == [C.FlowStepStatus.DONE] + [
+        C.FlowStepStatus.SKIPPED
+    ] * 4
 
 
-async def test_device_auth_error_aborts_onboarding(
+async def test_day0_stops_without_default_config(
+    netbox: FakeNetbox, create_client: AsyncClient, db_session: AsyncSession
+) -> None:
+    default = await CF.get_default_config_db(db_session)
+    assert default is not None
+    default.is_default = False
+    await db_session.commit()
+
+    try:
+        pnp_device = PnpDevice(create_client, "FLOWNOCFG1")
+        await pnp_device.work_request()
+        await pnp_device.work_response(DEVINFO)
+        assert request_urn(await pnp_device.work_request()) == "bye"
+    finally:
+        default.is_default = True
+        await db_session.commit()
+
+
+async def test_device_auth_error_aborts_day0(
     netbox: FakeNetbox, create_client: AsyncClient, db_session: AsyncSession
 ) -> None:
     pnp_device = PnpDevice(create_client, "FLOWAUTH01")
@@ -254,16 +307,16 @@ async def test_device_auth_error_aborts_onboarding(
     assert request_urn(await pnp_device.work_request()) == C.URN_DEVICE_AUTH
     await pnp_device.work_response("response-dev-auth-C2960CX.xml", success=False)
 
-    device = await get_device(db_session, pnp_device)
-    assert device.lifecycle_state == C.LifecycleState.ERROR
     assert request_urn(await pnp_device.work_request()) == "bye"
 
+    device = await get_device(db_session, pnp_device)
     run = (await F.get_runs(db_session, device.id))[0]
     assert run.status == C.FlowRunStatus.FAILED
     assert [s.status for s in run.steps] == [
         C.FlowStepStatus.DONE,
         C.FlowStepStatus.DONE,
         C.FlowStepStatus.FAILED,
+        C.FlowStepStatus.SKIPPED,
         C.FlowStepStatus.SKIPPED,
     ]
 
@@ -273,50 +326,11 @@ async def test_topology_error_continues(
 ) -> None:
     pnp_device = PnpDevice(create_client, "FLOWTOPO01")
 
-    await onboard_until_topology(pnp_device, DEVINFO)
+    await day0_until_topology(pnp_device)
     await pnp_device.work_response("response-topology-no-Elements.xml", success=False)
 
-    device = await get_device(db_session, pnp_device)
     # TOPOLOGY has on_error CONTINUE
-    assert device.lifecycle_state == C.LifecycleState.ZERO_DAY_DONE
-
-
-async def test_default_config_inserted_at_end(
-    netbox: FakeNetbox,
-    create_client: AsyncClient,
-    db_session: AsyncSession,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    default = await CF.get_default_config_db(db_session)
-    if default is None:
-        created = await CF.create_config(
-            db_session, P.NewConfigFile(name="flow-default", content="hostname x")
-        )
-        created.is_default = True
-        await db_session.commit()
-        default = created
-
-    monkeypatch.setattr(config, "DEFAULT_SEND_DEFAULT_CONFIG", True)
-    monkeypatch.setattr(config, "DEFAULT_DEVICE_NAMES", ["switch"])
-    monkeypatch.setattr(config, "DEFAULT_PNP_PROFILES", ["test"])
-    pnp_device = PnpDevice(create_client, "FLOWDEF001")
-
-    await pnp_device.work_request()
-    await pnp_device.work_response(DEVINFO)
-
-    device = await get_device(db_session, pnp_device)
-    run = await F.get_active_run(db_session, device.id)
-    assert run is not None
-    last = run.steps[-1]
-    assert last["parameters"]["work"] == C.PnpWork.DEFAULT_CONFIG
-    assert last["parameters"]["config_id"] == default.id
-    assert last["inserted_by"] == "default-config"
-    # certificate / device auth / topology first
-    assert F.step_works(run.steps)[1:4] == [
-        C.PnpWork.CERT_INSTALL,
-        C.PnpWork.DEVICE_AUTH,
-        C.PnpWork.TOPOLOGY,
-    ]
+    assert request_urn(await pnp_device.work_request()) == C.URN_CONFIG
 
 
 async def test_stack_inserts_show_switch(
@@ -361,7 +375,8 @@ async def test_clock_error_inserts_fix(
 
     # the fix is not repeated: second clock error aborts
     await pnp_device.work_response("response-certificate-install-error.xml")
-    assert device.lifecycle_state == C.LifecycleState.ERROR
+    assert await F.get_active_run(db_session, device.id) is None
+    assert (await F.get_runs(db_session, device.id))[0].status == C.FlowRunStatus.FAILED
 
 
 async def test_lost_response_fails_step(
@@ -460,21 +475,21 @@ async def test_set_work_runs_single_flow(
 async def test_start_flow_blocked_by_running_flow(
     client: AsyncClient, api_device: D.Device, db_session: AsyncSession
 ) -> None:
-    onboarding = await F.get_default_template(db_session, C.FlowKind.ZERO_DAY)
-    assert onboarding is not None
+    day0 = await F.get_default_template(db_session, C.FlowKind.DAY0)
+    assert day0 is not None
 
+    # any flow can be started by the user, also day0 again
     response = await client.post(
-        f"{API}/device/{api_device.id}/flow", json={"template_id": onboarding.id}
+        f"{API}/device/{api_device.id}/flow", json={"template_id": day0.id}
     )
     assert response.status_code == 200, response.text
-    assert response.json()["name"] == "onboarding"
-    assert api_device.lifecycle_state == C.LifecycleState.ONBOARDING
+    assert response.json()["name"] == "day0"
 
     response = await client.patch(f"{API}/device/{api_device.id}/work/RELOAD")
     assert response.status_code == 400
 
     response = await client.get(f"{API}/device/{api_device.id}")
-    assert response.json()["active_flow"]["name"] == "onboarding"
+    assert response.json()["active_flow"]["name"] == "day0"
 
     response = await client.delete(f"{API}/device/{api_device.id}/flow")
     assert response.status_code == 200
@@ -494,14 +509,20 @@ async def test_start_flow_inputs(
     assert template is not None
     url = f"{API}/device/{api_device.id}/flow"
 
-    # config_id is missing
-    response = await client.post(url, json={"template_id": template.id})
-    assert response.status_code == 400
-
     # not a user_input field
     response = await client.post(
         url,
         json={"template_id": template.id, "inputs": {"default_config": {"work": "X"}}},
+    )
+    assert response.status_code == 400
+
+    # wrong type
+    response = await client.post(
+        url,
+        json={
+            "template_id": template.id,
+            "inputs": {"default_config": {"reload": "maybe"}},
+        },
     )
     assert response.status_code == 400
 
@@ -518,23 +539,17 @@ async def test_start_flow_inputs(
     assert api_device.work_parameters["reload"] is True
 
 
-async def test_claim(
+async def test_single_default_config_without_config_id(
     client: AsyncClient, api_device: D.Device, db_session: AsyncSession
 ) -> None:
-    url = f"{API}/device/{api_device.id}/claim"
+    template = await F.get_single_template(db_session, C.PnpWork.DEFAULT_CONFIG)
+    assert template is not None
 
-    api_device.lifecycle_state = C.LifecycleState.NEW
-    await db_session.commit()
-    response = await client.post(url)
-    assert response.status_code == 400
-
-    api_device.lifecycle_state = C.LifecycleState.ZERO_DAY_DONE
-    await db_session.commit()
-    response = await client.post(url)
+    response = await client.post(
+        f"{API}/device/{api_device.id}/flow", json={"template_id": template.id}
+    )
     assert response.status_code == 200, response.text
-    assert response.json()["name"] == "deploy"
-    assert api_device.lifecycle_state == C.LifecycleState.DEPLOYING
-    assert api_device.work == C.PnpWork.NETBOX_CONFIG
+    assert api_device.work == C.PnpWork.DEFAULT_CONFIG
 
 
 async def test_bulk_flow(
@@ -552,57 +567,31 @@ async def test_bulk_flow(
 
 
 # ──────────────────────────────────────────────
-# Template API
+# Template API (read only)
 # ──────────────────────────────────────────────
 
 
-async def test_template_crud(client: AsyncClient, db_session: AsyncSession) -> None:
-    body = {
-        "name": "test-flow",
-        "kind": "N_DAY",
-        "is_default": True,
-        "steps": [
-            {"id": "a", "parameters": {"work": "GET_RUNNING"}},
-            {"id": "b", "parameters": {"work": "EXEC", "command": "show ip int brief"}},
-        ],
-    }
-    response = await client.post(f"{API}/flow", json=body)
-    assert response.status_code == 200, response.text
-    template_id = response.json()["id"]
-
-    # only one default per kind
-    deploy = await F.get_template_by_name(db_session, "deploy")
-    assert deploy is not None
-    await db_session.refresh(deploy)
-    assert not deploy.is_default
-
-    response = await client.post(f"{API}/flow", json=body)
-    assert response.status_code == 409
-
-    bad = body | {"name": "bad", "steps": [{"id": "a", "parameters": {"work": "BYE"}}]}
-    response = await client.post(f"{API}/flow", json=bad)
-    assert response.status_code == 422
-
-    dup = body | {"name": "dup", "steps": body["steps"][:1] * 2}
-    response = await client.post(f"{API}/flow", json=dup)
-    assert response.status_code == 422
-
-    response = await client.put(
-        f"{API}/flow/{template_id}", json=body | {"is_default": False}
-    )
+async def test_read_templates(client: AsyncClient, db_session: AsyncSession) -> None:
+    response = await client.get(f"{API}/flow")
     assert response.status_code == 200
+    names = [t["name"] for t in response.json()]
+    assert "day0" in names and "RELOAD" in names
 
-    response = await client.delete(f"{API}/flow/{template_id}")
+    day0 = await F.get_default_template(db_session, C.FlowKind.DAY0)
+    assert day0 is not None
+    response = await client.get(f"{API}/flow/{day0.id}")
     assert response.status_code == 200
-    response = await client.get(f"{API}/flow/{template_id}")
+    assert response.json()["steps"][0]["id"] == "deviceinfo"
+
+    response = await client.get(f"{API}/flow/99999")
     assert response.status_code == 404
 
-    # restore the seeded default
-    deploy.is_default = True
-    await db_session.commit()
+    # no write endpoints, the templates are defined in the code
+    response = await client.post(f"{API}/flow", json={})
+    assert response.status_code == 405
 
 
-async def test_template_api_needs_auth(create_client: AsyncClient) -> None:
+async def test_read_templates_needs_auth(create_client: AsyncClient) -> None:
     # create_client carries the admin token of the client fixture -> fresh client
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
@@ -611,8 +600,28 @@ async def test_template_api_needs_auth(create_client: AsyncClient) -> None:
     assert response.status_code == 401
 
 
+async def test_seed_updates_template_from_code(db_session: AsyncSession) -> None:
+    day0 = await F.get_template_by_name(db_session, "day0")
+    assert day0 is not None
+    day0.steps = day0.steps[:1]
+    await db_session.commit()
+
+    from opnp4nb.database import seed_flow_templates
+
+    await seed_flow_templates(db_session)
+    await db_session.refresh(day0)
+    assert len(day0.steps) == 5
+
+
 async def test_build_run_steps_validation() -> None:
-    steps = [{"id": "x", "parameters": {"work": "DEFAULT_CONFIG"}, "user_input": []}]
+    steps = [
+        {
+            "id": "x",
+            "parameters": {"work": "DEFAULT_CONFIG", "apply_to": "running"},
+            "user_input": [],
+        }
+    ]
+    # reload / abort_on_syntax_fault are missing
     with pytest.raises(WrongValueError):
         F.build_run_steps(steps)
     with pytest.raises(WrongValueError):

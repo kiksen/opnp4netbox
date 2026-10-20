@@ -271,7 +271,7 @@ SINGLE_TEMPLATE_PARAMETERS: dict[C.PnpWork, dict[str, Any]] = {
         "reload": False,
         "abort_on_syntax_fault": True,
     },
-    # config_id has no default -> needs an input when the flow is started
+    # without config_id the config marked as default is used
     C.PnpWork.DEFAULT_CONFIG: {
         "apply_to": "running",
         "reload": False,
@@ -306,51 +306,39 @@ def _single_templates() -> list[P.NewFlowTemplate]:
     return templates
 
 
-DEFAULT_FLOW_TEMPLATES: list[P.NewFlowTemplate] = [
-    P.NewFlowTemplate(
-        name="onboarding",
-        description="0day: device info, certificate (https), device auth, topology. "
-        "Default config and stack info are inserted by the device-info handler.",
-        kind=C.FlowKind.ZERO_DAY,
-        is_default=True,
-        state_on_start=C.LifecycleState.ONBOARDING,
-        state_on_success=C.LifecycleState.ZERO_DAY_DONE,
-        steps=[
-            P.FlowStep(id="deviceinfo", parameters={"work": C.PnpWork.DEVICEINFO}),
-            P.FlowStep(id="cert", parameters={"work": C.PnpWork.CERT_INSTALL}),
-            P.FlowStep(id="auth", parameters={"work": C.PnpWork.DEVICE_AUTH}),
-            P.FlowStep(
-                id="topology",
-                parameters={"work": C.PnpWork.TOPOLOGY},
-                on_error=C.FlowOnError.CONTINUE,
-            ),
-        ],
-    ),
-    P.NewFlowTemplate(
-        name="deploy",
-        description="Nday (claim): netbox config, write memory",
-        kind=C.FlowKind.N_DAY,
-        is_default=True,
-        state_on_start=C.LifecycleState.DEPLOYING,
-        state_on_success=C.LifecycleState.PROVISIONED,
-        steps=[
-            P.FlowStep(
-                id="config",
-                parameters={"work": C.PnpWork.NETBOX_CONFIG}
-                | SINGLE_TEMPLATE_PARAMETERS[C.PnpWork.NETBOX_CONFIG],
-            ),
-            P.FlowStep(id="write", parameters={"work": C.PnpWork.WRITE_MEM}),
-        ],
-    ),
-]
+# Default flow for new devices. It goes on after the device info only if hostname and
+# pnp profile are in DEFAULT_DEVICE_NAMES / DEFAULT_PNP_PROFILES (pnp/work_response_handler.py)
+DAY0_TEMPLATE = P.NewFlowTemplate(
+    name="day0",
+    description="device info (netbox + site), certificate (https), device auth, "
+    "topology, default config",
+    kind=C.FlowKind.DAY0,
+    is_default=True,
+    steps=[
+        P.FlowStep(id="deviceinfo", parameters={"work": C.PnpWork.DEVICEINFO}),
+        P.FlowStep(id="cert", parameters={"work": C.PnpWork.CERT_INSTALL}),
+        P.FlowStep(id="auth", parameters={"work": C.PnpWork.DEVICE_AUTH}),
+        P.FlowStep(
+            id="topology",
+            parameters={"work": C.PnpWork.TOPOLOGY},
+            on_error=C.FlowOnError.CONTINUE,
+        ),
+        # no config_id -> the config marked as default
+        P.FlowStep(
+            id="default_config",
+            parameters={"work": C.PnpWork.DEFAULT_CONFIG}
+            | SINGLE_TEMPLATE_PARAMETERS[C.PnpWork.DEFAULT_CONFIG],
+        ),
+    ],
+)
 
 
 async def seed_flow_templates(db: AsyncSession) -> None:
     """
-    Creates missing templates, existing ones (maybe changed by an admin) are kept.
+    The templates are defined in the code: created or updated on every start.
     """
-    for template in DEFAULT_FLOW_TEMPLATES + _single_templates():
-        await F.create_template_if_needed(db, template)
+    for template in [DAY0_TEMPLATE] + _single_templates():
+        await F.create_or_update_template(db, template)
 
 
 async def create_test_data(db: AsyncSession, verbose: bool = False):

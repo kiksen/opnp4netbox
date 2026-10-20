@@ -27,25 +27,39 @@ def _lifecycle() -> sa.Enum:
     return sa.Enum(*LIFECYCLE_STATES, name='lifecyclestate', native_enum=False)
 
 
+def _drop_column(table: str, column: str) -> None:
+    """
+    sqlite >= 3.35 drops columns natively, batch mode would recreate the table
+    (and cascade-delete the rows of the child tables).
+    """
+    if op.get_bind().dialect.name == 'sqlite':
+        op.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
+    else:
+        op.drop_column(table, column)
+
+
 def upgrade() -> None:
     """Upgrade schema."""
-    with op.batch_alter_table('device') as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                'lifecycle_state',
-                _lifecycle(),
-                nullable=False,
-                server_default='NEW',
-            )
-        )
-        batch_op.add_column(
-            sa.Column(
-                'prepared_in_netbox',
-                sa.Boolean(),
-                nullable=False,
-                server_default=sa.false(),
-            )
-        )
+    # no batch mode: on sqlite it would recreate the device table and
+    # ON DELETE CASCADE would delete all device logs / exec results
+    op.add_column(
+        'device',
+        sa.Column(
+            'lifecycle_state',
+            _lifecycle(),
+            nullable=False,
+            server_default='NEW',
+        ),
+    )
+    op.add_column(
+        'device',
+        sa.Column(
+            'prepared_in_netbox',
+            sa.Boolean(),
+            nullable=False,
+            server_default=sa.false(),
+        ),
+    )
 
     op.create_table(
         'flow_template',
@@ -104,6 +118,5 @@ def downgrade() -> None:
     op.drop_index('ix_flow_run_device_id', table_name='flow_run')
     op.drop_table('flow_run')
     op.drop_table('flow_template')
-    with op.batch_alter_table('device') as batch_op:
-        batch_op.drop_column('prepared_in_netbox')
-        batch_op.drop_column('lifecycle_state')
+    _drop_column('device', 'prepared_in_netbox')
+    _drop_column('device', 'lifecycle_state')

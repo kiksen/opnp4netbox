@@ -24,7 +24,7 @@ from ..models.pnp_models import (
     PnpWorkRequest,
 )
 from ..models.work_pnp_context import WorkContext
-from ..pnp.flow_engine import complete_step, next_work, start_onboarding
+from ..pnp.flow_engine import complete_step, next_work, start_day0
 from ..pnp.work_rendering import (
     render_bye,
     render_jinja_template,
@@ -92,12 +92,12 @@ async def post_work_request(
         # committed by next_work
         device.auth_required = pnp_request.auth_required
 
-    # Neues Gerät: anlegen, Netbox-Scope bestimmen, Onboarding-Flow (ZERO_DAY) starten
+    # Neues Gerät: anlegen, Netbox-Scope (Site) bestimmen, Default-Flow day0 starten
     if not device:
         device = await add_device(db, pnp_request.create_device())
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
-        await start_onboarding(ctx)
+        await start_day0(ctx)
 
     # aktueller Schritt des laufenden Flows oder BYE
     ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)

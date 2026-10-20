@@ -348,16 +348,11 @@ class Settings(BaseSettings):
 
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true
-    # if default_pnp_profile is found default config is send
+    # if default_pnp_profile and default device name are found the day0 flow
+    # (default config, certificate, ...) continues after the device info
     DEFAULT_SEND_DEFAULT_CONFIG: bool = False
     DEFAULT_PNP_PROFILES: list[str] = ["pnp-zero-touch"]
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
-
-    # Start the deploy flow (N_DAY) automatically after a successfull onboarding?
-    # none     -> every device needs a manual claim (POST /device/{id}/claim)
-    # prepared -> only devices which already existed in netbox before the onboarding
-    # all      -> every device
-    AUTO_CLAIM: Literal["none", "prepared", "all"] = "prepared"
 
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 

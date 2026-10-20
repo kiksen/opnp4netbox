@@ -92,8 +92,7 @@ PnpWorkNoFlowStep = (PnpWork.BYE, PnpWork.BACKOFF)
 
 
 class FlowKind(StrEnum):
-    ZERO_DAY = "ZERO_DAY"  # onboarding, started automatically for new devices
-    N_DAY = "N_DAY"  # deployment, started by a claim
+    DAY0 = "DAY0"  # default flow, started automatically for new devices
     SINGLE = "SINGLE"  # one work, used by "set work"
     CUSTOM = "CUSTOM"  # any other sequence of works
 
@@ -116,25 +115,6 @@ class FlowStepStatus(StrEnum):
 class FlowOnError(StrEnum):
     ABORT = "ABORT"  # run -> FAILED
     CONTINUE = "CONTINUE"  # go on with the next step
-
-
-class LifecycleState(StrEnum):
-    NEW = "NEW"
-    ONBOARDING = "ONBOARDING"
-    ZERO_DAY_DONE = "ZERO_DAY_DONE"  # onboarded, waiting for a claim
-    DEPLOYING = "DEPLOYING"
-    PROVISIONED = "PROVISIONED"
-    ERROR = "ERROR"
-
-
-# a claim (deploy flow) is only possible in these states
-CLAIMABLE_STATES = (LifecycleState.ZERO_DAY_DONE, LifecycleState.PROVISIONED)
-
-
-class AutoClaim(StrEnum):
-    NONE = "none"  # always claim manually
-    PREPARED = "prepared"  # devices which already existed in netbox before onboarding
-    ALL = "all"  # every device after a successfull onboarding
 
 
 # inserted_by of steps copied from the template (handlers use their own name)

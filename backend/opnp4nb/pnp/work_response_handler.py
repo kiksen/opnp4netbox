@@ -44,9 +44,6 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     try:
         # lookup device in netbox
         device = await ctx.nb.device_exists(ctx.device.serial_number)
-        # found before opnp created it -> prepared in netbox (AUTO_CLAIM=prepared)
-        if not ctx.device.exists_in_netbox:
-            ctx.device.prepared_in_netbox = True
         ctx.device.exists_in_netbox = True
 
     except NotFoundError as e:
@@ -67,9 +64,9 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     if not device:
         await _create_in_netbox(ctx)
 
-    # a prepared device needs the 0day steps as well
-    await _insert_stack_info(ctx)
-    await _insert_default_config(ctx)
+    # day0: goes on only for devices in the default lists
+    if await _check_day0(ctx):
+        await _insert_stack_info(ctx)
 
 
 async def _create_in_netbox(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
@@ -139,14 +136,10 @@ async def _create_in_netbox(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
         )
 
 
-
 async def _insert_stack_info(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     """
     Onboarding of a stack: show the stack members (result in the device log).
     """
-    run = await flow.get_active_run(ctx.db, ctx.device.id)
-    if run is None or run.kind != C.FlowKind.ZERO_DAY:
-        return
     if len(ctx.data.stack_info.stack) < 2:
         return
 
@@ -159,69 +152,58 @@ async def _insert_stack_info(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     )
 
 
-async def _insert_default_config(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
-    # check if we need to send default config:
-    # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
-    # current work needs to URN_DEVICEINFO
-    # hostname and pnp profile needs to be both in the default list
-    if (
-        config.DEFAULT_SEND_DEFAULT_CONFIG
-        # and isinstance(ctx.data, PnpDeviceInfoResponse)
-        and ctx.data.hostname in config.DEFAULT_DEVICE_NAMES
-        and ctx.data.pnp_profile_name in config.DEFAULT_PNP_PROFILES
-    ):
-        default_config = await CF.get_default_config_db(ctx.db)
-
-        if default_config is None:
-            await devlog.add_log_device_id(
-                ctx.db,
-                ctx.device.id,
-                MSG.PNP.NO_DEFAULT_CONFIG_CONFIGURED,
-            )
-        else:
-            await devlog.add_log_device_id(
-                ctx.db,
-                ctx.device.id,
-                MSG.PNP.DEFAULT_CONFIG,
-            )
-
-            # last step of the run: certificate / device auth first, then the config
-            await flow.insert_steps(
-                ctx.db,
-                ctx.device,
-                [
-                    {
-                        "work": C.PnpWork.DEFAULT_CONFIG,
-                        "config_id": default_config.id,
-                        "apply_to": "running",
-                        "reload": False,
-                        "abort_on_syntax_fault": True,
-                        "save_config": False,
-                    }
-                ],
-                inserted_by="default-config",
-                at_end=True,
-            )
-    elif config.DEFAULT_SEND_DEFAULT_CONFIG:
-        message = "Default config not send: "
-        message += (
+def _day0_mismatch(ctx: WorkContext[PnpDeviceInfoResponse]) -> list[str]:
+    """
+    Same criteria as the old default config: DEFAULT_SEND_DEFAULT_CONFIG,
+    hostname and pnp profile need to be in the default lists.
+    """
+    reasons: list[str] = []
+    if not config.DEFAULT_SEND_DEFAULT_CONFIG:
+        reasons.append("DEFAULT_SEND_DEFAULT_CONFIG is off")
+    if ctx.data.hostname not in config.DEFAULT_DEVICE_NAMES:
+        reasons.append(
             f"hostname ({ctx.data.hostname}) doesn't match {config.DEFAULT_DEVICE_NAMES}"
-            if ctx.data.hostname not in config.DEFAULT_DEVICE_NAMES
-            else ""
         )
-        message += (
-            f"\npnp-profile name ({ctx.data.pnp_profile_name}) doesn't match {config.DEFAULT_PNP_PROFILES}"
-            if ctx.data.pnp_profile_name not in config.DEFAULT_PNP_PROFILES
-            else ""
+    if ctx.data.pnp_profile_name not in config.DEFAULT_PNP_PROFILES:
+        reasons.append(
+            f"pnp-profile name ({ctx.data.pnp_profile_name}) doesn't match {config.DEFAULT_PNP_PROFILES}"
         )
-        await devlog.add_log_device_id(
-            ctx.db,
-            ctx.device.id,
-            message=message,
-        )
-    else:
-        # Nothing do to. DEFAULT_SEND_DEFAULT_CONFIG == False
-        pass
+    return reasons
+
+
+def _needs_default_config(run: Any) -> bool:
+    """
+    A DEFAULT_CONFIG step without config_id downloads the config marked as default.
+    """
+    return any(
+        step["parameters"]["work"] == C.PnpWork.DEFAULT_CONFIG
+        and step["parameters"].get("config_id") is None
+        and step["status"] == C.FlowStepStatus.PENDING
+        for step in run.steps
+    )
+
+
+async def _check_day0(ctx: WorkContext[PnpDeviceInfoResponse]) -> bool:
+    """
+    Only for the day0 flow: if the device isn't in the default lists the run is
+    stopped after the device info (the device is created in netbox anyway).
+    Returns True if the day0 flow goes on.
+    """
+    run = await flow.get_active_run(ctx.db, ctx.device.id)
+    if run is None or run.kind != C.FlowKind.DAY0:
+        return False
+
+    reasons = _day0_mismatch(ctx)
+    if not reasons and _needs_default_config(run):
+        if await CF.get_default_config_db(ctx.db) is None:
+            reasons.append(MSG.PNP.NO_DEFAULT_CONFIG_CONFIGURED)
+
+    if reasons:
+        await flow.stop_run(ctx.db, ctx.device, "; ".join(reasons))
+        return False
+
+    await devlog.add_log_device_id(ctx.db, ctx.device.id, MSG.PNP.DEFAULT_CONFIG)
+    return True
 
 
 async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:

@@ -108,17 +108,6 @@ class Device(Base):
         JSON, nullable=False, default=list
     )
 
-    # where the device is in its life (onboarding / claim / deploy), set by the flow engine
-    lifecycle_state: Mapped[C.LifecycleState] = mapped_column(
-        Enum(C.LifecycleState, native_enum=False),
-        default=C.LifecycleState.NEW,
-        nullable=False,
-    )
-    # device already existed in netbox before the onboarding (used by AUTO_CLAIM=prepared)
-    prepared_in_netbox: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False
-    )
-
     # Beziehung zu den Logs
     logs: Mapped[list["DeviceLog"]] = relationship(
         back_populates="device",
@@ -553,20 +542,12 @@ class FlowTemplate(Base):
     name: Mapped[str] = mapped_column(String(75), nullable=False, unique=True)
     description: Mapped[str] = mapped_column(String(255), nullable=True)
 
+    # length 8: the column was created with ZERO_DAY (migration 7c1f3a9d2e4b)
     kind: Mapped[C.FlowKind] = mapped_column(
-        Enum(C.FlowKind, native_enum=False), nullable=False
+        Enum(C.FlowKind, native_enum=False, length=8), nullable=False
     )
-    # one default per kind: ZERO_DAY -> new devices, N_DAY -> claim
-    # (at most one row per kind may be True, enforced in crud/flow.py)
+    # the default DAY0 template is started for new devices
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-
-    # lifecycle state of the device when the flow starts / finishes successfully
-    state_on_start: Mapped[C.LifecycleState | None] = mapped_column(
-        Enum(C.LifecycleState, native_enum=False), nullable=True, default=None
-    )
-    state_on_success: Mapped[C.LifecycleState | None] = mapped_column(
-        Enum(C.LifecycleState, native_enum=False), nullable=True, default=None
-    )
 
     steps: Mapped[list[dict[str, Any]]] = mapped_column(
         JSON, nullable=False, default=list
@@ -611,13 +592,10 @@ class FlowRun(Base):
 
     # copied from the template, the template may change or be deleted later
     name: Mapped[str] = mapped_column(String(75), nullable=False)
+    # length 8: the column was created with ZERO_DAY (migration 7c1f3a9d2e4b)
     kind: Mapped[C.FlowKind] = mapped_column(
-        Enum(C.FlowKind, native_enum=False), nullable=False
+        Enum(C.FlowKind, native_enum=False, length=8), nullable=False
     )
-    state_on_success: Mapped[C.LifecycleState | None] = mapped_column(
-        Enum(C.LifecycleState, native_enum=False), nullable=True, default=None
-    )
-
     steps: Mapped[list[dict[str, Any]]] = mapped_column(
         JSON, nullable=False, default=list
     )

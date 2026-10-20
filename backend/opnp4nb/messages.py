@@ -45,8 +45,8 @@ class MSG:
 
         CONFIG_UPGRADE_SUCCESS = "Config upgrade was successfull! {message}"
         FAULT = "Something went very wrong! {fault_code} {fault_string} {details}"
-        DEFAULT_CONFIG = "Sending default config - The device meets all the criteria for the default configuration to be sent."
-        NO_DEFAULT_CONFIG_CONFIGURED = "Default config not send: device meets all the criteria, but no AppConfig is marked as default (AppConfigs)."
+        DEFAULT_CONFIG = "day0 goes on - the device meets all the criteria (default name / pnp profile)."
+        NO_DEFAULT_CONFIG_CONFIGURED = "device meets all the criteria, but no config is marked as default"
 
     class AUTH:
         TOKEN_VALID = "Verified valid token ! {decoded_token}"
@@ -148,7 +148,6 @@ class MSG:
     class FLOW:
         # crud/flow.py
         TEMPLATE_NOT_FOUND = "Flow template with ID {id} not found!"
-        TEMPLATE_ALREADY_EXISTS = "A flow template named '{name}' already exists!"
         NO_DEFAULT_TEMPLATE = "No default {kind} flow template configured!"
         NO_SINGLE_TEMPLATE = "No SINGLE flow template found for {work}!"
         RUN_NOT_FOUND = "No running flow found for device {device}!"
@@ -157,7 +156,6 @@ class MSG:
         INVALID_INPUT_STEP = "Input for unknown step '{step}'!"
         INVALID_INPUT_FIELD = "Step '{step}': '{field}' can't be set, allowed: {allowed}"
         INVALID_STEP = "Step '{step}' has invalid parameters: {error}"
-        NOT_CLAIMABLE = "Device can't be claimed in lifecycle state {state}, needs one of {states}"
         # DeviceLog
         LOG_STARTED = "Flow '{name}' started by {user} ({total} steps)"
         LOG_ABORTED = "Flow '{name}' aborted by {user} at step {index}/{total}"
@@ -167,11 +165,9 @@ class MSG:
         LOG_RELOADED = "Device came back after reload"
         LOG_STEPS_INSERTED = "Flow '{name}': {by} inserted {works}"
         LOG_DONE = "Flow '{name}' finished successfully"
+        LOG_STOPPED = "Flow '{name}' stopped: {reason}"
         LOG_FAILED = "Flow '{name}' failed at step {index}/{total} ({work})"
-        LOG_STATE = "Lifecycle state {before} -> {after}"
         LOG_CORRELATOR = "Response correlator '{got}' doesn't match '{expected}', flow not continued"
-        LOG_AUTO_CLAIM = "Auto claim ({mode}): starting deploy flow"
-        LOG_NO_AUTO_CLAIM = "Onboarding done, waiting for claim (AUTO_CLAIM={mode}, prepared_in_netbox={prepared})"
 
     class BASE:
         GET_SITES = "get_sites [{detail}]: {site}"

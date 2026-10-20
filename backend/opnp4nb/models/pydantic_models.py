@@ -121,8 +121,6 @@ class Device(BaseModelConfig):
 
     topology: list[dict[str, Any]] | None
 
-    lifecycle_state: C.LifecycleState = C.LifecycleState.NEW
-    prepared_in_netbox: bool = False
     # not a db column, filled by crud/flow.py::with_active_flow
     active_flow: FlowRunSummary | None = None
 
@@ -330,7 +328,8 @@ class WorkDefaultConfigParameter(BaseModelConfig):
     """
 
     work: Literal[C.PnpWork.DEFAULT_CONFIG] = C.PnpWork.DEFAULT_CONFIG
-    config_id: int
+    # None -> the config marked as default (routers/download.py)
+    config_id: int | None = None
     apply_to: Literal["running", "startup"]
     reload: bool
     abort_on_syntax_fault: bool
@@ -551,8 +550,6 @@ class FlowTemplate(BaseModelConfig):
     description: str | None = None
     kind: C.FlowKind
     is_default: bool = False
-    state_on_start: C.LifecycleState | None = None
-    state_on_success: C.LifecycleState | None = None
     steps: list[FlowStep]
     created: datetime | None = None
     updated: datetime | None = None
@@ -560,7 +557,7 @@ class FlowTemplate(BaseModelConfig):
 
 class NewFlowTemplate(BaseModel):
     """
-    Body of POST /flow and PUT /flow/{id} (full replacement)
+    Templates are defined in the code (database.py seed_defaults)
     """
 
     name: Annotated[
@@ -569,8 +566,6 @@ class NewFlowTemplate(BaseModel):
     description: Annotated[str, StringConstraints(max_length=255)] | None = None
     kind: C.FlowKind = C.FlowKind.CUSTOM
     is_default: bool = False
-    state_on_start: C.LifecycleState | None = None
-    state_on_success: C.LifecycleState | None = None
     steps: Annotated[list[FlowStep], Field(min_length=1)]
 
     @field_validator("steps")
@@ -585,7 +580,6 @@ class FlowRun(BaseModelConfig):
     template_id: int | None = None
     name: str
     kind: C.FlowKind
-    state_on_success: C.LifecycleState | None = None
     steps: list[FlowRunStep]
     current_index: int
     status: C.FlowRunStatus
