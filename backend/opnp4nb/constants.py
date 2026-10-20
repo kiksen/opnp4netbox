@@ -83,7 +83,65 @@ PnpWorkWithoutNetbox = (
     PnpWork.RELOAD,
     PnpWork.CERT_INSTALL,
     PnpWork.CERT_REMOVE,
+    PnpWork.DEVICE_AUTH,
+    PnpWork.TOKEN_AUTH,
 )
+
+# Works which are no real pnp work for a flow step (BYE = nothing to do)
+PnpWorkNoFlowStep = (PnpWork.BYE, PnpWork.BACKOFF)
+
+
+class FlowKind(StrEnum):
+    ZERO_DAY = "ZERO_DAY"  # onboarding, started automatically for new devices
+    N_DAY = "N_DAY"  # deployment, started by a claim
+    SINGLE = "SINGLE"  # one work, used by "set work"
+    CUSTOM = "CUSTOM"  # any other sequence of works
+
+
+class FlowRunStatus(StrEnum):
+    RUNNING = "RUNNING"
+    DONE = "DONE"
+    FAILED = "FAILED"
+    ABORTED = "ABORTED"
+
+
+class FlowStepStatus(StrEnum):
+    PENDING = "PENDING"  # waiting for the next work-request
+    WORKING = "WORKING"  # sent to the device, waiting for the work-response
+    DONE = "DONE"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"  # flow was aborted before the step was executed
+
+
+class FlowOnError(StrEnum):
+    ABORT = "ABORT"  # run -> FAILED
+    CONTINUE = "CONTINUE"  # go on with the next step
+
+
+class LifecycleState(StrEnum):
+    NEW = "NEW"
+    ONBOARDING = "ONBOARDING"
+    ZERO_DAY_DONE = "ZERO_DAY_DONE"  # onboarded, waiting for a claim
+    DEPLOYING = "DEPLOYING"
+    PROVISIONED = "PROVISIONED"
+    ERROR = "ERROR"
+
+
+# a claim (deploy flow) is only possible in these states
+CLAIMABLE_STATES = (LifecycleState.ZERO_DAY_DONE, LifecycleState.PROVISIONED)
+
+
+class AutoClaim(StrEnum):
+    NONE = "none"  # always claim manually
+    PREPARED = "prepared"  # devices which already existed in netbox before onboarding
+    ALL = "all"  # every device after a successfull onboarding
+
+
+# inserted_by of steps copied from the template (handlers use their own name)
+FLOW_STEP_INSERTED_BY_TEMPLATE = "template"
+
+# pnp error code: clock not set, the certificate can't be validated
+PNP_ERROR_CLOCK_NOT_SET = "3309"
 
 
 class UserRoles(Enum):

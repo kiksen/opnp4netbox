@@ -54,6 +54,7 @@ services:
       DEFAULT_SEND_DEFAULT_CONFIG: "false"
       DEFAULT_PNP_PROFILES: '["pnp-zero-touch"]'
       DEFAULT_DEVICE_NAMES: '["router", "switch"]'
+      AUTO_CLAIM: prepared
       DEFAULT_CONFIG_FILE: default.txt
 
       # ── Authentifizierung ─────────────────────────────────────────────────────

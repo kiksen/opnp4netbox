@@ -146,8 +146,9 @@ async def render_terminate(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
 
 async def render_exec(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    params = ctx.device.work_parameters or {}
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-    jinja_data["command"] = "show cdp neighbors"
+    jinja_data["command"] = params.get("command", "show cdp neighbors")
     return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
 
 

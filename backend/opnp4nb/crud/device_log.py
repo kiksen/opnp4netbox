@@ -98,6 +98,30 @@ def log_set_work_factory(
             message=MSG.DEVICE.LOG_GET_RUNNING,
             preferred_username=preferred_username,
         ),
+        C.PnpWork.TOKEN_AUTH: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_TOKEN_AUTH,
+            preferred_username=preferred_username,
+        ),
+        C.PnpWork.DEVICE_AUTH: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_DEVICE_AUTH,
+            preferred_username=preferred_username,
+        ),
+        C.PnpWork.TERMINATE: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_TERMINATE,
+            preferred_username=preferred_username,
+        ),
+        C.PnpWork.FILETRANSFER: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_FILETRANSFER,
+            preferred_username=preferred_username,
+        ),
     }
 
     return factory[work]

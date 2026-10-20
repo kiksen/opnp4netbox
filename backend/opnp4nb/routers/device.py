@@ -9,8 +9,10 @@ from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
 from ..crud import exec_result as execres
+from ..crud import flow as F
 from ..crud import system_log as syslog
 from ..dependencies import get_db, get_inventory_adapter
+from ..exceptions import NotFoundError
 from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
@@ -149,6 +151,39 @@ async def patch_devices(
     return results
 
 
+@device.post("/bulk/flow", summary="Start a flow on several devices")
+async def start_flow_bulk(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    flow_start: P.BulkFlowStart,
+) -> list[P.FlowRun]:
+    """
+    Starts the same flow template (and inputs) on every device. All permissions are
+    checked before the first flow is started.
+    """
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+
+    template = await F.get_template_db(db, flow_start.template_id)
+    await F.require_works(db, user, F.step_works(template.steps))
+
+    devices: list[D.Device] = []
+    for device_id in flow_start.device_ids:
+        device = await B.get_device(db, device_id)
+        B.require_site(device.site, user)
+        devices.append(device)
+
+    runs: list[P.FlowRun] = []
+    for device in devices:
+        run = await F.start_template(
+            db, device, template, user.preferred_username, flow_start.inputs
+        )
+        runs.append(P.FlowRun.model_validate(run))
+
+    return runs
+
+
 @device.patch("/{id}", summary="Update device work")
 async def patch_device(
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -214,6 +249,91 @@ async def put_device_work(
     return result
 
 
+@device.post("/{id}/flow", summary="Start a flow on a device")
+async def start_flow(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+    flow_start: P.FlowStart,
+) -> P.FlowRun:
+    """
+    Starts a flow template. The user needs the permission for every work of the flow.
+    A waiting SINGLE work is replaced, any other running flow has to be aborted first.
+    """
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+
+    template = await F.get_template_db(db, flow_start.template_id)
+    await F.require_works(db, user, F.step_works(template.steps))
+
+    run = await F.start_template(
+        db, device, template, user.preferred_username, flow_start.inputs
+    )
+    return P.FlowRun.model_validate(run)
+
+
+@device.delete("/{id}/flow", summary="Abort the running flow of a device")
+async def abort_flow(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+) -> P.FlowRun:
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+
+    run = await F.abort_run(db, device, user.preferred_username)
+    assert run is not None
+    return P.FlowRun.model_validate(run)
+
+
+@device.get("/{id}/flows", summary="Flow history of a device (newest first)")
+async def read_flows(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+    n: int = Query(default=20, ge=1, le=1000),
+) -> list[P.FlowRun]:
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+
+    return await F.get_runs(db, device.id, n)
+
+
+@device.post("/{id}/claim", summary="Claim a device: start the deploy flow")
+async def claim_device(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+) -> P.FlowRun:
+    """
+    Starts the default N_DAY flow. Only possible after the onboarding
+    (lifecycle state ZERO_DAY_DONE) or for a re-deploy (PROVISIONED).
+    """
+    B.required_minimum_role(
+        db, user, C.UserRoles.NetboxConfig, "You need to be at least NETBOXCONFIG!"
+    )
+
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+    F.check_claimable(device)
+
+    template = await F.get_default_template(db, C.FlowKind.N_DAY)
+    if template is None:
+        raise NotFoundError(MSG.FLOW.NO_DEFAULT_TEMPLATE.format(kind=C.FlowKind.N_DAY))
+    await F.require_works(db, user, F.step_works(template.steps))
+
+    run = await F.claim(db, device, user.preferred_username)
+    return P.FlowRun.model_validate(run)
+
+
 @device.get(
     "/{id}/logs",
     summary="Get last 20 logs",
@@ -263,7 +383,7 @@ async def read_device_by_id(
 
     B.require_site(device.site, user)
 
-    return P.Device.model_validate(device)
+    return await F.device_out(db, device)
 
 
 @device.post(

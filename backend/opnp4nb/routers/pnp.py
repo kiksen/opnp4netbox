@@ -4,13 +4,11 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
-from ..crud import device_log as devlog
 from ..crud import system_log
 from ..crud.device import (
     add_device,
     exists_device,
     update_device,
-    update_device_work_status,
 )
 from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import WrongValueError
@@ -18,7 +16,6 @@ from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
-from ..models.database_models import Device
 
 # from ..models.pnp_models import WorkResponseData
 from ..models.pnp_models import (
@@ -27,24 +24,16 @@ from ..models.pnp_models import (
     PnpWorkRequest,
 )
 from ..models.work_pnp_context import WorkContext
+from ..pnp.flow_engine import complete_step, next_work, start_onboarding
 from ..pnp.work_rendering import (
     render_bye,
-    render_device_info,
     render_jinja_template,
-    render_work,
 )
 from ..pnp.work_request_handler import determine_netbox_scope
 from ..pnp.work_response_handler import get_work_response_handler
 from ..ports.inventory_port import InventoryPort
 
 pnp = APIRouter(prefix="/pnp")
-
-
-def _device_ready_for_work(device: Device) -> bool:
-    """
-    A device can receive new work if it exists in netbox or the work task can be executed without netbox.
-    """
-    return device.exists_in_netbox or device.work in C.PnpWorkWithoutNetbox
 
 
 def _set_ip_address(request: Request):
@@ -100,67 +89,19 @@ async def post_work_request(
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
     if device:
-        # committed by update_device_work_status in every path below
+        # committed by next_work
         device.auth_required = pnp_request.auth_required
 
-    # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, DEVICEINFO anfordern
+    # Neues Gerät: anlegen, Netbox-Scope bestimmen, Onboarding-Flow (ZERO_DAY) starten
     if not device:
         device = await add_device(db, pnp_request.create_device())
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
-        await update_device_work_status(
-            ctx.db,
-            ctx.device,
-            C.PnpWork.DEVICEINFO,
-            C.PnpWorkStatus.WAITING,
-            pnp_request.ip_address,
-            pnp_request.correlator,
-        )
-        return await render_device_info(ctx)
+        await start_onboarding(ctx)
 
-    # create context - so we can render bye
+    # aktueller Schritt des laufenden Flows oder BYE
     ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
-
-    # Pfad B: Bekanntes Gerät, bereit für neue Arbeit (WAITING + Netbox oder WorkWithoutNetbox)
-    if _device_ready_for_work(device) and device.work_status == C.PnpWorkStatus.WAITING:
-        if device.work != C.PnpWork.BYE:
-            await devlog.add_log_device_id(
-                db,
-                device.id,
-                MSG.PNP.WORK_REQUEST.format(device=device.hostname, work=device.work),
-                preferred_username=C.PNP_SERVICE_USER,
-            )
-        # BYE bleibt WAITING; sonst → WORKING
-        new_status = (
-            C.PnpWorkStatus.WAITING
-            if device.work == C.PnpWork.BYE
-            else C.PnpWorkStatus.WORKING
-        )
-        await update_device_work_status(
-            db,
-            device,
-            device.work,
-            new_status,
-            pnp_request.ip_address,
-            pnp_request.correlator,
-        )
-        ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
-        return await render_work(ctx)
-
-    # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
-    # update_device_work_status aktualisiert auch last_seen und ip_address
-    # bye doesn't need acorreclator ("")
-    await update_device_work_status(
-        db,
-        device,
-        C.PnpWork.BYE,
-        C.PnpWorkStatus.WAITING,
-        pnp_request.ip_address,
-        "",
-    )
-    # render_bye would create a type problem in VScode, becasue it is only for Pnp Work Response
-    return await render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
-    # return await render_bye(ctx)
+    return await next_work(ctx)
 
 
 @pnp.post("/WORK-RESPONSE", summary="Device  sends a response after it did some work.")
@@ -204,9 +145,6 @@ async def post_work_response(
         )
         return await render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
 
-    if device.correlator == pnp_response.correlator:
-        print("YES CORRELATOR PASST :) :) :)")
-
     ctx = WorkContext[PnpResponseT](nb, db, pnp_response, device)
 
     logger.info(
@@ -226,22 +164,13 @@ async def post_work_response(
         )
     )
 
-    # needs to run before update_device_work_status, because it changes device.work which is part of ctx
+    # needs to run before complete_step, the handlers read the current step from device.work
     handler = get_work_response_handler(pnp_response.response_urn, pnp_response.success)
     if handler is not None:
         await handler(ctx)
 
-    # Everything is finished. The device can take new work
-    # This work might be overwritten by hanlders / work_response_handlers
-    await update_device_work_status(
-        db,
-        device,
-        C.PnpWork.BYE,
-        C.PnpWorkStatus.WAITING,
-        pnp_response.ip_address,
-        pnp_response.correlator,
-        verbose=True,
-    )
+    # Ergebnis in den Flow schreiben, nächster Schritt kommt mit dem nächsten WORK-REQUEST
+    await complete_step(ctx)
 
     # aktualisiert u.a. hostname wenn urn:device_info zurückkam
     await update_device(

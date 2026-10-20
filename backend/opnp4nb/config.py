@@ -113,7 +113,7 @@ def _check_port(name: str, value: str | int | None) -> list[str]:
 
     try:
         port = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return [f"{name}: '{value}' is not a number."]
 
     if not 1 <= port <= 65535:
@@ -299,12 +299,12 @@ class Settings(BaseSettings):
         "env_nested_delimiter": "__",
     }
 
-    SESSION_KEY : str = "ASFLIASDFASDFLI2342sdfsdfsdf3425345sdfsdfsdfsdfsdfsdfsdfsdfsdff3423423ASDFLKJASDFLKJ".upper()
+    SESSION_KEY: str = "ASFLIASDFASDFLI2342sdfsdfsdf3425345sdfsdfsdfsdfsdfsdfsdfsdfsdff3423423ASDFLKJASDFLKJ".upper()
 
     # usr / pwd attributes of the <pnp> element (all templates except bye, capability, certificate_install, device_auth)
     # only sent if the work-request reports authRequired=true, empty -> not sent
-    PNP_USER: str | None = "test"
-    PNP_PASSWORD: str | None = "test"
+    PNP_USER: str | None = "user"
+    PNP_PASSWORD: str | None = "password"
 
     # OPENAPI_PATH needs to be an empty string to turn off swagger / openapi
     OPENAPI: bool = True
@@ -352,6 +352,12 @@ class Settings(BaseSettings):
     DEFAULT_SEND_DEFAULT_CONFIG: bool = False
     DEFAULT_PNP_PROFILES: list[str] = ["pnp-zero-touch"]
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
+
+    # Start the deploy flow (N_DAY) automatically after a successfull onboarding?
+    # none     -> every device needs a manual claim (POST /device/{id}/claim)
+    # prepared -> only devices which already existed in netbox before the onboarding
+    # all      -> every device
+    AUTO_CLAIM: Literal["none", "prepared", "all"] = "prepared"
 
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 

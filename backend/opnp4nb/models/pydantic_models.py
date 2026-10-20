@@ -75,6 +75,21 @@ class Site(BaseModelConfig):
     # devices: List[Any] = []
 
 
+class FlowRunSummary(BaseModel):
+    """
+    Short info about the running flow of a device (device lists / detail).
+    """
+
+    id: int
+    name: str
+    kind: C.FlowKind
+    status: C.FlowRunStatus
+    current_index: int
+    total: int
+    current_work: C.PnpWork | None = None
+    current_status: C.FlowStepStatus | None = None
+
+
 class Device(BaseModelConfig):
     id: int
     udi: str
@@ -105,6 +120,11 @@ class Device(BaseModelConfig):
     last_work_response_str: str | None
 
     topology: list[dict[str, Any]] | None
+
+    lifecycle_state: C.LifecycleState = C.LifecycleState.NEW
+    prepared_in_netbox: bool = False
+    # not a db column, filled by crud/flow.py::with_active_flow
+    active_flow: FlowRunSummary | None = None
 
 
 class Work(BaseModelConfig):
@@ -340,6 +360,9 @@ class WorkExecParameter(BaseModelConfig):
     """
 
     work: Literal[C.PnpWork.EXEC] = C.PnpWork.EXEC
+    command: Annotated[str, StringConstraints(min_length=1, max_length=128)] = (
+        "show cdp neighbors"
+    )
 
 
 class WorkReloadParameter(BaseModelConfig):
@@ -415,6 +438,22 @@ class WorkCertRemoveParameter(BaseModelConfig):
     work: Literal[C.PnpWork.CERT_REMOVE] = C.PnpWork.CERT_REMOVE
 
 
+class WorkTokenAuthParameter(BaseModelConfig):
+    """
+    Parameters needed for token auth work
+    """
+
+    work: Literal[C.PnpWork.TOKEN_AUTH] = C.PnpWork.TOKEN_AUTH
+
+
+class WorkDeviceAuthParameter(BaseModelConfig):
+    """
+    Parameters needed for device auth work
+    """
+
+    work: Literal[C.PnpWork.DEVICE_AUTH] = C.PnpWork.DEVICE_AUTH
+
+
 # https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
 
 WorkParameters = Annotated[
@@ -433,7 +472,9 @@ WorkParameters = Annotated[
     | WorkWriteEraseParameter
     | WorkGetRunningParameter
     | WorkCertInstallParameter
-    | WorkCertRemoveParameter,
+    | WorkCertRemoveParameter
+    | WorkTokenAuthParameter
+    | WorkDeviceAuthParameter,
     Field(discriminator="work"),
 ]
 
@@ -446,3 +487,126 @@ class WorkType(BaseModelConfig):
 
     id: int  # device id
     parameters: WorkParameters | None = None
+
+
+#
+# Flows
+#
+
+
+def _check_step_work(parameters: dict[str, Any]) -> dict[str, Any]:
+    """
+    A step needs at least a valid work. The other parameters may be missing in a
+    template (user_input), they are validated with WorkParameters when the run starts.
+    """
+    work = parameters.get("work")
+    try:
+        work = C.PnpWork(work)
+    except ValueError:
+        raise ValueError(f"step parameters need a valid 'work', got {work!r}")
+    if work in C.PnpWorkNoFlowStep:
+        raise ValueError(f"{work} can't be used as flow step")
+    return parameters
+
+
+class FlowStep(BaseModel):
+    """
+    One step of a flow template.
+    user_input: names of parameters the user has to / may set when the flow is started.
+    """
+
+    id: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    parameters: dict[str, Any]
+    on_error: C.FlowOnError = C.FlowOnError.ABORT
+    user_input: list[str] = []
+
+    @field_validator("parameters")
+    @classmethod
+    def _work(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return _check_step_work(value)
+
+
+class FlowRunStep(FlowStep):
+    """
+    Step of a flow run: template step + runtime information
+    """
+
+    status: C.FlowStepStatus = C.FlowStepStatus.PENDING
+    result: str | None = None
+    inserted_by: str = C.FLOW_STEP_INSERTED_BY_TEMPLATE
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+
+def _check_unique_step_ids(steps: list[FlowStep]) -> list[FlowStep]:
+    ids = [step.id for step in steps]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"step ids need to be unique: {ids}")
+    return steps
+
+
+class FlowTemplate(BaseModelConfig):
+    id: int
+    name: str
+    description: str | None = None
+    kind: C.FlowKind
+    is_default: bool = False
+    state_on_start: C.LifecycleState | None = None
+    state_on_success: C.LifecycleState | None = None
+    steps: list[FlowStep]
+    created: datetime | None = None
+    updated: datetime | None = None
+
+
+class NewFlowTemplate(BaseModel):
+    """
+    Body of POST /flow and PUT /flow/{id} (full replacement)
+    """
+
+    name: Annotated[
+        str, StringConstraints(min_length=1, max_length=75, strip_whitespace=True)
+    ]
+    description: Annotated[str, StringConstraints(max_length=255)] | None = None
+    kind: C.FlowKind = C.FlowKind.CUSTOM
+    is_default: bool = False
+    state_on_start: C.LifecycleState | None = None
+    state_on_success: C.LifecycleState | None = None
+    steps: Annotated[list[FlowStep], Field(min_length=1)]
+
+    @field_validator("steps")
+    @classmethod
+    def _unique_ids(cls, value: list[FlowStep]) -> list[FlowStep]:
+        return _check_unique_step_ids(value)
+
+
+class FlowRun(BaseModelConfig):
+    id: int
+    device_id: int
+    template_id: int | None = None
+    name: str
+    kind: C.FlowKind
+    state_on_success: C.LifecycleState | None = None
+    steps: list[FlowRunStep]
+    current_index: int
+    status: C.FlowRunStatus
+    started_by: str
+    started_at: datetime
+    finished_at: datetime | None = None
+
+
+class FlowStart(BaseModel):
+    """
+    Body of POST /device/{id}/flow
+    inputs: step id -> parameters, only the names listed in the step's user_input are allowed.
+    """
+
+    template_id: int
+    inputs: dict[str, dict[str, Any]] = {}
+
+
+class BulkFlowStart(FlowStart):
+    """
+    Body of POST /device/bulk/flow
+    """
+
+    device_ids: Annotated[list[int], Field(min_length=1)]

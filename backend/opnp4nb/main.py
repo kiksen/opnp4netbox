@@ -23,6 +23,7 @@ from .routers.config_file import config_file
 from .routers.device import device
 from .routers.devicetype import devicetype
 from .routers.download import download
+from .routers.flow import flow
 from .routers.info import info
 from .routers.login import login
 from .routers.pnp import pnp
@@ -174,6 +175,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(download)
     api_v1.include_router(info)
     api_v1.include_router(config_file)
+    api_v1.include_router(flow)
     application.include_router(api_v1)
 
     # mount /pnp xml endpoint

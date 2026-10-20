@@ -108,12 +108,31 @@ class Device(Base):
         JSON, nullable=False, default=list
     )
 
+    # where the device is in its life (onboarding / claim / deploy), set by the flow engine
+    lifecycle_state: Mapped[C.LifecycleState] = mapped_column(
+        Enum(C.LifecycleState, native_enum=False),
+        default=C.LifecycleState.NEW,
+        nullable=False,
+    )
+    # device already existed in netbox before the onboarding (used by AUTO_CLAIM=prepared)
+    prepared_in_netbox: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+
     # Beziehung zu den Logs
     logs: Mapped[list["DeviceLog"]] = relationship(
         back_populates="device",
         cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
         passive_deletes=True,  # DB verwendet ON DELETE CASCADE
         lazy="noload",
+    )
+
+    # Beziehung zu den FlowRuns (Historie + aktiver Run)
+    # never loaded via the device, use crud/flow.py (DB deletes the runs ON DELETE CASCADE)
+    flow_runs: Mapped[list["FlowRun"]] = relationship(
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
     )
 
     # Beziehung zu den ExecResults
@@ -519,3 +538,107 @@ class ConfigFile(Base):
             result["content"] = self.content
 
         return result
+
+
+class FlowTemplate(Base):
+    """
+    Definition of a flow: an ordered list of works (steps). Only data, what a
+    work does is implemented in pnp/work_rendering.py and pnp/work_response_handler.py.
+    A step: {id, parameters (P.WorkParameters, may be incomplete), on_error, user_input}
+    """
+
+    __tablename__ = "flow_template"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(75), nullable=False, unique=True)
+    description: Mapped[str] = mapped_column(String(255), nullable=True)
+
+    kind: Mapped[C.FlowKind] = mapped_column(
+        Enum(C.FlowKind, native_enum=False), nullable=False
+    )
+    # one default per kind: ZERO_DAY -> new devices, N_DAY -> claim
+    # (at most one row per kind may be True, enforced in crud/flow.py)
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    # lifecycle state of the device when the flow starts / finishes successfully
+    state_on_start: Mapped[C.LifecycleState | None] = mapped_column(
+        Enum(C.LifecycleState, native_enum=False), nullable=True, default=None
+    )
+    state_on_success: Mapped[C.LifecycleState | None] = mapped_column(
+        Enum(C.LifecycleState, native_enum=False), nullable=True, default=None
+    )
+
+    steps: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+
+    created: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    updated: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    def __repr__(self) -> str:
+        return f"FlowTemplate(id={self.id}, name={self.name}, kind={self.kind}, steps={len(self.steps or [])})"
+
+    def as_dict(self) -> dict[str, Any]:
+        return P.FlowTemplate.model_validate(self).model_dump(mode="json")
+
+
+class FlowRun(Base):
+    """
+    Instance of a flow on a device. The steps are copied from the template and
+    can be extended at runtime (handlers insert steps). current_index points to
+    the step which is executed next / right now. At most one RUNNING run per device.
+    """
+
+    __tablename__ = "flow_run"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("device.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    template_id: Mapped[int | None] = mapped_column(
+        ForeignKey("flow_template.id", ondelete="SET NULL"), nullable=True
+    )
+
+    # copied from the template, the template may change or be deleted later
+    name: Mapped[str] = mapped_column(String(75), nullable=False)
+    kind: Mapped[C.FlowKind] = mapped_column(
+        Enum(C.FlowKind, native_enum=False), nullable=False
+    )
+    state_on_success: Mapped[C.LifecycleState | None] = mapped_column(
+        Enum(C.LifecycleState, native_enum=False), nullable=True, default=None
+    )
+
+    steps: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+    current_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    status: Mapped[C.FlowRunStatus] = mapped_column(
+        Enum(C.FlowRunStatus, native_enum=False),
+        nullable=False,
+        default=C.FlowRunStatus.RUNNING,
+        index=True,
+    )
+
+    started_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+
+    def __repr__(self) -> str:
+        return f"FlowRun(id={self.id}, device={self.device_id}, name={self.name}, {self.status} {self.current_index}/{len(self.steps or [])})"

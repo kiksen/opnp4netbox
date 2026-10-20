@@ -1,6 +1,6 @@
 import os
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from typing import Any, AsyncGenerator, get_args
 
 from sqlalchemy import delete, inspect, text
 from sqlalchemy.exc import OperationalError
@@ -15,6 +15,7 @@ from . import constants as C
 from .config import config
 from .crud import base as B
 from .crud import device as dev
+from .crud import flow as F
 from .crud import site as S
 from .crud import user as U
 from .crud.work_role import (
@@ -164,6 +165,20 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     write_erase = D.Work(
         work=C.PnpWork.WRITE_ERASE, description="Erase startup config!"
     )
+    token_auth_work = D.Work(work=C.PnpWork.TOKEN_AUTH, description="Get auth token")
+    device_auth_work = D.Work(
+        work=C.PnpWork.DEVICE_AUTH, description="Device auth challenge"
+    )
+    cert_install_work = D.Work(
+        work=C.PnpWork.CERT_INSTALL, description="Install CA certificate (https)"
+    )
+    cert_remove_work = D.Work(
+        work=C.PnpWork.CERT_REMOVE, description="Remove CA trustpoint (http)"
+    )
+    terminate_work = D.Work(work=C.PnpWork.TERMINATE, description="Terminate pnp")
+    filetransfer_work = D.Work(
+        work=C.PnpWork.FILETRANSFER, description="Transfer a file"
+    )
     # review if pause needs to be here.
     all_works = [
         # pause_work,
@@ -177,6 +192,12 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
         get_running_work,
         write_mem,
         write_erase,
+        token_auth_work,
+        device_auth_work,
+        cert_install_work,
+        cert_remove_work,
+        terminate_work,
+        filetransfer_work,
     ]
 
     for work in all_works:
@@ -217,6 +238,10 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, config_role, write_mem, verbose)
     await attach_work_to_role(db, config_role, write_erase, verbose)
     await attach_work_to_role(db, config_role, get_running_work, verbose)
+    await attach_work_to_role(db, config_role, token_auth_work, verbose)
+    await attach_work_to_role(db, config_role, device_auth_work, verbose)
+    await attach_work_to_role(db, config_role, cert_install_work, verbose)
+    await attach_work_to_role(db, config_role, cert_remove_work, verbose)
     # attach_work_to_role(db, config_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")
@@ -234,7 +259,98 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, reloader_role, topology_work, verbose)
     await attach_work_to_role(db, reloader_role, write_mem, verbose)
 
+    await seed_flow_templates(db)
+
     await db.close()
+
+
+# parameters for SINGLE templates of works with required fields (the user may change them)
+SINGLE_TEMPLATE_PARAMETERS: dict[C.PnpWork, dict[str, Any]] = {
+    C.PnpWork.NETBOX_CONFIG: {
+        "apply_to": "running",
+        "reload": False,
+        "abort_on_syntax_fault": True,
+    },
+    # config_id has no default -> needs an input when the flow is started
+    C.PnpWork.DEFAULT_CONFIG: {
+        "apply_to": "running",
+        "reload": False,
+        "abort_on_syntax_fault": True,
+    },
+}
+
+
+def _work_parameter_classes() -> dict[C.PnpWork, type[P.BaseModelConfig]]:
+    union = get_args(P.WorkParameters)[0]
+    return {cls.model_fields["work"].default: cls for cls in get_args(union)}
+
+
+def _single_templates() -> list[P.NewFlowTemplate]:
+    templates: list[P.NewFlowTemplate] = []
+    for work, cls in _work_parameter_classes().items():
+        if work in C.PnpWorkNoFlowStep:
+            continue
+        step = P.FlowStep(
+            id=work.value.lower(),
+            parameters={"work": work} | SINGLE_TEMPLATE_PARAMETERS.get(work, {}),
+            user_input=[name for name in cls.model_fields if name != "work"],
+        )
+        templates.append(
+            P.NewFlowTemplate(
+                name=work.value,
+                description=f"Single work {work.value}",
+                kind=C.FlowKind.SINGLE,
+                steps=[step],
+            )
+        )
+    return templates
+
+
+DEFAULT_FLOW_TEMPLATES: list[P.NewFlowTemplate] = [
+    P.NewFlowTemplate(
+        name="onboarding",
+        description="0day: device info, certificate (https), device auth, topology. "
+        "Default config and stack info are inserted by the device-info handler.",
+        kind=C.FlowKind.ZERO_DAY,
+        is_default=True,
+        state_on_start=C.LifecycleState.ONBOARDING,
+        state_on_success=C.LifecycleState.ZERO_DAY_DONE,
+        steps=[
+            P.FlowStep(id="deviceinfo", parameters={"work": C.PnpWork.DEVICEINFO}),
+            P.FlowStep(id="cert", parameters={"work": C.PnpWork.CERT_INSTALL}),
+            P.FlowStep(id="auth", parameters={"work": C.PnpWork.DEVICE_AUTH}),
+            P.FlowStep(
+                id="topology",
+                parameters={"work": C.PnpWork.TOPOLOGY},
+                on_error=C.FlowOnError.CONTINUE,
+            ),
+        ],
+    ),
+    P.NewFlowTemplate(
+        name="deploy",
+        description="Nday (claim): netbox config, write memory",
+        kind=C.FlowKind.N_DAY,
+        is_default=True,
+        state_on_start=C.LifecycleState.DEPLOYING,
+        state_on_success=C.LifecycleState.PROVISIONED,
+        steps=[
+            P.FlowStep(
+                id="config",
+                parameters={"work": C.PnpWork.NETBOX_CONFIG}
+                | SINGLE_TEMPLATE_PARAMETERS[C.PnpWork.NETBOX_CONFIG],
+            ),
+            P.FlowStep(id="write", parameters={"work": C.PnpWork.WRITE_MEM}),
+        ],
+    ),
+]
+
+
+async def seed_flow_templates(db: AsyncSession) -> None:
+    """
+    Creates missing templates, existing ones (maybe changed by an admin) are kept.
+    """
+    for template in DEFAULT_FLOW_TEMPLATES + _single_templates():
+        await F.create_template_if_needed(db, template)
 
 
 async def create_test_data(db: AsyncSession, verbose: bool = False):

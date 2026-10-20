@@ -17,6 +17,8 @@ class WorkContext(Generic[TWorkData]):
         self.db = db
         self.device: D.Device = device
         self.data: TWorkData = data
+        # set by a response handler which inserted steps to fix a failed step
+        self.recovered: bool = False
 
     def __str__(self):
         return f">> Device: {self.device} \n>> Data: {self.data}"

@@ -5,8 +5,8 @@ from .. import constants as C
 from ..config import config
 from ..crud import config_file as CF
 from ..crud import device_log as devlog
+from ..crud import flow
 from ..crud import system_log as system_log
-from ..crud.device import update_device_work_status
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
@@ -25,6 +25,7 @@ from ..models.pnp_models import (
     PnpTopologyResponse,
 )
 from ..models.work_pnp_context import WorkContext
+from .work_rendering import get_clock
 
 
 async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
@@ -43,6 +44,9 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     try:
         # lookup device in netbox
         device = await ctx.nb.device_exists(ctx.device.serial_number)
+        # found before opnp created it -> prepared in netbox (AUTO_CLAIM=prepared)
+        if not ctx.device.exists_in_netbox:
+            ctx.device.prepared_in_netbox = True
         ctx.device.exists_in_netbox = True
 
     except NotFoundError as e:
@@ -59,11 +63,16 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             preferred_username=C.PNP_SERVICE_USER,
         )
 
-    # if device exists in netbox. Nothign to do! return
-    if device:
-        return
+    # create device in netbox if it isn't prepared there
+    if not device:
+        await _create_in_netbox(ctx)
 
-    # create device in netbox
+    # a prepared device needs the 0day steps as well
+    await _insert_stack_info(ctx)
+    await _insert_default_config(ctx)
+
+
+async def _create_in_netbox(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     try:
         # load sites, since they are not loaded by device_exists
         await ctx.db.refresh(ctx.device, ["site"])
@@ -129,6 +138,28 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             preferred_username=C.PNP_SERVICE_USER,
         )
 
+
+
+async def _insert_stack_info(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
+    """
+    Onboarding of a stack: show the stack members (result in the device log).
+    """
+    run = await flow.get_active_run(ctx.db, ctx.device.id)
+    if run is None or run.kind != C.FlowKind.ZERO_DAY:
+        return
+    if len(ctx.data.stack_info.stack) < 2:
+        return
+
+    await flow.insert_steps(
+        ctx.db,
+        ctx.device,
+        [{"work": C.PnpWork.EXEC, "command": "show switch"}],
+        inserted_by="stack-info",
+        on_error=C.FlowOnError.CONTINUE,
+    )
+
+
+async def _insert_default_config(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     # check if we need to send default config:
     # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
     # current work needs to URN_DEVICEINFO
@@ -154,21 +185,22 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
                 MSG.PNP.DEFAULT_CONFIG,
             )
 
-            await update_device_work_status(
+            # last step of the run: certificate / device auth first, then the config
+            await flow.insert_steps(
                 ctx.db,
                 ctx.device,
-                C.PnpWork.DEFAULT_CONFIG,
-                C.PnpWorkStatus.WAITING,
-                ctx.data.ip_address,
-                "",
-                work_parameters={
-                    "work": C.PnpWork.DEFAULT_CONFIG,
-                    "config_id": default_config.id,
-                    "apply_to": "running",
-                    "reload": False,
-                    "abort_on_syntax_fault": True,
-                    "save_config": False,
-                },
+                [
+                    {
+                        "work": C.PnpWork.DEFAULT_CONFIG,
+                        "config_id": default_config.id,
+                        "apply_to": "running",
+                        "reload": False,
+                        "abort_on_syntax_fault": True,
+                        "save_config": False,
+                    }
+                ],
+                inserted_by="default-config",
+                at_end=True,
             )
     elif config.DEFAULT_SEND_DEFAULT_CONFIG:
         message = "Default config not send: "
@@ -306,6 +338,8 @@ async def handle_cert_install(
         # response_result contains errorMessage and errorCode (e.g. 3309 clock not set)
         action = "Trustpoint removal" if removed else "Certificate install"
         message = f"{action} failed: '{ctx.data.response_result}'"
+        if not removed:
+            await _insert_clock_fix(ctx)
     elif removed:
         message = f"Device removed trustpoint '{label}'"
     else:
@@ -316,6 +350,38 @@ async def handle_cert_install(
         ctx.device.id,
         message,
         preferred_username=C.PNP_SERVICE_USER,
+    )
+
+
+CLOCK_FIX = "clock-fix"
+
+
+async def _insert_clock_fix(ctx: WorkContext[PnpCertificateInstallResponse]) -> None:
+    """
+    Error 3309 (clock not set): set the clock via cli and install the certificate again.
+    Only once - a CERT_INSTALL inserted by the clock fix isn't fixed again.
+    """
+    if C.PNP_ERROR_CLOCK_NOT_SET not in ctx.data.response_result:
+        return
+
+    run = await flow.get_active_run(ctx.db, ctx.device.id)
+    step = flow.current_step(run) if run else None
+    if step is None or step["inserted_by"] == CLOCK_FIX:
+        return
+
+    clock = get_clock()
+    command = (
+        f"clock set {clock['hour']:02d}:{clock['min']:02d}:{clock['sec']:02d}"
+        f" {clock['day']} {clock['month']} {clock['year']}"
+    )
+    ctx.recovered = await flow.insert_steps(
+        ctx.db,
+        ctx.device,
+        [
+            {"work": C.PnpWork.EXEC, "command": command},
+            {"work": C.PnpWork.CERT_INSTALL},
+        ],
+        inserted_by=CLOCK_FIX,
     )
 
 

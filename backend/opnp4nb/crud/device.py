@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from .. import constants as C
 from ..config import config
 from ..crud import base as B
+from ..crud import flow as F
 from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
 from ..helper.print import print as print
@@ -256,9 +257,10 @@ async def update_device_work_status_byUser(
             )
         )
     else:
-        device.work = work
-        device.work_status = C.PnpWorkStatus.WAITING
-        await db.commit()
+        # runs as SINGLE flow, without parameters (the renderers use their defaults)
+        await F.start_single_work(
+            db, device, {"work": work}, user.preferred_username, validate=False
+        )
 
         logger.info(
             MSG.DEVICE.WORK_SET.format(
@@ -271,7 +273,7 @@ async def update_device_work_status_byUser(
             )
         )
     # Result ist nur ein Teil der return_message. mode=json wird gebraucht um alle Objekte die datetime auch als "json/text" auszugeben.
-    result = P.Device.model_validate(device).model_dump(mode="json")
+    result = (await F.device_out(db, device)).model_dump(mode="json")
 
     return P.return_message(result=result)
 
@@ -298,15 +300,13 @@ async def set_device_work(
             )
         )
 
+    # every work runs as flow: SINGLE run, None aborts the running flow
     if parameters is None:
-        device.work = C.PnpWork.BYE
-        device.work_parameters = None
+        await F.abort_run(db, device, user.preferred_username, raise_if_none=False)
     else:
-        device.work = parameters.work
-        device.work_parameters = parameters.model_dump(mode="json")
-
-    device.work_status = C.PnpWorkStatus.WAITING
-    await db.commit()
+        await F.start_single_work(
+            db, device, parameters.model_dump(mode="json"), user.preferred_username
+        )
 
     logger.info(
         MSG.DEVICE.WORK_SET.format(
@@ -319,7 +319,7 @@ async def set_device_work(
         )
     )
 
-    result = P.Device.model_validate(device).model_dump(mode="json")
+    result = (await F.device_out(db, device)).model_dump(mode="json")
 
     return P.return_message(result=result)
 
@@ -343,7 +343,9 @@ async def get_devices_for_siteSlug(
     result = await session.execute(query)
     devices = result.scalars().all()
 
-    return [P.Device.model_validate(dev) for dev in devices]
+    return await F.with_active_flow(
+        session, [P.Device.model_validate(dev) for dev in devices]
+    )
 
 
 async def get_all_devices(session: AsyncSession) -> list[P.Device]:
@@ -355,7 +357,9 @@ async def get_all_devices(session: AsyncSession) -> list[P.Device]:
     result = await session.execute(query)
     devices = result.scalars().all()
 
-    return [P.Device.model_validate(device) for device in devices]
+    return await F.with_active_flow(
+        session, [P.Device.model_validate(device) for device in devices]
+    )
 
 
 async def delete_device(db: AsyncSession, device: D.Device) -> D.Device:

@@ -88,6 +88,10 @@ class MSG:
         LOG_CERT_INSTALL = "Device can pick up certificate install job!"
         LOG_CERT_REMOVE = "Device can pick up certificate remove job!"
         LOG_GET_RUNNING = "Device can pick up get running configuration job!"
+        LOG_TOKEN_AUTH = "Device can pick up token auth job!"
+        LOG_DEVICE_AUTH = "Device can pick up device auth job!"
+        LOG_TERMINATE = "Device can pick up terminate job!"
+        LOG_FILETRANSFER = "Device can pick up file transfer job!"
 
         # routers/device.py
         DEBUG_HALLO = "Hallo"
@@ -140,6 +144,34 @@ class MSG:
         LOG_DELETED = "deleted config '{name}'"
         # routers/download.py
         NO_CONFIG_ASSIGNED = "No config assigned to this work!"
+
+    class FLOW:
+        # crud/flow.py
+        TEMPLATE_NOT_FOUND = "Flow template with ID {id} not found!"
+        TEMPLATE_ALREADY_EXISTS = "A flow template named '{name}' already exists!"
+        NO_DEFAULT_TEMPLATE = "No default {kind} flow template configured!"
+        NO_SINGLE_TEMPLATE = "No SINGLE flow template found for {work}!"
+        RUN_NOT_FOUND = "No running flow found for device {device}!"
+        RUN_IN_PROGRESS = "Flow '{name}' is running ({index}/{total}), abort it first!"
+        STEP_IN_PROGRESS = "Device is working on {work}, try again later!"
+        INVALID_INPUT_STEP = "Input for unknown step '{step}'!"
+        INVALID_INPUT_FIELD = "Step '{step}': '{field}' can't be set, allowed: {allowed}"
+        INVALID_STEP = "Step '{step}' has invalid parameters: {error}"
+        NOT_CLAIMABLE = "Device can't be claimed in lifecycle state {state}, needs one of {states}"
+        # DeviceLog
+        LOG_STARTED = "Flow '{name}' started by {user} ({total} steps)"
+        LOG_ABORTED = "Flow '{name}' aborted by {user} at step {index}/{total}"
+        LOG_STEP_SENT = "Flow '{name}' step {index}/{total}: {work}"
+        LOG_STEP_FAILED = "Flow '{name}' step {index}/{total} {work} failed: {result}"
+        LOG_STEP_LOST = "No work-response for {work} received!"
+        LOG_RELOADED = "Device came back after reload"
+        LOG_STEPS_INSERTED = "Flow '{name}': {by} inserted {works}"
+        LOG_DONE = "Flow '{name}' finished successfully"
+        LOG_FAILED = "Flow '{name}' failed at step {index}/{total} ({work})"
+        LOG_STATE = "Lifecycle state {before} -> {after}"
+        LOG_CORRELATOR = "Response correlator '{got}' doesn't match '{expected}', flow not continued"
+        LOG_AUTO_CLAIM = "Auto claim ({mode}): starting deploy flow"
+        LOG_NO_AUTO_CLAIM = "Onboarding done, waiting for claim (AUTO_CLAIM={mode}, prepared_in_netbox={prepared})"
 
     class BASE:
         GET_SITES = "get_sites [{detail}]: {site}"
