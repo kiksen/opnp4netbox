@@ -148,8 +148,8 @@ class MSG:
     class FLOW:
         # crud/flow.py
         TEMPLATE_NOT_FOUND = "Flow template with ID {id} not found!"
-        NO_DEFAULT_TEMPLATE = "No default {kind} flow template configured!"
-        NO_SINGLE_TEMPLATE = "No SINGLE flow template found for {work}!"
+        TEMPLATE_NOT_FOUND_NAME = "Flow template '{name}' not found!"
+        NO_DEFAULT_TEMPLATE = "No default flow template configured, sending DEVICEINFO only!"
         RUN_NOT_FOUND = "No running flow found for device {device}!"
         RUN_IN_PROGRESS = "Flow '{name}' is running ({index}/{total}), abort it first!"
         STEP_IN_PROGRESS = "Device is working on {work}, try again later!"

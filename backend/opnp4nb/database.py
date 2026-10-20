@@ -299,7 +299,6 @@ def _single_templates() -> list[P.NewFlowTemplate]:
             P.NewFlowTemplate(
                 name=work.value,
                 description=f"Single work {work.value}",
-                kind=C.FlowKind.SINGLE,
                 steps=[step],
             )
         )
@@ -312,7 +311,6 @@ DAY0_TEMPLATE = P.NewFlowTemplate(
     name="day0",
     description="device info (netbox + site), certificate (https), device auth, "
     "topology, default config",
-    kind=C.FlowKind.DAY0,
     is_default=True,
     steps=[
         P.FlowStep(id="deviceinfo", parameters={"work": C.PnpWork.DEVICEINFO}),

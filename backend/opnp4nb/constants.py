@@ -91,12 +91,6 @@ PnpWorkWithoutNetbox = (
 PnpWorkNoFlowStep = (PnpWork.BYE, PnpWork.BACKOFF)
 
 
-class FlowKind(StrEnum):
-    DAY0 = "DAY0"  # default flow, started automatically for new devices
-    SINGLE = "SINGLE"  # one work, used by "set work"
-    CUSTOM = "CUSTOM"  # any other sequence of works
-
-
 class FlowRunStatus(StrEnum):
     RUNNING = "RUNNING"
     DONE = "DONE"

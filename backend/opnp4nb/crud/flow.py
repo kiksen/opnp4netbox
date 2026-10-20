@@ -33,7 +33,9 @@ _work_parameters: TypeAdapter[P.WorkParameters] = TypeAdapter(P.WorkParameters)
 
 
 async def get_all_templates(db: AsyncSession) -> list[P.FlowTemplate]:
-    query = select(D.FlowTemplate).order_by(D.FlowTemplate.kind, D.FlowTemplate.name)
+    query = select(D.FlowTemplate).order_by(
+        D.FlowTemplate.is_default.desc(), D.FlowTemplate.name
+    )
     result = await db.execute(query)
     return [P.FlowTemplate.model_validate(t) for t in result.scalars().all()]
 
@@ -55,28 +57,20 @@ async def get_template_by_name(db: AsyncSession, name: str) -> D.FlowTemplate | 
     return result.scalars().one_or_none()
 
 
-async def get_default_template(
-    db: AsyncSession, kind: C.FlowKind
-) -> D.FlowTemplate | None:
-    query = select(D.FlowTemplate).where(
-        D.FlowTemplate.kind == kind, D.FlowTemplate.is_default.is_(True)
-    )
+async def get_template_by_name_db(db: AsyncSession, name: str) -> D.FlowTemplate:
+    template = await get_template_by_name(db, name)
+    if template is None:
+        raise NotFoundError(MSG.FLOW.TEMPLATE_NOT_FOUND_NAME.format(name=name))
+    return template
+
+
+async def get_default_template(db: AsyncSession) -> D.FlowTemplate | None:
+    """
+    The default flow (day0), started for new devices.
+    """
+    query = select(D.FlowTemplate).where(D.FlowTemplate.is_default.is_(True))
     result = await db.execute(query)
     return result.scalars().first()
-
-
-async def get_single_template(
-    db: AsyncSession, work: C.PnpWork
-) -> D.FlowTemplate | None:
-    """
-    SINGLE template whose only step runs `work` (seeded for every PnpWork).
-    """
-    query = select(D.FlowTemplate).where(D.FlowTemplate.kind == C.FlowKind.SINGLE)
-    result = await db.execute(query)
-    for template in result.scalars().all():
-        if template.steps and template.steps[0]["parameters"].get("work") == work:
-            return template
-    return None
 
 
 async def create_or_update_template(
@@ -93,7 +87,6 @@ async def create_or_update_template(
         db.add(template)
 
     template.description = new.description
-    template.kind = new.kind
     template.is_default = new.is_default
     template.steps = [step.model_dump(mode="json") for step in new.steps]
 
@@ -133,7 +126,6 @@ def summary(run: D.FlowRun) -> P.FlowRunSummary:
     return P.FlowRunSummary(
         id=run.id,
         name=run.name,
-        kind=run.kind,
         status=run.status,
         current_index=run.current_index,
         total=len(run.steps),
@@ -195,7 +187,6 @@ def _now() -> str:
 def build_run_steps(
     template_steps: list[dict[str, Any]],
     inputs: dict[str, dict[str, Any]] | None = None,
-    validate: bool = True,
     inserted_by: str = C.FLOW_STEP_INSERTED_BY_TEMPLATE,
 ) -> list[dict[str, Any]]:
     """
@@ -222,15 +213,14 @@ def build_run_steps(
                 )
             parameters[field] = value
 
-        if validate:
-            try:
-                parameters = _work_parameters.validate_python(parameters).model_dump(
-                    mode="json"
-                )
-            except ValidationError as e:
-                raise WrongValueError(
-                    MSG.FLOW.INVALID_STEP.format(step=step.id, error=e.errors())
-                )
+        try:
+            parameters = _work_parameters.validate_python(parameters).model_dump(
+                mode="json"
+            )
+        except ValidationError as e:
+            raise WrongValueError(
+                MSG.FLOW.INVALID_STEP.format(step=step.id, error=e.errors())
+            )
 
         run_step = P.FlowRunStep(
             id=step.id,
@@ -273,12 +263,12 @@ def project_to_device(device: D.Device, run: D.FlowRun | None) -> None:
 
 def _replaceable(run: D.FlowRun) -> bool:
     """
-    A SINGLE run which wasn't picked up yet can be replaced by new work (like the
-    old "set work" which simply overwrote a waiting work).
+    A run whose first step wasn't picked up yet can be replaced by another flow
+    (like the old "set work" which simply overwrote a waiting work).
     """
     step = current_step(run)
     return (
-        run.kind == C.FlowKind.SINGLE
+        run.current_index == 0
         and step is not None
         and step["status"] == C.FlowStepStatus.PENDING
     )
@@ -315,27 +305,27 @@ def _close_run(run: D.FlowRun, status: C.FlowRunStatus) -> None:
     run.finished_at = datetime.now(timezone.utc)
 
 
-async def start_run(
+async def start_template(
     db: AsyncSession,
     device: D.Device,
-    name: str,
-    kind: C.FlowKind,
-    steps: list[dict[str, Any]],
+    template: D.FlowTemplate,
     started_by: str,
-    template_id: int | None = None,
+    inputs: dict[str, dict[str, Any]] | None = None,
 ) -> D.FlowRun:
     """
-    Creates a run from already built steps (see build_run_steps).
+    The only way to start a flow: copies the template steps (with the inputs)
+    into a new run. A run which wasn't picked up yet is replaced.
     """
+    steps = build_run_steps(template.steps, inputs)
+
     old = await _check_can_start(db, device)
     if old is not None:
         _close_run(old, C.FlowRunStatus.ABORTED)
 
     run = D.FlowRun(
         device_id=device.id,
-        template_id=template_id,
-        name=name,
-        kind=kind,
+        template_id=template.id,
+        name=template.name,
         steps=steps,
         current_index=0,
         status=C.FlowRunStatus.RUNNING,
@@ -348,39 +338,13 @@ async def start_run(
     await devlog.add_log_device_id(
         db,
         device.id,
-        MSG.FLOW.LOG_STARTED.format(name=name, user=started_by, total=len(steps)),
+        MSG.FLOW.LOG_STARTED.format(
+            name=template.name, user=started_by, total=len(steps)
+        ),
         preferred_username=started_by,
     )
 
     return run
-
-
-async def start_template(
-    db: AsyncSession,
-    device: D.Device,
-    template: D.FlowTemplate,
-    started_by: str,
-    inputs: dict[str, dict[str, Any]] | None = None,
-) -> D.FlowRun:
-    steps = build_run_steps(template.steps, inputs)
-    return await start_run(
-        db,
-        device,
-        template.name,
-        template.kind,
-        steps,
-        started_by,
-        template_id=template.id,
-    )
-
-
-async def start_default(
-    db: AsyncSession, device: D.Device, kind: C.FlowKind, started_by: str
-) -> D.FlowRun:
-    template = await get_default_template(db, kind)
-    if template is None:
-        raise NotFoundError(MSG.FLOW.NO_DEFAULT_TEMPLATE.format(kind=kind))
-    return await start_template(db, device, template, started_by)
 
 
 async def start_single_work(
@@ -388,26 +352,16 @@ async def start_single_work(
     device: D.Device,
     parameters: dict[str, Any],
     started_by: str,
-    validate: bool = True,
 ) -> D.FlowRun:
     """
-    "set work": runs one work as SINGLE flow. validate=False keeps the old
-    PATCH /device/{id}/work/{work} behaviour (work without parameters, the
-    renderers fall back to their defaults).
+    "set work": starts the single work template (named like the work) with the
+    parameters as inputs. Missing parameters come from the template defaults.
     """
     work = C.PnpWork(parameters["work"])
-    template = await get_single_template(db, work)
-    steps = build_run_steps(
-        [{"id": work.value.lower(), "parameters": parameters}], validate=validate
-    )
-    return await start_run(
-        db,
-        device,
-        template.name if template else work.value,
-        C.FlowKind.SINGLE,
-        steps,
-        started_by,
-        template_id=template.id if template else None,
+    template = await get_template_by_name_db(db, work.value)
+    inputs = {k: v for k, v in parameters.items() if k != "work"}
+    return await start_template(
+        db, device, template, started_by, {template.steps[0]["id"]: inputs}
     )
 
 

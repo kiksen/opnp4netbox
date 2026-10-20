@@ -171,7 +171,7 @@ DEVINFO = "response-dev-info-backup-server.xml"
 
 
 async def test_seeded_templates(db_session: AsyncSession) -> None:
-    day0 = await F.get_default_template(db_session, C.FlowKind.DAY0)
+    day0 = await F.get_default_template(db_session)
 
     assert day0 is not None and day0.name == "day0"
     assert F.step_works(day0.steps) == [
@@ -183,7 +183,7 @@ async def test_seeded_templates(db_session: AsyncSession) -> None:
     ]
 
     for work in C.PnpWork:
-        template = await F.get_single_template(db_session, work)
+        template = await F.get_template_by_name(db_session, work.value)
         if work in C.PnpWorkNoFlowStep:
             assert template is None
         else:
@@ -442,7 +442,7 @@ async def test_set_work_runs_single_flow(
     response = await client.patch(f"{API}/device/{api_device.id}/work/RELOAD")
     assert response.status_code == 200, response.text
     active = response.json()["detail"]["result"]["active_flow"]
-    assert active["kind"] == C.FlowKind.SINGLE
+    assert active["name"] == "RELOAD"
     assert active["current_work"] == C.PnpWork.RELOAD
 
     # a waiting single work is replaced
@@ -472,18 +472,45 @@ async def test_set_work_runs_single_flow(
     assert await F.get_active_run(db_session, api_device.id) is None
 
 
-async def test_start_flow_blocked_by_running_flow(
+async def test_waiting_flow_is_replaced(
     client: AsyncClient, api_device: D.Device, db_session: AsyncSession
 ) -> None:
-    day0 = await F.get_default_template(db_session, C.FlowKind.DAY0)
+    day0 = await F.get_default_template(db_session)
     assert day0 is not None
+    url = f"{API}/device/{api_device.id}/flow"
 
     # any flow can be started by the user, also day0 again
+    response = await client.post(url, json={"template_id": day0.id})
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "day0"
+
+    # nothing was picked up yet -> replaced (flow is flow, not only single works)
+    response = await client.patch(f"{API}/device/{api_device.id}/work/RELOAD")
+    assert response.status_code == 200, response.text
+
+    runs = await F.get_runs(db_session, api_device.id)
+    assert [(r.name, r.status) for r in runs[:2]] == [
+        ("RELOAD", C.FlowRunStatus.RUNNING),
+        ("day0", C.FlowRunStatus.ABORTED),
+    ]
+
+
+async def test_started_flow_blocks(
+    client: AsyncClient, api_device: D.Device, db_session: AsyncSession
+) -> None:
+    day0 = await F.get_default_template(db_session)
+    assert day0 is not None
+
     response = await client.post(
         f"{API}/device/{api_device.id}/flow", json={"template_id": day0.id}
     )
     assert response.status_code == 200, response.text
-    assert response.json()["name"] == "day0"
+
+    # first step done -> the flow is running and blocks
+    run = await F.get_active_run(db_session, api_device.id)
+    assert run is not None
+    run.current_index = 1
+    await db_session.commit()
 
     response = await client.patch(f"{API}/device/{api_device.id}/work/RELOAD")
     assert response.status_code == 400
@@ -502,10 +529,17 @@ async def test_start_flow_blocked_by_running_flow(
     assert response.json()[0]["status"] == C.FlowRunStatus.ABORTED
 
 
+async def test_set_work_unknown_template(
+    client: AsyncClient, api_device: D.Device, db_session: AsyncSession
+) -> None:
+    with pytest.raises(NotFoundError):
+        await F.start_single_work(db_session, api_device, {"work": "BYE"}, "test")
+
+
 async def test_start_flow_inputs(
     client: AsyncClient, api_device: D.Device, db_session: AsyncSession
 ) -> None:
-    template = await F.get_single_template(db_session, C.PnpWork.DEFAULT_CONFIG)
+    template = await F.get_template_by_name(db_session, "DEFAULT_CONFIG")
     assert template is not None
     url = f"{API}/device/{api_device.id}/flow"
 
@@ -542,7 +576,7 @@ async def test_start_flow_inputs(
 async def test_single_default_config_without_config_id(
     client: AsyncClient, api_device: D.Device, db_session: AsyncSession
 ) -> None:
-    template = await F.get_single_template(db_session, C.PnpWork.DEFAULT_CONFIG)
+    template = await F.get_template_by_name(db_session, "DEFAULT_CONFIG")
     assert template is not None
 
     response = await client.post(
@@ -555,7 +589,7 @@ async def test_single_default_config_without_config_id(
 async def test_bulk_flow(
     client: AsyncClient, api_device: D.Device, db_session: AsyncSession
 ) -> None:
-    template = await F.get_single_template(db_session, C.PnpWork.TOPOLOGY)
+    template = await F.get_template_by_name(db_session, "TOPOLOGY")
     assert template is not None
 
     response = await client.post(
@@ -577,7 +611,7 @@ async def test_read_templates(client: AsyncClient, db_session: AsyncSession) -> 
     names = [t["name"] for t in response.json()]
     assert "day0" in names and "RELOAD" in names
 
-    day0 = await F.get_default_template(db_session, C.FlowKind.DAY0)
+    day0 = await F.get_default_template(db_session)
     assert day0 is not None
     response = await client.get(f"{API}/flow/{day0.id}")
     assert response.status_code == 200
@@ -627,5 +661,9 @@ async def test_build_run_steps_validation() -> None:
     with pytest.raises(WrongValueError):
         F.build_run_steps(steps, inputs={"unknown": {}})
 
-    # old PATCH /work/{work}: no validation
-    assert F.build_run_steps(steps, validate=False)[0]["status"] == "PENDING"
+    steps[0]["user_input"] = ["reload", "abort_on_syntax_fault"]
+    run_steps = F.build_run_steps(
+        steps, inputs={"x": {"reload": False, "abort_on_syntax_fault": True}}
+    )
+    assert run_steps[0]["status"] == "PENDING"
+    assert run_steps[0]["parameters"]["config_id"] is None

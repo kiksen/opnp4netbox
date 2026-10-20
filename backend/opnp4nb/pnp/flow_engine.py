@@ -14,7 +14,6 @@ from fastapi import Response
 from .. import constants as C
 from ..crud import device_log as devlog
 from ..crud import flow as F
-from ..exceptions import NotFoundError, WrongValueError
 from ..messages import MSG
 from ..models.pnp_models import PnpResponseT, PnpWorkRequest
 from ..models.work_pnp_context import WorkContext
@@ -28,18 +27,21 @@ def _touch(ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT]) -> None
 
 async def start_day0(ctx: WorkContext[PnpWorkRequest]) -> None:
     """
-    New device: start the default DAY0 flow. Without a default template the
+    New device: start the default flow (day0). Without a default template the
     device gets at least DEVICEINFO (old behaviour).
     """
-    try:
-        await F.start_default(ctx.db, ctx.device, C.FlowKind.DAY0, C.PNP_SERVICE_USER)
-    except (NotFoundError, WrongValueError) as e:
+    template = await F.get_default_template(ctx.db)
+    if template is None:
         await devlog.add_log_device_id(
-            ctx.db, ctx.device.id, str(e), C.PNP_SERVICE_USER, level="warn"
+            ctx.db,
+            ctx.device.id,
+            MSG.FLOW.NO_DEFAULT_TEMPLATE,
+            C.PNP_SERVICE_USER,
+            level="warn",
         )
-        await F.start_single_work(
-            ctx.db, ctx.device, {"work": C.PnpWork.DEVICEINFO}, C.PNP_SERVICE_USER
-        )
+        template = await F.get_template_by_name_db(ctx.db, C.PnpWork.DEVICEINFO.value)
+
+    await F.start_template(ctx.db, ctx.device, template, C.PNP_SERVICE_USER)
 
 
 async def _lost_response(ctx: WorkContext[PnpWorkRequest], run) -> None:

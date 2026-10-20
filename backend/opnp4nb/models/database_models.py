@@ -542,11 +542,7 @@ class FlowTemplate(Base):
     name: Mapped[str] = mapped_column(String(75), nullable=False, unique=True)
     description: Mapped[str] = mapped_column(String(255), nullable=True)
 
-    # length 8: the column was created with ZERO_DAY (migration 7c1f3a9d2e4b)
-    kind: Mapped[C.FlowKind] = mapped_column(
-        Enum(C.FlowKind, native_enum=False, length=8), nullable=False
-    )
-    # the default DAY0 template is started for new devices
+    # the default template (day0) is started for new devices
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     steps: Mapped[list[dict[str, Any]]] = mapped_column(
@@ -566,7 +562,7 @@ class FlowTemplate(Base):
     )
 
     def __repr__(self) -> str:
-        return f"FlowTemplate(id={self.id}, name={self.name}, kind={self.kind}, steps={len(self.steps or [])})"
+        return f"FlowTemplate(id={self.id}, name={self.name}, default={self.is_default}, steps={len(self.steps or [])})"
 
     def as_dict(self) -> dict[str, Any]:
         return P.FlowTemplate.model_validate(self).model_dump(mode="json")
@@ -592,10 +588,6 @@ class FlowRun(Base):
 
     # copied from the template, the template may change or be deleted later
     name: Mapped[str] = mapped_column(String(75), nullable=False)
-    # length 8: the column was created with ZERO_DAY (migration 7c1f3a9d2e4b)
-    kind: Mapped[C.FlowKind] = mapped_column(
-        Enum(C.FlowKind, native_enum=False, length=8), nullable=False
-    )
     steps: Mapped[list[dict[str, Any]]] = mapped_column(
         JSON, nullable=False, default=list
     )

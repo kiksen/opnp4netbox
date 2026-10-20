@@ -185,12 +185,13 @@ def _needs_default_config(run: Any) -> bool:
 
 async def _check_day0(ctx: WorkContext[PnpDeviceInfoResponse]) -> bool:
     """
-    Only for the day0 flow: if the device isn't in the default lists the run is
+    Only for the default flow (day0): if the device isn't in the default lists the run is
     stopped after the device info (the device is created in netbox anyway).
     Returns True if the day0 flow goes on.
     """
     run = await flow.get_active_run(ctx.db, ctx.device.id)
-    if run is None or run.kind != C.FlowKind.DAY0:
+    default = await flow.get_default_template(ctx.db)
+    if run is None or default is None or run.template_id != default.id:
         return False
 
     reasons = _day0_mismatch(ctx)

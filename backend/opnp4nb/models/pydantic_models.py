@@ -82,7 +82,6 @@ class FlowRunSummary(BaseModel):
 
     id: int
     name: str
-    kind: C.FlowKind
     status: C.FlowRunStatus
     current_index: int
     total: int
@@ -548,7 +547,6 @@ class FlowTemplate(BaseModelConfig):
     id: int
     name: str
     description: str | None = None
-    kind: C.FlowKind
     is_default: bool = False
     steps: list[FlowStep]
     created: datetime | None = None
@@ -564,7 +562,6 @@ class NewFlowTemplate(BaseModel):
         str, StringConstraints(min_length=1, max_length=75, strip_whitespace=True)
     ]
     description: Annotated[str, StringConstraints(max_length=255)] | None = None
-    kind: C.FlowKind = C.FlowKind.CUSTOM
     is_default: bool = False
     steps: Annotated[list[FlowStep], Field(min_length=1)]
 
@@ -579,7 +576,6 @@ class FlowRun(BaseModelConfig):
     device_id: int
     template_id: int | None = None
     name: str
-    kind: C.FlowKind
     steps: list[FlowRunStep]
     current_index: int
     status: C.FlowRunStatus

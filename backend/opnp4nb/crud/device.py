@@ -258,9 +258,7 @@ async def update_device_work_status_byUser(
         )
     else:
         # runs as SINGLE flow, without parameters (the renderers use their defaults)
-        await F.start_single_work(
-            db, device, {"work": work}, user.preferred_username, validate=False
-        )
+        await F.start_single_work(db, device, {"work": work}, user.preferred_username)
 
         logger.info(
             MSG.DEVICE.WORK_SET.format(
