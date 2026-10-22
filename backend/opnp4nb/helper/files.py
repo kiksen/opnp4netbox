@@ -19,7 +19,7 @@ from .udi_parser import parse_udi_or_none
 # one dump file per device and server start: XML_PATH/<serial>/<SERVER_START>.xml
 SERVER_START = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
-DIRECTION_MARKER = {"receive": "receive ->>>", "send": "<<<send"}
+DIRECTION_MARKER = {"receive": "receive <<<-", "send": "->>> send"}
 
 
 def dump_xml_to_file(
@@ -30,7 +30,8 @@ def dump_xml_to_file(
 ) -> None:
     """
     Appends a pretty printed pnp message to the conversation file of the device
-    XML_PATH/<serial>/<SERVER_START>.xml (indented, with a receive/send marker).
+    XML_PATH/<serial>/<SERVER_START>.xml with a receive/send marker
+    (received messages indented).
 
     :param xml_data: raw XML string
     :param direction: "receive" (from the device) or "send" (answer to the device)
@@ -62,8 +63,13 @@ def dump_xml_to_file(
     marker += f"  {DIRECTION_MARKER[direction]}  {label}".rstrip() + " ===="
 
     logger.info(MSG.FILES.XML_DUMP.format(path=path, filename=""))
+    # received messages indented, sent messages not -> easy to tell apart
+    body = pretty.rstrip()
+    if direction == "receive":
+        body = textwrap.indent(body, "    ")
+
     with open(path, "a", encoding="utf-8") as f:
-        f.write(f"{marker}\n{textwrap.indent(pretty.rstrip(), '    ')}\n\n")
+        f.write(f"{marker}\n{body}\n\n")
 
 
 def get_log_directory_list(

@@ -113,7 +113,7 @@ def _check_port(name: str, value: str | int | None) -> list[str]:
 
     try:
         port = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return [f"{name}: '{value}' is not a number."]
 
     if not 1 <= port <= 65535:
