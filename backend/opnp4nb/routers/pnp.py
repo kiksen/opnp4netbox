@@ -27,13 +27,13 @@ from ..models.pnp_models import (
     PnpWorkRequest,
 )
 from ..models.work_pnp_context import WorkContext
-from ..pnp.work_rendering import (
+from ..pnp.netbox_scope import determine_netbox_scope
+from ..pnp.render_work_request import (
     render_bye,
     render_device_info,
     render_jinja_template,
     render_work,
 )
-from ..pnp.work_request_handler import determine_netbox_scope
 from ..pnp.work_response_handler import get_work_response_handler
 from ..ports.inventory_port import InventoryPort
 

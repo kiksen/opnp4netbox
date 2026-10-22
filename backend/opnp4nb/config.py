@@ -299,9 +299,7 @@ class Settings(BaseSettings):
         "env_nested_delimiter": "__",
     }
 
-    SESSION_KEY : str = "ASFLIASDFASDFLI2342sdfsdfsdf3425345sdfsdfsdfsdfsdfsdfsdfsdfsdff3423423ASDFLKJASDFLKJ".upper()
-
-    # usr / pwd attributes of the <pnp> element (all templates except bye, capability, certificate_install, device_auth)
+    # usr / pwd attributes of the <pnp> element (all templates)
     # only sent if the work-request reports authRequired=true, empty -> not sent
     PNP_USER: str | None = "test"
     PNP_PASSWORD: str | None = "test"

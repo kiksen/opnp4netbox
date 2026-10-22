@@ -39,9 +39,21 @@ class PnpErrorInfo(BaseModel):
 
 
 class PnpWorkRequest(BaseModelConfig):
+    """
+    Work request - from type <info>! (not request)
+    <pnp xmlns="urn:cisco:pnp" version="1.0" udi="PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_20" sid="d8f5c7c4-5622-443b-bc68-a1624a600e63">
+        <info xmlns="urn:cisco:pnp:work-info" correlator="CiscoPnP-1.0-R35.201014-I17-P450-T199672-18">
+    """
+
     udi: str = Field(
         validation_alias=AliasPath("pnp", "@udi"),
     )
+
+    sid: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("pnp", "@sid"),
+    )
+
     correlator: str = Field(
         default="",
         validation_alias=AliasPath("pnp", "info", "@correlator"),
@@ -49,19 +61,22 @@ class PnpWorkRequest(BaseModelConfig):
     request_urn: RequestUrn = Field(
         validation_alias=AliasPath("pnp", "info", "@xmlns"),
     )
-    sudi: str | None = Field(default=None,
+    sudi: str | None = Field(
+        default=None,
         validation_alias=AliasPath("pnp", "info", "deviceId", "sudi"),
-    )    
+    )
 
     hostname: str = Field(
         default="",
         validation_alias=AliasPath("pnp", "info", "deviceId", "hostname"),
     )
-    auth_required : bool = Field(default=False,
-        validation_alias=AliasPath("pnp", "info", "deviceId", "authRequired")
+    auth_required: bool = Field(
+        default=False,
+        validation_alias=AliasPath("pnp", "info", "deviceId", "authRequired"),
     )
-    security_advise: str = Field(default="",
-        validation_alias=AliasPath("pnp", "info", "deviceId", "securityAdvise")
+    security_advise: str = Field(
+        default="",
+        validation_alias=AliasPath("pnp", "info", "deviceId", "securityAdvise"),
     )
 
     mac_address: str | None = Field(
@@ -85,6 +100,7 @@ class PnpWorkRequest(BaseModelConfig):
         return {
             "correlator": self.correlator,
             "udi": self.udi,
+            "sid": self.sid,
             "auth_required": self.auth_required,
         }
 
@@ -105,12 +121,25 @@ class PnpWorkRequest(BaseModelConfig):
 
 
 class PnpResponse(BaseModelConfig):
+    """
+    This model returns the answer to an work request cycle to the server.
+    """
+
     udi: str = Field(
         validation_alias=AliasPath(
             "pnp",
             "@udi",
         ),
     )
+
+    sid: str | None = Field(
+        default=None,
+        validation_alias=AliasPath(
+            "pnp",
+            "@sid",
+        ),
+    )
+
     correlator: str = Field(
         default="",
         validation_alias=AliasPath(
@@ -167,7 +196,7 @@ class PnpResponse(BaseModelConfig):
 
     @property
     def get_pnp_info(self) -> dict[str, Any]:
-        return {"correlator": self.correlator, "udi": self.udi}
+        return {"correlator": self.correlator, "udi": self.udi, "sid": self.sid}
 
 
 class PnpProfile(BaseModel):

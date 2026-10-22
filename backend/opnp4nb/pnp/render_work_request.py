@@ -64,9 +64,6 @@ async def render_jinja_template(
 async def render_bye(ctx: WorkContext[PnpResponseT]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
 
-    if config.SESSION_KEY:
-        jinja_data["session_key"] = config.SESSION_KEY
-
     return await render_jinja_template(C.PnpWork.BYE, jinja_data)
 
 
@@ -171,9 +168,6 @@ async def render_write_erase(ctx: WorkContext[PnpWorkRequest]) -> Response:
 async def render_get_running(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-
-    if config.SESSION_KEY:
-        jinja_data["session_key"] = config.SESSION_KEY
 
     jinja_data["command"] = "show running-config"
     return await render_jinja_template(C.PnpWork.EXEC, jinja_data)

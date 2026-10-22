@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}"{% if pnp_user %} usr="{{ pnp_user }}"{% endif %}{% if pnp_password %} pwd="{{ pnp_password }}"{% endif %}>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{{ udi }}"{% if sid %} sid="{{ sid }}"{% endif %}{% if pnp_user %} usr="{{ pnp_user }}"{% endif %}{% if pnp_password %} pwd="{{ pnp_password }}"{% endif %}>
 	<request xmlns="urn:cisco:pnp:topology" correlator="{{ correlator }}" />
 </pnp>

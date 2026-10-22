@@ -14,7 +14,7 @@ from opnp4nb.models.pnp_models import (
     PnpWorkRequest,
 )
 from opnp4nb.pnp import work_response_handler
-from opnp4nb.pnp.work_rendering import (
+from opnp4nb.pnp.render_work_request import (
     get_clock,
     get_reconnect,
     render_jinja_template,
