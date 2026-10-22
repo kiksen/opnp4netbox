@@ -56,7 +56,7 @@ async def render_jinja_template(
         credentials | jinja_data
     )
 
-    dump_xml_to_file(rendered_xml_str, "answer")
+    dump_xml_to_file(rendered_xml_str, "send")
 
     return Response(content=rendered_xml_str, media_type="application/xml")
 

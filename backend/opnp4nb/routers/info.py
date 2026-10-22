@@ -100,9 +100,9 @@ async def read_xml_dump_files(
 
     B.required_minimum_role(db, user, C.UserRoles.Admin)
 
-    xml_files = get_log_directory_list(config.XML_PATH, suffix=".xml")
+    xml_files = get_log_directory_list(config.XML_PATH, suffix=".xml", recursive=True)
 
-    sorted_list = sorted(xml_files, key=lambda created: created.cdatetime, reverse=True)
+    sorted_list = sorted(xml_files, key=lambda f: f.mdatetime, reverse=True)
 
     return sorted_list
 
@@ -150,8 +150,8 @@ async def download_xmldump_file(
     xml_dir = Path(config.XML_PATH).resolve()
     requested = (xml_dir / filename).resolve()
 
-    # Path traversal guard
-    if requested.parent != xml_dir:
+    # Path traversal guard, dumps are in XML_PATH/<serial>/
+    if not requested.is_relative_to(xml_dir):
         raise HTTPException(status_code=400, detail="Invalid filename")
 
     if not requested.suffix == ".xml":
@@ -160,4 +160,4 @@ async def download_xmldump_file(
     if not requested.is_file():
         raise HTTPException(status_code=404, detail="File not found")
 
-    return FileResponse(requested, media_type="text/plain", filename=filename)
+    return FileResponse(requested, media_type="text/plain", filename=requested.name)

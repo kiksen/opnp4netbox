@@ -4,6 +4,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
+from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log
 from ..crud.device import (
@@ -88,7 +89,7 @@ async def post_work_request(
     """
     body = await request.body()
     xml_str = body.decode("utf-8")
-    dump_xml_to_file(xml_str, "get-wr")
+    dump_xml_to_file(xml_str, "receive", "WORK-REQUEST")
 
     try:
         raw_xml = xmltodict.parse(xml_str)
@@ -177,7 +178,7 @@ async def post_work_response(
 
     body = await request.body()
     xml_str = body.decode("utf-8")
-    dump_xml_to_file(xml_str, "resp")
+    dump_xml_to_file(xml_str, "receive", "WORK-RESPONSE")
 
     try:
         dict_data = xmltodict.parse(xml_str)
@@ -186,7 +187,11 @@ async def post_work_response(
         print("--------------------:", pnp_response)
     except ValidationError as e:
         print("pydantic error ----> ", e)
-        dump_xml_to_file(xml_str, "pydantic", force=True, verbose=False)
+        # with XML_DUMP the message is already in the conversation file
+        if not config.XML_DUMP:
+            dump_xml_to_file(
+                xml_str, "receive", "WORK-RESPONSE pydantic error", force=True
+            )
         raise WrongValueError(str(e))
 
     print(pnp_response)

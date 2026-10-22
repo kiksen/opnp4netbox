@@ -1,106 +1,100 @@
 import json
 import os
+import re
+import textwrap
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import xmltodict
 from lxml import etree
-from pydantic import ValidationError
 
-from .. import constants as C
 from ..config import config
 from ..helper.logging_config import logger
 from ..messages import MSG
-from ..models import pnp_models as PNP
 from ..models import pydantic_models as P
 from .print import print as print
+from .udi_parser import parse_udi_or_none
+
+# one dump file per device and server start: XML_PATH/<serial>/<SERVER_START>.xml
+SERVER_START = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
+DIRECTION_MARKER = {"receive": "receive ->>>", "send": "<<<send"}
 
 
 def dump_xml_to_file(
-    xml_data: str, get: str = "", force: bool = False, verbose: bool = False
+    xml_data: str,
+    direction: Literal["receive", "send"],
+    label: str = "",
+    force: bool = False,
 ) -> None:
     """
-    Pretty-printet einen XML-String und schreibt ihn in eine Datei.
+    Appends a pretty printed pnp message to the conversation file of the device
+    XML_PATH/<serial>/<SERVER_START>.xml (indented, with a receive/send marker).
 
-    :param xml_string: Rohes XML als String
-    :param path: Zieldatei (z.B. "output.xml")
-    :param encoding: Zeichenkodierung (default: utf-8)
+    :param xml_data: raw XML string
+    :param direction: "receive" (from the device) or "send" (answer to the device)
+    :param label: optional text for the marker line (e.g. WORK-REQUEST)
+    :param force: dump even if config.XML_DUMP is false
     """
     if not force:
         if not config.XML_DUMP:
             return
 
-    dict_xml = xmltodict.parse(xml_data)
+    # broken xml is dumped as it is into "unknown", the dump must never raise
+    serial = None
+    try:
+        root = etree.fromstring(
+            xml_data.encode(), etree.XMLParser(remove_blank_text=True)
+        )
+        pretty = etree.tostring(
+            root, pretty_print=True, xml_declaration=True, encoding="utf-8"
+        ).decode()
+        serial = parse_udi_or_none(root.get("udi") or "", "serial_number")
+    except etree.XMLSyntaxError:
+        pretty = xml_data
 
-    if verbose:
-        print(dict_xml)
+    directory = config.XML_PATH / re.sub(r"[^A-Za-z0-9_-]", "_", serial or "unknown")
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{SERVER_START}.xml"
 
-    pnp_data = dict_xml.get("pnp", {})
-    if pnp_data.get("response"):
-        packet_type = C.PnpPacketType.RESPONSE
-    elif pnp_data.get("request"):
-        packet_type = C.PnpPacketType.REQUEST
-    elif pnp_data.get("info"):
-        packet_type = C.PnpPacketType.INFO
-    else:
-        packet_type = None
-
-    path = config.XML_PATH
-
-    if packet_type == C.PnpPacketType.RESPONSE:
-        try:
-            response = PNP.PnpEnvelope.model_validate(dict_xml).root
-            filename = f"{datetime.now()}-{response.model_type}-{response.response_urn}-response"
-        except ValidationError:
-            filename = f"{datetime.now()}-response-{get}"
-    elif packet_type == C.PnpPacketType.INFO:
-        filename = f"{datetime.now()}-info-{get}"
-    else:
-        filename = f"{datetime.now()}-{get}"
-
-    if filename.lower().endswith(".xml"):
-        filename = filename[0:-4]
-
-    filename = filename.replace(".", "_")
-    filename = filename.replace(":", "_")
-    path = path / f"{filename}.xml"
+    marker = f"==== {datetime.now():%Y-%m-%d %H:%M:%S.%f}"[:-3]
+    marker += f"  {DIRECTION_MARKER[direction]}  {label}".rstrip() + " ===="
 
     logger.info(MSG.FILES.XML_DUMP.format(path=path, filename=""))
-    # path = "test.xml"
-    root = etree.fromstring(xml_data.encode())
-    tree = etree.ElementTree(root)
-    tree.write(
-        str(path),
-        pretty_print=True,
-        xml_declaration=True,
-        encoding="utf-8",
-    )
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"{marker}\n{textwrap.indent(pretty.rstrip(), '    ')}\n\n")
 
 
 def get_log_directory_list(
-    directory: Path, suffix: str = ".log"
+    directory: Path, suffix: str = ".log", recursive: bool = False
 ) -> list[P.FileListEntry]:
     """
     input: path with the log file direcotry.
     return: list of filelistEntry Objects
     suffix: one suffix of a filetype e.g. .log or .xml
+    recursive: also search subdirectories, filename is then relative (e.g. serial/file.xml)
     """
 
     directory = directory.resolve()
     print(directory)
     result: list[P.FileListEntry] = []
 
-    for index, f in enumerate(os.listdir(directory)):
-        pf = Path(f)
-        if pf.suffix != suffix:
+    files = (
+        sorted(directory.rglob(f"*{suffix}"))
+        if recursive
+        else [directory / f for f in os.listdir(directory)]
+    )
+
+    for index, pf in enumerate(files):
+        if pf.suffix != suffix or not pf.is_file():
             continue
 
-        dt = (directory / pf.name).stat()
+        dt = pf.stat()
         result.append(
             P.FileListEntry(
                 id=index,
-                filename=pf.name,
+                filename=pf.relative_to(directory).as_posix(),
                 mdatetime=datetime.fromtimestamp(dt.st_mtime),
                 cdatetime=datetime.fromtimestamp(dt.st_ctime),
             )
