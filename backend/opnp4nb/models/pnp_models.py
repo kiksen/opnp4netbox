@@ -74,6 +74,10 @@ class PnpWorkRequest(BaseModelConfig):
         default=False,
         validation_alias=AliasPath("pnp", "info", "deviceId", "authRequired"),
     )
+    via_proxy: bool = Field(
+        default=False,
+        validation_alias=AliasPath("pnp", "info", "deviceId", "viaProxy"),
+    )
     security_advise: str = Field(
         default="",
         validation_alias=AliasPath("pnp", "info", "deviceId", "securityAdvise"),
@@ -95,6 +99,12 @@ class PnpWorkRequest(BaseModelConfig):
     def serial(self) -> str:
         return parse_udi(self.udi, "serial_number")
 
+    @computed_field
+    @property
+    def is_encrypted(self) -> bool:
+        # the device only sends securityAdvise when the transport is not secure
+        return not self.security_advise.strip()
+
     @property
     def get_pnp_info(self) -> dict[str, Any]:
         return {
@@ -102,6 +112,8 @@ class PnpWorkRequest(BaseModelConfig):
             "udi": self.udi,
             "sid": self.sid,
             "auth_required": self.auth_required,
+            "via_proxy": self.via_proxy,
+            "is_encrypted": self.is_encrypted,
         }
 
     def create_device(self) -> D.Device:

@@ -48,6 +48,11 @@ def dump_xml_to_file(
         root = etree.fromstring(
             xml_data.encode(), etree.XMLParser(remove_blank_text=True)
         )
+        # lastResponse repeats the previous answer and bloats the dump
+        for last in root.iter("{*}lastResponse"):
+            for child in list(last):
+                last.remove(child)
+            last.text = "removed (lastResponse content omitted in dump)"
         pretty = etree.tostring(
             root, pretty_print=True, xml_declaration=True, encoding="utf-8"
         ).decode()
