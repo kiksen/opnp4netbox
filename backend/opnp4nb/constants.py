@@ -71,6 +71,33 @@ class PnpWork(StrEnum):
     DEVICE_AUTH = "DEVICE_AUTH"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
+    SHOW_STACK = "SHOW_STACK"
+
+
+class FlowStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    FINISHED = "finished"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class Flow(Enum):
+    DEVICEINFO = [PnpWork.DEVICEINFO]
+    DAY0 = [PnpWork.DEVICEINFO, PnpWork.CERT_INSTALL, PnpWork.DEVICE_AUTH]
+    IMAGE = [PnpWork.IMAGE, PnpWork.DEVICEINFO]
+    NETBOX_CONFIG = [PnpWork.DEVICE_AUTH, PnpWork.NETBOX_CONFIG]
+    DEFAULT_CONFIG = [PnpWork.DEVICE_AUTH, PnpWork.DEFAULT_CONFIG]
+    BACKOFF = [PnpWork.BACKOFF]
+    BYE = [PnpWork.BYE]
+    RELOAD = [PnpWork.RELOAD]
+    TERMINATE = [PnpWork.TERMINATE]
+    TOPOLOGY = [PnpWork.TOPOLOGY]
+    WRITE_MEM = [PnpWork.WRITE_MEM]
+    WRITE_ERASE = [PnpWork.WRITE_ERASE]
+    GET_RUNNING = [PnpWork.GET_RUNNING]
+    CERT_INSTALL = [PnpWork.CERT_INSTALL]
+    CERT_REMOVE = [PnpWork.CERT_REMOVE]
 
 
 # Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that

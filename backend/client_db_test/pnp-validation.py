@@ -1,19 +1,19 @@
-from pathlib import Path
+from opnp4nb import constants as C
+from opnp4nb.models.pnp_models import FlowRun
 
-from pydantic import ValidationError
+runs = FlowRun.from_template(C.Flow.DAY0)
 
-from opnp4nb.helper.files import test_file_loader
-from opnp4nb.models.pnp_models import PnpEnvelope
 
-# XML-Datei zum Testen hier anpassen:
-XML_FILE = Path("opnp4nb/example_data/response-cli-exec-errorMessage2.xml")
-# XML_FILE = Path("opnp4nb/example_data/response-cli-exec-success.xml")
+# while True:
+#     print(runs.current)
 
-dict_data = test_file_loader(XML_FILE)
+#     pass
 
-try:
-    response = PnpEnvelope.model_validate(dict_data).root
-    print("OK:", response)
-except ValidationError as e:
-    print("Validation error:")
-    print(e)
+for i in range(1, 5):
+    print("----------------------------------")
+    if runs.current.status == C.FlowStatus.RUNNING:
+        runs.finish_current()
+    runs.start_next()
+
+    for e in runs.entries:
+        print(f"{e.work} -> {e.status}")
