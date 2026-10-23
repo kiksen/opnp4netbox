@@ -5,9 +5,12 @@ from typing import Any
 import pytest
 import xmltodict
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from opnp4nb import constants as C
 from opnp4nb.config import config
+from opnp4nb.crud import flow as crud_flow
+from opnp4nb.models import database_models as D
 from opnp4nb.models.pnp_models import (
     PnpCertificateInstallResponse,
     PnpEnvelope,
@@ -23,6 +26,7 @@ from opnp4nb.pnp.work_response_handler import (
     get_work_response_handler,
     handle_cert_install,
 )
+from opnp4nb.routers import pnp as pnp_router
 
 EXAMPLE_DATA = config.BASE_DIR / "example_data"
 
@@ -250,3 +254,145 @@ def test_work_request_pnp_info_contains_auth_required() -> None:
     data["pnp"]["info"]["deviceId"]["authRequired"] = "true"
 
     assert PnpWorkRequest.model_validate(data).get_pnp_info["auth_required"] is True
+
+
+# --------------------------------------------------------------------------- #
+# Flow über WORK-REQUEST / WORK-RESPONSE                                       #
+# --------------------------------------------------------------------------- #
+
+FLOW_UDI = "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28"  # aus work-request.xml
+RESPONSE_UDI = "PID:CISCO3945-CHASSIS,VID:V02,SN:REMOVED_SECRET_32"  # aus den response-*.xml
+
+
+@pytest.fixture
+async def flow_device(db_session):
+    """Device mit einem Flow aus zwei Schritten: CERT_INSTALL, CERT_REMOVE."""
+    device = D.Device(
+        udi=FLOW_UDI,
+        serial_number="REMOVED_SECRET_28",
+        model_type="WS-C2960CX-8PC-L",
+        hostname="flow-pnp",
+        ip_address="10.0.0.9",
+        exists_in_netbox=True,
+        work=C.PnpWork.BYE,
+        work_status=C.PnpWorkStatus.WAITING,
+    )
+    db_session.add(device)
+    await db_session.commit()
+
+    await crud_flow.set_device_flow(db_session, device, C.Flow.CERT_INSTALL)
+    device.flow_run.append(C.PnpWork.CERT_REMOVE)
+    await db_session.commit()
+
+    yield device
+
+    await db_session.delete(device)
+    await db_session.commit()
+
+
+async def _send_work_request(client: AsyncClient) -> None:
+    xml = (EXAMPLE_DATA / "work-request.xml").read_text()
+    response = await client.post("/pnp/WORK-REQUEST", content=xml)
+    assert response.status_code == 200
+
+
+async def _send_work_response(client: AsyncClient, filename: str) -> None:
+    xml = (EXAMPLE_DATA / filename).read_text().replace(RESPONSE_UDI, FLOW_UDI)
+    response = await client.post("/pnp/WORK-RESPONSE", content=xml)
+    assert response.status_code == 200
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_flow_steps_follow_request_and_response(
+    create_client: AsyncClient, flow_device: D.Device
+) -> None:
+    flow = flow_device.flow_run
+    assert flow.status == C.FlowStatus.PENDING
+
+    # Request: erster Schritt wird gestartet
+    await _send_work_request(create_client)
+    assert flow_device.work == C.PnpWork.CERT_INSTALL
+    assert flow_device.work_status == C.PnpWorkStatus.WORKING
+    assert [e.status for e in flow.entries] == [
+        C.FlowStatus.RUNNING,
+        C.FlowStatus.PENDING,
+    ]
+
+    # Response (success): Schritt fertig, Gerät wartet wieder
+    await _send_work_response(create_client, "response-certificate-install-success.xml")
+    assert flow_device.work_status == C.PnpWorkStatus.WAITING
+    assert [e.status for e in flow.entries] == [
+        C.FlowStatus.FINISHED,
+        C.FlowStatus.PENDING,
+    ]
+
+    # nächster Request: zweiter Schritt
+    await _send_work_request(create_client)
+    assert flow_device.work == C.PnpWork.CERT_REMOVE
+    assert flow.entries[1].status == C.FlowStatus.RUNNING
+
+    await _send_work_response(create_client, "response-certificate-install-success.xml")
+    assert flow.status == C.FlowStatus.FINISHED
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_flow_failed_response_cancels_rest(
+    create_client: AsyncClient, flow_device: D.Device
+) -> None:
+    await _send_work_request(create_client)
+    await _send_work_response(create_client, "response-certificate-install-error.xml")
+
+    assert [e.status for e in flow_device.flow_run.entries] == [
+        C.FlowStatus.FAILED,
+        C.FlowStatus.CANCELLED,
+    ]
+    assert flow_device.flow_run.status == C.FlowStatus.FAILED
+    assert flow_device.work_status == C.PnpWorkStatus.WAITING
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_new_device_gets_day0_flow(
+    create_client: AsyncClient, db_session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    new_udi = "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_22"
+
+    async def no_netbox_scope(ctx: Any) -> None:
+        pass
+
+    # the test client has no netbox adapter
+    monkeypatch.setattr(pnp_router, "determine_netbox_scope", no_netbox_scope)
+
+    xml = (EXAMPLE_DATA / "work-request.xml").read_text().replace(FLOW_UDI, new_udi)
+    response = await create_client.post("/pnp/WORK-REQUEST", content=xml)
+    assert response.status_code == 200
+
+    device = (
+        await db_session.execute(select(D.Device).where(D.Device.udi == new_udi))
+    ).scalar_one()
+    try:
+        flow = device.flow_run
+        assert flow.name == "DAY0"
+        assert device.work == C.PnpWork.DEVICEINFO
+        assert [e.status for e in flow.entries] == [
+            C.FlowStatus.RUNNING,
+            C.FlowStatus.PENDING,
+            C.FlowStatus.PENDING,
+        ]
+
+        # any successful response finishes the running step
+        response_xml = (
+            (EXAMPLE_DATA / "response-certificate-install-success.xml")
+            .read_text()
+            .replace(RESPONSE_UDI, new_udi)
+        )
+        response = await create_client.post("/pnp/WORK-RESPONSE", content=response_xml)
+        assert response.status_code == 200
+        assert flow.entries[0].status == C.FlowStatus.FINISHED
+
+        # next request takes the second DAY0 step
+        await create_client.post("/pnp/WORK-REQUEST", content=xml)
+        assert device.work == C.PnpWork.CERT_INSTALL
+        assert flow.entries[1].status == C.FlowStatus.RUNNING
+    finally:
+        await db_session.delete(device)
+        await db_session.commit()

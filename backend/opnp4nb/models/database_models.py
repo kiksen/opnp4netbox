@@ -254,11 +254,16 @@ class FlowRun(Base):
             if e.status == C.FlowStatus.PENDING:
                 e.status = C.FlowStatus.CANCELLED
 
+    @property
+    def running(self) -> "FlowEntry | None":
+        """Der Schritt, der gerade läuft (None, wenn keiner läuft)."""
+        return next((e for e in self.entries if e.status == C.FlowStatus.RUNNING), None)
+
     def _require_running(self) -> "FlowEntry":
-        for e in self.entries:
-            if e.status == C.FlowStatus.RUNNING:
-                return e
-        raise RuntimeError("Kein Schritt läuft")
+        entry = self.running
+        if entry is None:
+            raise RuntimeError("Kein Schritt läuft")
+        return entry
 
 
 class FlowEntry(Base):

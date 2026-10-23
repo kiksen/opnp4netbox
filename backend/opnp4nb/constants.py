@@ -84,6 +84,9 @@ class FlowStatus(StrEnum):
 
 class Flow(Enum):
     DEVICEINFO = [PnpWork.DEVICEINFO]
+    # Flow for new devices (WORK-REQUEST path A). Must start with DEVICEINFO:
+    # its response handler creates the device in netbox (exists_in_netbox = True),
+    # which the following steps need.
     DAY0 = [PnpWork.DEVICEINFO, PnpWork.CERT_INSTALL, PnpWork.DEVICE_AUTH]
     IMAGE = [PnpWork.IMAGE, PnpWork.DEVICEINFO]
     NETBOX_CONFIG = [PnpWork.DEVICE_AUTH, PnpWork.NETBOX_CONFIG]

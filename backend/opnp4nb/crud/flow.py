@@ -52,6 +52,7 @@ def build_flow(
     """
     Build a new (not yet stored) FlowRun from a template.
     Step parameters come from `parameters`, else from DEFAULT_FLOW_PARAMS, else None.
+    Setze parameters im flow auf das richtige Work Item
     """
     run = D.FlowRun.from_template(flow)
     for entry in run.entries:

@@ -133,6 +133,18 @@ async def test_finish_without_running_entry_raises():
         run.finish_current()
 
 
+async def test_running_returns_only_the_running_entry():
+    run = crud.build_flow(C.Flow.DAY0)
+    assert run.running is None
+
+    run.start_next()
+    assert run.running is run.entries[0]
+
+    run.finish_current()
+    assert run.running is None  # status is RUNNING, but no entry is running
+    assert run.status == C.FlowStatus.RUNNING
+
+
 async def test_append_adds_entry_at_the_end():
     run = crud.build_flow(C.Flow.DEVICEINFO)
     entry = run.append(C.PnpWork.BYE)

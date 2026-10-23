@@ -13,6 +13,7 @@ from ..crud.device import (
     update_device,
     update_device_work_status,
 )
+from ..crud.flow import set_device_flow
 from ..dependencies import get_db, get_inventory_adapter
 from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
@@ -31,7 +32,6 @@ from ..models.work_pnp_context import WorkContext
 from ..pnp.netbox_scope import determine_netbox_scope
 from ..pnp.render_work_request import (
     render_bye,
-    render_device_info,
     render_jinja_template,
     render_work,
 )
@@ -104,20 +104,31 @@ async def post_work_request(
         # committed by update_device_work_status in every path below
         device.auth_required = pnp_request.auth_required
 
-    # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, DEVICEINFO anfordern
+    # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, ersten Schritt von DAY0 anfordern
     if not device:
         device = await add_device(db, pnp_request.create_device())
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
+        # neues Gerät durchläuft DAY0; der erste Schritt startet gleich hier
+        flow = await set_device_flow(db, device, C.Flow.DAY0, commit=False)
+        step = flow.start_next()
         await update_device_work_status(
             ctx.db,
             ctx.device,
-            C.PnpWork.DEVICEINFO,
+            step.work,
             C.PnpWorkStatus.WAITING,
             pnp_request.ip_address,
             pnp_request.correlator,
+            work_parameters=step.parameters,
         )
-        return await render_device_info(ctx)
+        return await render_work(ctx)
+
+    # Flow: nächsten Schritt nur nachsehen. Er wird erst in Pfad B auf RUNNING gesetzt.
+    flow = device.flow_run
+    step = flow.current if flow else None
+    if step and device.work_status == C.PnpWorkStatus.WAITING:
+        device.work = step.work
+        device.work_parameters = step.parameters
 
     # create context - so we can render bye
     ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
@@ -137,6 +148,9 @@ async def post_work_request(
             if device.work == C.PnpWork.BYE
             else C.PnpWorkStatus.WORKING
         )
+        # Flow-Schritt starten; wird zusammen mit work/work_status committet
+        if step and flow:
+            flow.start_next()
         await update_device_work_status(
             db,
             device,
@@ -235,6 +249,14 @@ async def post_work_response(
     handler = get_work_response_handler(pnp_response.response_urn, pnp_response.success)
     if handler is not None:
         await handler(ctx)
+
+    # Flow: laufenden Schritt abschließen; wird mit dem Update unten committet
+    flow = device.flow_run
+    if flow and flow.running:
+        if pnp_response.success:
+            flow.finish_current()
+        else:
+            flow.fail_current()  # Rest wird CANCELLED
 
     # Everything is finished. The device can take new work
     # This work might be overwritten by hanlders / work_response_handlers
