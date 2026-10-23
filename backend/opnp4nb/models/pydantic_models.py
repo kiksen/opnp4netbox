@@ -11,6 +11,7 @@ from pydantic import (
 from pydantic.types import StringConstraints
 
 from .. import constants as C
+from .flow_models import FlowRun
 
 
 class Standard(BaseModel):
@@ -101,6 +102,8 @@ class Device(BaseModelConfig):
     work: C.PnpWork
     work_status: C.PnpWorkStatus
     work_parameters: dict[str, Any] | None = None
+    flow_run_id: int | None = None
+    flow_run: FlowRun | None = None
     last_work_response_urn: str | None
     last_work_response_str: str | None
 
@@ -273,176 +276,3 @@ class DeviceType(BaseModelConfig):
     flash: str | None = ""
     error: str | None = ""
     image_server: str | None = ""
-
-
-class WorkDeviceInfoParameter(BaseModelConfig):
-    """
-    Parameters needed for device-info work
-    """
-
-    work: Literal[C.PnpWork.DEVICEINFO] = C.PnpWork.DEVICEINFO
-
-
-class WorkImageParameter(BaseModelConfig):
-    """
-    Parameters needed for image-install work
-    """
-
-    work: Literal[C.PnpWork.IMAGE] = C.PnpWork.IMAGE
-
-
-class WorkNetboxConfigParameter(BaseModelConfig):
-    """
-    Parameters needed for config-upgrade work
-    """
-
-    work: Literal[C.PnpWork.NETBOX_CONFIG] = C.PnpWork.NETBOX_CONFIG
-    apply_to: Literal["running", "startup"]
-    reload: bool
-    abort_on_syntax_fault: bool
-    save_config: bool = False
-    default_interfaces: bool = False
-
-
-class WorkDefaultConfigParameter(BaseModelConfig):
-    """
-    Parameters needed for config-upgrade work
-    """
-
-    work: Literal[C.PnpWork.DEFAULT_CONFIG] = C.PnpWork.DEFAULT_CONFIG
-    config_id: int
-    apply_to: Literal["running", "startup"]
-    reload: bool
-    abort_on_syntax_fault: bool
-    save_config: bool = False
-    default_interfaces: bool = False
-
-
-class WorkBackoffParameter(BaseModelConfig):
-    """
-    Parameters needed for backoff work
-    """
-
-    work: Literal[C.PnpWork.BACKOFF] = C.PnpWork.BACKOFF
-
-
-class WorkByeParameter(BaseModelConfig):
-    """
-    Parameters needed for bye work
-    """
-
-    work: Literal[C.PnpWork.BYE] = C.PnpWork.BYE
-
-
-class WorkExecParameter(BaseModelConfig):
-    """
-    Parameters needed for cli-exec work
-    """
-
-    work: Literal[C.PnpWork.EXEC] = C.PnpWork.EXEC
-
-
-class WorkReloadParameter(BaseModelConfig):
-    """
-    Parameter when reloading a device
-    """
-
-    work: Literal[C.PnpWork.RELOAD] = C.PnpWork.RELOAD
-    save_config: bool = False
-
-
-class WorkTerminateParameter(BaseModelConfig):
-    """
-    Parameters needed for terminate work
-    """
-
-    work: Literal[C.PnpWork.TERMINATE] = C.PnpWork.TERMINATE
-
-
-class WorkFileTransferParameter(BaseModelConfig):
-    """
-    Parameters needed for filetransfer work
-    """
-
-    work: Literal[C.PnpWork.FILETRANSFER] = C.PnpWork.FILETRANSFER
-
-
-class WorkTopologyParameter(BaseModelConfig):
-    """
-    Parameters needed for topology work
-    """
-
-    work: Literal[C.PnpWork.TOPOLOGY] = C.PnpWork.TOPOLOGY
-
-
-class WorkWriteMemParameter(BaseModelConfig):
-    """
-    Parameters needed for write memory work
-    """
-
-    work: Literal[C.PnpWork.WRITE_MEM] = C.PnpWork.WRITE_MEM
-
-
-class WorkWriteEraseParameter(BaseModelConfig):
-    """
-    Parameters needed for write erase work
-    """
-
-    work: Literal[C.PnpWork.WRITE_ERASE] = C.PnpWork.WRITE_ERASE
-
-
-class WorkGetRunningParameter(BaseModelConfig):
-    """
-    Parameters needed for get running config work
-    """
-
-    work: Literal[C.PnpWork.GET_RUNNING] = C.PnpWork.GET_RUNNING
-
-
-class WorkCertInstallParameter(BaseModelConfig):
-    """
-    Parameters needed for certificate install work (label/uri come from config)
-    """
-
-    work: Literal[C.PnpWork.CERT_INSTALL] = C.PnpWork.CERT_INSTALL
-
-
-class WorkCertRemoveParameter(BaseModelConfig):
-    """
-    Parameters needed for removing the trustpoint (label comes from config)
-    """
-
-    work: Literal[C.PnpWork.CERT_REMOVE] = C.PnpWork.CERT_REMOVE
-
-
-# https://dev.to/james_oconnor_dev/pydantic-v2-discriminator-pattern-for-mcp-return-types-3pnl
-
-WorkParameters = Annotated[
-    WorkDeviceInfoParameter
-    | WorkImageParameter
-    | WorkNetboxConfigParameter
-    | WorkDefaultConfigParameter
-    | WorkBackoffParameter
-    | WorkByeParameter
-    | WorkExecParameter
-    | WorkReloadParameter
-    | WorkTerminateParameter
-    | WorkFileTransferParameter
-    | WorkTopologyParameter
-    | WorkWriteMemParameter
-    | WorkWriteEraseParameter
-    | WorkGetRunningParameter
-    | WorkCertInstallParameter
-    | WorkCertRemoveParameter,
-    Field(discriminator="work"),
-]
-
-
-class WorkType(BaseModelConfig):
-    """
-    Used when a device gets new work via "set work" in the UI.
-    parameters=None resets the device back to idle (BACKOFF).
-    """
-
-    id: int  # device id
-    parameters: WorkParameters | None = None

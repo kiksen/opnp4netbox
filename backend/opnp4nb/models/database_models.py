@@ -95,6 +95,17 @@ class Device(Base):
     work_parameters: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True, default=None
     )
+    # aktueller Flow des Geräts (None = kein Flow). Der Flow wird nur vom Device
+    # referenziert, deshalb gibt es kein device_id in flow_run.
+    flow_run_id: Mapped[int | None] = mapped_column(
+        ForeignKey("flow_run.id", ondelete="SET NULL"), nullable=True, default=None
+    )
+    # delete-orphan: wird dem Device ein neuer Flow zugewiesen, löscht SQLAlchemy
+    # den alten samt Einträgen. single_parent ist dafür bei many-to-one Pflicht.
+    flow_run: Mapped["FlowRun | None"] = relationship(
+        cascade="all, delete-orphan", single_parent=True, lazy="joined"
+    )
+
     last_work_response_urn: Mapped[str] = mapped_column(
         String(255), nullable=True, default=None
     )
@@ -132,6 +143,156 @@ class Device(Base):
 
     def as_dict(self) -> dict[str, Any]:
         return P.Device.model_validate(self).model_dump(mode="json")
+
+
+class FlowRun(Base):
+    """
+    Ein Ablauf (z. B. DAY0) für ein Gerät, bestehend aus geordneten FlowEntry-Schritten.
+    """
+
+    __tablename__ = "flow_run"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # Name der Vorlage aus C.Flow, z. B. "DAY0"
+    name: Mapped[str] = mapped_column(String(50), nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    # Schritte in Ausführungsreihenfolge; Einträge können jederzeit angehängt werden
+    entries: Mapped[list["FlowEntry"]] = relationship(
+        back_populates="flow_run",
+        cascade="all, delete-orphan",  # SQLAlchemy löscht ORM-seitig mit
+        passive_deletes=True,  # DB verwendet ON DELETE CASCADE
+        order_by="FlowEntry.position",
+        lazy="selectin",
+    )
+
+    def __repr__(self) -> str:
+        return f"FlowRun({self.id}, {self.name}, entries={len(self.entries)})"
+
+    @classmethod
+    def from_template(cls, flow: C.Flow) -> "FlowRun":
+        """Neuen Run aus einer Vorlage (z. B. C.Flow.DAY0) bauen."""
+        return cls(
+            name=flow.name,
+            entries=[
+                FlowEntry(position=i, work=w, status=C.FlowStatus.PENDING)
+                for i, w in enumerate(flow.value)
+            ],
+        )
+
+    def append(
+        self, work: C.PnpWork, parameters: dict[str, Any] | None = None
+    ) -> "FlowEntry":
+        """Hängt einen Schritt ans Ende an (dynamisch erweiterbar)."""
+        position = max((e.position for e in self.entries), default=-1) + 1
+        entry = FlowEntry(
+            position=position,
+            work=work,
+            status=C.FlowStatus.PENDING,
+            parameters=parameters,
+        )
+        self.entries.append(entry)
+        return entry
+
+    @property
+    def status(self) -> C.FlowStatus:
+        """Gesamtstatus, abgeleitet aus den Einträgen (wird nicht gespeichert)."""
+        states = {e.status for e in self.entries}
+        if not states or states == {C.FlowStatus.PENDING}:
+            return C.FlowStatus.PENDING
+        if C.FlowStatus.FAILED in states:
+            return C.FlowStatus.FAILED
+        if C.FlowStatus.CANCELLED in states:
+            return C.FlowStatus.CANCELLED
+        if states == {C.FlowStatus.FINISHED}:
+            return C.FlowStatus.FINISHED
+        return C.FlowStatus.RUNNING
+
+    @property
+    def current(self) -> "FlowEntry | None":
+        """
+        Nächster oder aktueller Schritt, der noch ausgeführt werden muss.
+
+        Zustand                      -> current
+        pending, pending, pending    -> erster Eintrag
+        finished, running, pending   -> der laufende Eintrag
+        finished, finished, pending  -> der nächste pending Eintrag
+        finished, finished, finished -> None (Flow fertig)
+        finished, failed, cancelled  -> None (nichts mehr auszuführen)
+        """
+        return next(
+            (
+                e
+                for e in self.entries
+                if e.status in (C.FlowStatus.PENDING, C.FlowStatus.RUNNING)
+            ),
+            None,
+        )
+
+    def start_next(self) -> "FlowEntry | None":
+        """Gibt den Schritt zurück, der jetzt ausgeführt werden soll.
+
+        Ein bereits laufender Schritt wird erneut geliefert (Retry).
+        """
+        entry = self.current
+        if entry is not None:
+            entry.status = C.FlowStatus.RUNNING
+        return entry
+
+    def finish_current(self) -> None:
+        self._require_running().status = C.FlowStatus.FINISHED
+
+    def fail_current(self) -> None:
+        self._require_running().status = C.FlowStatus.FAILED
+        for e in self.entries:  # Rest abbrechen
+            if e.status == C.FlowStatus.PENDING:
+                e.status = C.FlowStatus.CANCELLED
+
+    def _require_running(self) -> "FlowEntry":
+        for e in self.entries:
+            if e.status == C.FlowStatus.RUNNING:
+                return e
+        raise RuntimeError("Kein Schritt läuft")
+
+
+class FlowEntry(Base):
+    """
+    Ein Schritt eines FlowRun: eine PnpWork mit Status und optionalen Parametern.
+    """
+
+    __tablename__ = "flow_entry"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    flow_run_id: Mapped[int] = mapped_column(
+        ForeignKey("flow_run.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    flow_run: Mapped["FlowRun"] = relationship(back_populates="entries")
+
+    # Reihenfolge im Flow (aufsteigend)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    work: Mapped[C.PnpWork] = mapped_column(
+        Enum(C.PnpWork, native_enum=False), nullable=False
+    )
+    status: Mapped[C.FlowStatus] = mapped_column(
+        Enum(C.FlowStatus, native_enum=False),
+        nullable=False,
+        default=C.FlowStatus.PENDING,
+    )
+    # WorkParameters (discriminated union) als JSON, wie Device.work_parameters
+    parameters: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True, default=None
+    )
+
+    def __repr__(self) -> str:
+        return f"FlowEntry({self.position}, {self.work}, {self.status})"
 
 
 user_site = Table(
