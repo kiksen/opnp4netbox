@@ -10,6 +10,7 @@ from sqlalchemy import select
 from opnp4nb import constants as C
 from opnp4nb import database
 from opnp4nb.crud import base as B
+from opnp4nb.crud import flow as FL
 from opnp4nb.crud import user as U
 from opnp4nb.database import get_db_cli
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
@@ -41,6 +42,21 @@ def _parse_work(work: str) -> C.PnpWork:
     if match is None:
         raise KeyError(work)
     return match
+
+
+async def _get_device_by_serial(db, serial: str) -> D.Device:
+    """Load the device with this serial number or exit with an error message."""
+    result = await db.execute(select(D.Device).where(D.Device.serial_number == serial))
+    devices = result.scalars().all()
+
+    if not devices:
+        typer.echo(f"Error: Device with serial number '{serial}' not found")
+        raise typer.Exit(code=1)
+    if len(devices) > 1:
+        udis = ", ".join(d.udi for d in devices)
+        typer.echo(f"Error: Serial number '{serial}' is not unique: {udis}")
+        raise typer.Exit(code=1)
+    return devices[0]
 
 
 @app.async_command()
@@ -175,20 +191,7 @@ async def work(serial: str, work: str):
         raise typer.Exit(code=1)
 
     async with get_db_cli() as db:
-        result = await db.execute(
-            select(D.Device).where(D.Device.serial_number == serial)
-        )
-        devices = result.scalars().all()
-
-        if not devices:
-            typer.echo(f"Error: Device with serial number '{serial}' not found")
-            raise typer.Exit(code=1)
-        if len(devices) > 1:
-            udis = ", ".join(d.udi for d in devices)
-            typer.echo(f"Error: Serial number '{serial}' is not unique: {udis}")
-            raise typer.Exit(code=1)
-
-        device = devices[0]
+        device = await _get_device_by_serial(db, serial)
         before = f"{device.work}/{device.work_status.value}"
         if device.work_status == C.PnpWorkStatus.WORKING:
             typer.echo(f"Warning: device is still working on '{device.work}'")
@@ -199,6 +202,42 @@ async def work(serial: str, work: str):
         await db.commit()
 
         typer.echo(f"{serial}: {before} -> {device.work}/{device.work_status.value}")
+
+
+@app.async_command()
+async def flow(serial: str, flow: str):
+    """Create a flow for a device (replaces its current flow, work stays untouched).
+    Step parameters come from DEFAULT_FLOW_PARAMS in opnp4nb/crud/flow.py.
+    e.g. manager flow REMOVED_SECRET_26 DAY0
+         manager flow REMOVED_SECRET_26 netbox_config
+    """
+
+    try:
+        flow_enum = FL.parse_flow(flow)
+    except NotFoundError as e:
+        typer.echo(f"Error: {e.message}")
+        raise typer.Exit(code=1)
+
+    async with get_db_cli() as db:
+        device = await _get_device_by_serial(db, serial)
+
+        if device.work_status == C.PnpWorkStatus.WORKING:
+            typer.echo(f"Warning: device is still working on '{device.work}'")
+        if device.flow_run and device.flow_run.status == C.FlowStatus.RUNNING:
+            typer.echo(f"Warning: replacing running flow '{device.flow_run.name}'")
+
+        run = await FL.set_device_flow(db, device, flow_enum, force=True)
+
+        table = Table(title=f"{serial}: flow {run.name} ({run.status.value})")
+        table.add_column("Pos", style="cyan")
+        table.add_column("Work")
+        table.add_column("Status")
+        table.add_column("Parameters")
+        for e in run.entries:
+            table.add_row(
+                str(e.position), e.work.value, e.status.value, str(e.parameters or "-")
+            )
+        console.print(table)
 
 
 @user_app.async_command()

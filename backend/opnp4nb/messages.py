@@ -96,6 +96,13 @@ class MSG:
         FIX_DEVICES_NONE = "No devices wihtout a site assigned found!"
         FIX_DEVICES_FIXED = "Fixed: {count} - {devices}"
 
+    class FLOW:
+        # crud/flow.py
+        NOT_FOUND = "Unknown flow '{name}'. Available: {available}"
+        IN_PROGRESS = "Device {serial} is still busy: {work}->{status}, flow {flow}: {flow_status}"
+        SET = "Flow {flow} set for device {serial}"
+        CLEARED = "Flow removed from device {serial}"
+
     class SITE:
         CREATE = "Create Site "
         UPDATED = "updated {site}"

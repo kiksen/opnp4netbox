@@ -16,6 +16,7 @@ from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..models import work_parameter_models as WP
 from ..ports.inventory_port import InventoryPort
 
 device = APIRouter(prefix="/device")
@@ -113,7 +114,7 @@ async def patch_devices(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
-    work_types: list[P.WorkType],
+    work_types: list[WP.WorkType],
 ) -> list[P.DetailReturn]:
     """
     Assign new work (with parameters) to several devices in one call.
@@ -155,7 +156,7 @@ async def patch_device(
     user: Annotated[D.User, Depends(authenticate_user)],
     nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
     id: int,
-    work_type: P.WorkType,
+    work_type: WP.WorkType,
 ) -> P.DetailReturn:
     """
     Assign new work (with parameters) to a device via the WorkType discriminator payload.

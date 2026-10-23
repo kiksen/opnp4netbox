@@ -16,6 +16,7 @@ from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
+from ..models import work_parameter_models as WP
 from ..models.pnp_models import (
     PnpDeviceInfoResponse,
     PnpResponseT,
@@ -280,7 +281,7 @@ async def set_device_work(
     db: AsyncSession,
     device: D.Device,
     user: D.User,
-    parameters: P.WorkParameters | None,
+    parameters: WP.WorkParameters | None,
     verbose: bool = False,
 ) -> P.DetailReturn:
     """
