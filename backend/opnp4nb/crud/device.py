@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from .. import constants as C
 from ..config import config
 from ..crud import base as B
+from ..crud import flow as crud_flow
 from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
 from ..helper.print import print as print
@@ -237,6 +238,29 @@ async def update_device_work_status(
     # - not needed - will cause reload of *.sites *.role.works -> await db.refresh(device)
 
 
+async def _start_user_flow(
+    db: AsyncSession,
+    device: D.Device,
+    work: C.PnpWork,
+    parameters: WP.WorkParameters | None = None,
+) -> None:
+    """
+    Starts the flow belonging to `work` on the device (permission already checked).
+    The device picks up the first step with its next WORK-REQUEST.
+    `parameters` are given to the step of that work, the other steps use the defaults.
+    """
+    flow_name = crud_flow.flow_for_work(work)
+    step_parameters = {work: parameters} if parameters is not None else None
+    flow = await crud_flow.set_device_flow(
+        db, device, flow_name, step_parameters, commit=False
+    )
+    step = flow.current
+    device.work = step.work if step else work
+    device.work_parameters = step.parameters if step else None
+    device.work_status = C.PnpWorkStatus.WAITING
+    await db.commit()
+
+
 async def update_device_work_status_byUser(
     db: AsyncSession,
     device: D.Device,
@@ -257,9 +281,7 @@ async def update_device_work_status_byUser(
             )
         )
     else:
-        device.work = work
-        device.work_status = C.PnpWorkStatus.WAITING
-        await db.commit()
+        await _start_user_flow(db, device, work)
 
         logger.info(
             MSG.DEVICE.WORK_SET.format(
@@ -300,14 +322,13 @@ async def set_device_work(
         )
 
     if parameters is None:
+        await crud_flow.clear_device_flow(db, device, commit=False)
         device.work = C.PnpWork.BYE
         device.work_parameters = None
+        device.work_status = C.PnpWorkStatus.WAITING
+        await db.commit()
     else:
-        device.work = parameters.work
-        device.work_parameters = parameters.model_dump(mode="json")
-
-    device.work_status = C.PnpWorkStatus.WAITING
-    await db.commit()
+        await _start_user_flow(db, device, parameters.work, parameters)
 
     logger.info(
         MSG.DEVICE.WORK_SET.format(

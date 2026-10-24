@@ -55,7 +55,7 @@ async def get_user_or_none(
     Used by authenticate
     """
     eager_loads = [
-        selectinload(D.User.role).selectinload(D.Role.works),
+        selectinload(D.User.role),
         selectinload(D.User.sites),
     ]
 
@@ -116,7 +116,7 @@ async def get_user_byId(
         select(D.User)
         .where(D.User.id == user_id)
         .options(
-            selectinload(D.User.role).selectinload(D.Role.works),
+            selectinload(D.User.role),
             selectinload(D.User.sites),
         )
     )
@@ -185,26 +185,6 @@ async def get_device_byUDI(
     return device
 
 
-async def get_work(
-    db: AsyncSession, work: C.PnpWork, detailed_message: str = "", verbose: bool = False
-) -> D.Work:
-
-    query = select(D.Work).where(D.Work.work == work)
-    result = await db.execute(query)
-    work_obj = result.scalars().one_or_none()
-
-    if not work_obj:
-        raise NotFoundError(
-            model="Work",
-            message=MSG.BASE.WORK_NOT_FOUND.format(work=work.value),
-            detailed_message=detailed_message,
-        )
-
-    if verbose:
-        print(MSG.BASE.GET_WORK.format(work=work_obj))
-    return work_obj
-
-
 async def get_role(
     db: AsyncSession,
     role: C.UserRoles,
@@ -212,9 +192,7 @@ async def get_role(
     verbose: bool = False,
 ) -> D.Role:
 
-    query = (
-        select(D.Role).where(D.Role.role == role).options(selectinload(D.Role.works))
-    )
+    query = select(D.Role).where(D.Role.role == role)
     result = await db.execute(query)
     role_obj = result.scalars().one_or_none()
 
@@ -314,22 +292,26 @@ def require_site(site: D.Site, user: D.User):
         )
 
 
-def require_work(work: D.Work, user: D.User):
+def require_flow(flow: C.FlowName, user: D.User) -> None:
     """
-    Checks whether the specified work is assigned to the user's role.
-
-    Args:
-        work: The work to check.
-        user: The user whose role's assigned works are checked.
+    Checks whether the user's role is allowed to start the flow (FlowDef.min_role).
 
     Raises:
-        PermissionDeniedError: If the work is not assigned to the user's role.
+        PermissionDeniedError: If the flow is system-only (min_role=None) or the
+            role of the user is below min_role.
     """
-    if work not in user.role.works:
+    min_role = C.FLOWS[flow].min_role
+    if min_role is None:
         raise PermissionDeniedError(
-            MSG.BASE.PERMISSION_DENIED_WORK.format(
+            MSG.BASE.PERMISSION_DENIED_FLOW_SYSTEM.format(flow=flow.value)
+        )
+
+    # same hierarchy check as required_minimum_role (which does not use the db)
+    if user.role.role not in C.ROLE_HIERARCHY[: C.ROLE_HIERARCHY.index(min_role) + 1]:
+        raise PermissionDeniedError(
+            MSG.BASE.PERMISSION_DENIED_FLOW.format(
                 username=user.preferred_username,
-                work=work.description,
-                allowed_works=user.role.works,
+                flow=flow.value,
+                min_role=min_role.value,
             )
         )

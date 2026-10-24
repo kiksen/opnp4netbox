@@ -9,6 +9,7 @@ from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
 from ..crud import exec_result as execres
+from ..crud import flow as crud_flow
 from ..crud import system_log as syslog
 from ..dependencies import get_db, get_inventory_adapter
 from ..helper.logging_config import logger
@@ -132,8 +133,7 @@ async def patch_devices(
         B.require_site(device.site, user)
 
         if work_type.parameters is not None:
-            work_obj = await B.get_work(db, work_type.parameters.work)
-            B.require_work(work_obj, user)
+            B.require_flow(crud_flow.flow_for_work(work_type.parameters.work), user)
 
         result = await dev.set_device_work(db, device, user, work_type.parameters)
 
@@ -172,8 +172,7 @@ async def patch_device(
     B.require_site(device.site, user)
 
     if work_type.parameters is not None:
-        work_obj = await B.get_work(db, work_type.parameters.work)
-        B.require_work(work_obj, user)
+        B.require_flow(crud_flow.flow_for_work(work_type.parameters.work), user)
 
     result = await dev.set_device_work(db, device, user, work_type.parameters)
 
@@ -205,8 +204,7 @@ async def put_device_work(
     device = await B.get_device(db, id)
     B.require_site(device.site, user)
 
-    work_obj = await B.get_work(db, work)
-    B.require_work(work_obj, user)
+    B.require_flow(crud_flow.flow_for_work(work), user)
 
     result = await dev.update_device_work_status_byUser(db, device, user, work)
 

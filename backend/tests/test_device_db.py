@@ -217,15 +217,30 @@ async def test_update_work_byUser_blocks_when_working(device, db_session, admin_
 
 
 async def test_update_work_byUser_success(device, db_session, admin_user):
-    """update_device_work_status_byUser setzt work, Status → WAITING."""
+    """update_device_work_status_byUser startet den Flow, Status → WAITING."""
     assert device.work_status == C.PnpWorkStatus.WAITING  # pre-condition
 
     result = await crud.update_device_work_status_byUser(
-        db_session, device, admin_user, C.PnpWork.NETBOX_CONFIG
+        db_session, device, admin_user, C.PnpWork.RELOAD
     )
-    assert device.work == C.PnpWork.NETBOX_CONFIG
+    assert device.flow_run.name == "RELOAD"
+    assert device.work == C.PnpWork.RELOAD
     assert device.work_status == C.PnpWorkStatus.WAITING
     assert result is not None  # returns P.DetailReturn
+
+
+async def test_update_work_byUser_multi_step_flow(device, db_session, admin_user):
+    """NETBOX_CONFIG ist ein Flow: der erste Schritt (DEVICE_AUTH) wird angefordert."""
+    await crud.update_device_work_status_byUser(
+        db_session, device, admin_user, C.PnpWork.NETBOX_CONFIG
+    )
+    assert device.flow_run.name == "NETBOX_CONFIG"
+    assert [e.work for e in device.flow_run.entries] == [
+        C.PnpWork.DEVICE_AUTH,
+        C.PnpWork.NETBOX_CONFIG,
+    ]
+    assert device.work == C.PnpWork.DEVICE_AUTH
+    assert device.work_status == C.PnpWorkStatus.WAITING
 
 
 async def test_assign_site_and_query(device, db_session, site):

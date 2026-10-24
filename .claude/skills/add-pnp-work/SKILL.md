@@ -34,10 +34,13 @@ realen Ablauf, wie `WRITE_MEM`/`GET_RUNNING` eingeführt wurden
 6. **`backend/opnp4nb/crud/device_log.py`** — Eintrag `C.PnpWork.XXX: D.DeviceLog(...)`
    in `log_set_work_factory`.
 7. **`backend/opnp4nb/messages.py`** — passende `MSG.DEVICE.LOG_XXX`-Meldung.
-8. **`backend/opnp4nb/database.py`** (`seed_defaults`) — `Work`-Zeile
-   (`D.Work(work=C.PnpWork.XXX, ...)`) anlegen, zu `all_works` hinzufügen und
-   per `attach_work_to_role(...)` den berechtigten Rollen zuweisen. Ohne
-   diesen Schritt kann kein Nutzer den neuen Work triggern.
+8. **`backend/opnp4nb/constants.py`** (`FlowName` + `FLOWS`) — Flow mit dem
+   **gleichen Namen** wie der Work anlegen (`FlowName.XXX` und
+   `FLOWS[FlowName.XXX] = FlowDef(...)`, für einen Ein-Schritt-Flow `_single(...)`).
+   `min_role` legt fest, ab welcher Rolle (`ROLE_HIERARCHY`) ein User den Flow
+   starten darf; `None` = nur das System startet ihn. Ohne diesen Schritt kann
+   kein User den Work auslösen (`flow_for_work` findet keinen Flow).
+   Die Standard-Parameter des Steps stehen in `DEFAULT_FLOW_PARAMS` (`crud/flow.py`).
 9. **`backend/alembic/versions/`** — Migration erzeugen, falls neue
    DB-Spalten/Tabellen nötig sind (z.B. wie bei `ExecResult`).
 10. **`backend/tests/`** — Testfälle ergänzen (`test_base_db.py`,
@@ -59,6 +62,6 @@ realen Ablauf, wie `WRITE_MEM`/`GET_RUNNING` eingeführt wurden
 
 ## Berechtigungen
 
-`backend/opnp4nb/crud/base.py::require_work` ist generisch und liest die
-Berechtigung aus der in Schritt 8 geseedeten `Work`-DB-Zeile — dort ist in
-der Regel kein Codeschritt nötig, nur korrektes Seeding.
+`backend/opnp4nb/crud/base.py::require_flow` liest `FLOWS[flow].min_role` aus
+`constants.py`. Es gibt keine `Work`-Tabelle und kein Seeding mehr; ein Codeschritt
+ist nur das `FlowDef` aus Schritt 8.

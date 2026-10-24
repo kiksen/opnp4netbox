@@ -128,7 +128,7 @@ async def post_work_request(
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
         # neues Gerät durchläuft DAY0; der erste Schritt startet gleich hier
-        flow = await set_device_flow(db, device, C.Flow.DAY0, commit=False)
+        flow = await set_device_flow(db, device, C.FlowName.DAY0, commit=False)
         step = flow.start_next()
         await update_device_work_status(
             ctx.db,

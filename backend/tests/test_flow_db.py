@@ -48,8 +48,8 @@ async def _count(db, model) -> int:
 
 
 async def test_parse_flow_is_case_insensitive():
-    assert crud.parse_flow("day0") is C.Flow.DAY0
-    assert crud.parse_flow("Netbox_Config") is C.Flow.NETBOX_CONFIG
+    assert crud.parse_flow("day0") is C.FlowName.DAY0
+    assert crud.parse_flow("Netbox_Config") is C.FlowName.NETBOX_CONFIG
 
 
 async def test_parse_flow_unknown_raises():
@@ -58,11 +58,11 @@ async def test_parse_flow_unknown_raises():
 
 
 async def test_build_flow_day0_uses_default_params():
-    run = crud.build_flow(C.Flow.DAY0)
+    run = crud.build_flow(C.FlowName.DAY0)
 
     assert run.name == "DAY0"
     assert [e.position for e in run.entries] == [0, 1, 2]
-    assert [e.work for e in run.entries] == C.Flow.DAY0.value
+    assert [e.work for e in run.entries] == list(C.FLOWS[C.FlowName.DAY0].steps)
     assert all(e.status == C.FlowStatus.PENDING for e in run.entries)
     assert run.entries[0].parameters == {"work": "DEVICEINFO"}
     # DEVICE_AUTH has no parameter class
@@ -76,7 +76,7 @@ async def test_build_flow_custom_params_override_defaults():
             apply_to="startup", reload=False, abort_on_syntax_fault=False
         )
     }
-    run = crud.build_flow(C.Flow.NETBOX_CONFIG, custom)
+    run = crud.build_flow(C.FlowName.NETBOX_CONFIG, custom)
 
     params = run.entries[1].parameters
     assert params is not None
@@ -90,7 +90,7 @@ async def test_build_flow_custom_params_override_defaults():
 
 
 async def test_status_logic_happy_path():
-    run = crud.build_flow(C.Flow.DAY0)
+    run = crud.build_flow(C.FlowName.DAY0)
 
     first = run.start_next()
     assert first is run.entries[0] and first.status == C.FlowStatus.RUNNING
@@ -108,7 +108,7 @@ async def test_status_logic_happy_path():
 
 
 async def test_fail_current_cancels_rest():
-    run = crud.build_flow(C.Flow.DAY0)
+    run = crud.build_flow(C.FlowName.DAY0)
     run.start_next()
     run.fail_current()
 
@@ -122,19 +122,19 @@ async def test_fail_current_cancels_rest():
 
 
 async def test_start_next_retries_running_entry():
-    run = crud.build_flow(C.Flow.DAY0)
+    run = crud.build_flow(C.FlowName.DAY0)
     assert run.start_next() is run.entries[0]
     assert run.start_next() is run.entries[0]
 
 
 async def test_finish_without_running_entry_raises():
-    run = crud.build_flow(C.Flow.DAY0)
+    run = crud.build_flow(C.FlowName.DAY0)
     with pytest.raises(RuntimeError):
         run.finish_current()
 
 
 async def test_running_returns_only_the_running_entry():
-    run = crud.build_flow(C.Flow.DAY0)
+    run = crud.build_flow(C.FlowName.DAY0)
     assert run.running is None
 
     run.start_next()
@@ -146,7 +146,7 @@ async def test_running_returns_only_the_running_entry():
 
 
 async def test_append_adds_entry_at_the_end():
-    run = crud.build_flow(C.Flow.DEVICEINFO)
+    run = crud.build_flow(C.FlowName.DEVICEINFO)
     entry = run.append(C.PnpWork.BYE)
 
     assert entry.position == 1
@@ -160,13 +160,13 @@ async def test_append_adds_entry_at_the_end():
 
 
 async def test_set_device_flow_persists_and_get_device_flow(db_session, device):
-    await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+    await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
 
     schema = await crud.get_device_flow(db_session, device.id)
     assert schema is not None
     assert schema.name == "DAY0"
     assert schema.status == C.FlowStatus.PENDING
-    assert [e.work for e in schema.entries] == C.Flow.DAY0.value
+    assert [e.work for e in schema.entries] == list(C.FLOWS[C.FlowName.DAY0].steps)
     assert schema.entries[0].parameters is not None
     assert schema.entries[0].parameters.work == C.PnpWork.DEVICEINFO
 
@@ -176,11 +176,11 @@ async def test_get_device_flow_none_without_flow(db_session, device):
 
 
 async def test_set_device_flow_replaces_old_flow(db_session, device):
-    await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+    await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
     runs_before = await _count(db_session, D.FlowRun)
     entries_before = await _count(db_session, D.FlowEntry)
 
-    await crud.set_device_flow(db_session, device, C.Flow.IMAGE)
+    await crud.set_device_flow(db_session, device, C.FlowName.IMAGE)
 
     assert await _count(db_session, D.FlowRun) == runs_before
     # DAY0 (3) -> IMAGE (2): the old entries are gone
@@ -189,14 +189,14 @@ async def test_set_device_flow_replaces_old_flow(db_session, device):
 
 
 async def test_set_device_flow_blocked_while_running(db_session, device):
-    run = await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+    run = await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
     run.start_next()
     await db_session.commit()
 
     with pytest.raises(ChangeError):
-        await crud.set_device_flow(db_session, device, C.Flow.IMAGE)
+        await crud.set_device_flow(db_session, device, C.FlowName.IMAGE)
 
-    forced = await crud.set_device_flow(db_session, device, C.Flow.IMAGE, force=True)
+    forced = await crud.set_device_flow(db_session, device, C.FlowName.IMAGE, force=True)
     assert forced.name == "IMAGE"
 
 
@@ -205,14 +205,14 @@ async def test_set_device_flow_blocked_while_device_working(db_session, device):
     await db_session.commit()
     try:
         with pytest.raises(ChangeError):
-            await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+            await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
     finally:
         device.work_status = C.PnpWorkStatus.WAITING
         await db_session.commit()
 
 
 async def test_clear_device_flow_removes_entries(db_session, device):
-    await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+    await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
     runs_before = await _count(db_session, D.FlowRun)
     entries_before = await _count(db_session, D.FlowEntry)
 
@@ -224,7 +224,7 @@ async def test_clear_device_flow_removes_entries(db_session, device):
 
 
 async def test_delete_device_removes_flow(db_session, device):
-    await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+    await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
     runs_before = await _count(db_session, D.FlowRun)
     entries_before = await _count(db_session, D.FlowEntry)
 
@@ -236,7 +236,7 @@ async def test_delete_device_removes_flow(db_session, device):
 
 
 async def test_status_changes_are_persisted(db_session, device):
-    run = await crud.set_device_flow(db_session, device, C.Flow.DAY0)
+    run = await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
     run.start_next()
     run.finish_current()
     run.start_next()
@@ -250,3 +250,24 @@ async def test_status_changes_are_persisted(db_session, device):
         C.FlowStatus.PENDING,
     ]
     assert schema.status == C.FlowStatus.RUNNING
+
+
+# --------------------------------------------------------------------------- #
+# FLOWS registry                                                               #
+# --------------------------------------------------------------------------- #
+
+
+async def test_every_flow_name_has_a_definition():
+    assert set(C.FLOWS) == set(C.FlowName)
+
+
+async def test_flow_steps_are_known_works():
+    for name, flow in C.FLOWS.items():
+        assert flow.steps, name
+        assert all(isinstance(w, C.PnpWork) for w in flow.steps), name
+
+
+async def test_flow_for_work_maps_by_name():
+    assert crud.flow_for_work(C.PnpWork.GET_RUNNING) is C.FlowName.GET_RUNNING
+    with pytest.raises(NotFoundError):
+        crud.flow_for_work(C.PnpWork.DEVICE_AUTH)  # step only, no own flow

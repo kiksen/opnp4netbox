@@ -145,15 +145,8 @@ async def test_get_device_byUDI_not_found(db_session):
 
 
 # --------------------------------------------------------------------------- #
-# Tests – get_work / get_role                                                  #
+# Tests – get_role                                                            #
 # --------------------------------------------------------------------------- #
-
-
-async def test_get_work_found(db_session):
-    """get_work(C.PnpWork.DEFAULT_CONFIG) → D.Work."""
-    work = await B.get_work(db_session, C.PnpWork.DEFAULT_CONFIG)
-    assert work is not None
-    assert work.work == C.PnpWork.DEFAULT_CONFIG
 
 
 async def test_get_role_found(db_session):
@@ -204,26 +197,35 @@ async def test_require_site_admin(db_session, admin_user):
 
 
 # --------------------------------------------------------------------------- #
-# Tests – require_work                                                         #
+# Tests – require_flow                                                         #
 # --------------------------------------------------------------------------- #
 
 
-async def test_require_work_ok(db_session, admin_user):
-    """Admin-User hat DEFAULT_CONFIG → kein Fehler."""
-    work = await B.get_work(db_session, C.PnpWork.DEFAULT_CONFIG)
-    B.require_work(work, admin_user)  # must not raise
+class _FakeUser:
+    """Duck-typed user: require_flow only reads user.role.role and the username."""
+
+    preferred_username = "fake@test.com"
+
+    def __init__(self, role: C.UserRoles):
+        self.role = type("R", (), {"role": role})()
 
 
-async def test_require_work_denied(db_session):
-    """NoPermission-User → PermissionDeniedError."""
-    noperm_role = await B.get_role(db_session, C.UserRoles.NoPermission)
-    work = await B.get_work(db_session, C.PnpWork.DEFAULT_CONFIG)
+def test_require_flow_ok_for_admin():
+    B.require_flow(C.FlowName.NETBOX_CONFIG, _FakeUser(C.UserRoles.Admin))
 
-    # Use a minimal duck-typed stand-in to avoid SQLAlchemy session side-effects.
-    # require_work only accesses user.role.works, so this is sufficient.
-    class _FakeUser:
-        role = noperm_role
-        preferred_username = "noperm-fake@test.com"
 
+def test_require_flow_min_role_boundary():
+    B.require_flow(C.FlowName.RELOAD, _FakeUser(C.UserRoles.Reloader))
     with pytest.raises(PermissionDeniedError):
-        B.require_work(work, _FakeUser())
+        B.require_flow(C.FlowName.GET_RUNNING, _FakeUser(C.UserRoles.Reloader))
+
+
+def test_require_flow_denied_for_no_permission():
+    with pytest.raises(PermissionDeniedError):
+        B.require_flow(C.FlowName.RELOAD, _FakeUser(C.UserRoles.NoPermission))
+
+
+def test_require_flow_system_flow_denied_even_for_admin():
+    assert C.FLOWS[C.FlowName.DAY0].min_role is None
+    with pytest.raises(PermissionDeniedError):
+        B.require_flow(C.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))

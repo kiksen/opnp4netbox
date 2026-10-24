@@ -14,7 +14,6 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    inspect,
 )
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -154,7 +153,7 @@ class FlowRun(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # Name der Vorlage aus C.Flow, z. B. "DAY0"
+    # Name der Vorlage aus C.FLOWS, z. B. "DAY0"
     name: Mapped[str] = mapped_column(String(50), nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
@@ -176,13 +175,13 @@ class FlowRun(Base):
         return f"FlowRun({self.id}, {self.name}, entries={len(self.entries)})"
 
     @classmethod
-    def from_template(cls, flow: C.Flow) -> "FlowRun":
-        """Neuen Run aus einer Vorlage (z. B. C.Flow.DAY0) bauen."""
+    def from_template(cls, flow: C.FlowName) -> "FlowRun":
+        """Neuen Run aus einer Vorlage (z. B. C.FlowName.DAY0) bauen."""
         return cls(
-            name=flow.name,
+            name=flow.value,
             entries=[
                 FlowEntry(position=i, work=w, status=C.FlowStatus.PENDING)
-                for i, w in enumerate(flow.value)
+                for i, w in enumerate(C.FLOWS[flow].steps)
             ],
         )
 
@@ -305,13 +304,6 @@ user_site = Table(
     Base.metadata,
     Column("user_id", Integer, ForeignKey("user.id"), primary_key=True),
     Column("site_id", Integer, ForeignKey("site.id"), primary_key=True),
-)
-
-work_role = Table(
-    "work_role",
-    Base.metadata,
-    Column("work_id", Integer, ForeignKey("work.id"), primary_key=True),
-    Column("role_id", Integer, ForeignKey("role.id"), primary_key=True),
 )
 
 
@@ -444,57 +436,20 @@ class Role(Base):
     )
     description: Mapped[str] = mapped_column(String(75), nullable=False, unique=False)
 
-    # Beziehung zu User über Zwischentabelle
-    works: Mapped[list["Work"]] = relationship(
-        secondary=work_role, back_populates="roles", lazy="selectin"
-    )
-
     # Jede Rolle kann viele User haben
     users: Mapped[List["User"]] = relationship(
         "User", back_populates="role", lazy="selectin"
     )
 
     def __repr__(self):
-        # Avoid triggering a lazy-load of `works` (would raise MissingGreenlet
-        # inside an async session); only show it when already loaded.
-        works = self.works if "works" not in inspect(self).unloaded else "<unloaded>"
-        return f"<Role: {self.role.value} {works}>"
+        return f"<Role: {self.role.value}>"
 
-    def as_dict(self, works: bool = False) -> dict[str, Any]:
-        d: dict[str, Any] = {
+    def as_dict(self) -> dict[str, Any]:
+        return {
             "id": self.id,
             "role": self.role.value,
             "description": self.description,
         }
-
-        if works:
-            d["works"] = [work.as_dict() for work in self.works]
-
-        return d
-
-
-class Work(Base):
-    __tablename__ = "work"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    work: Mapped[C.PnpWork] = mapped_column(
-        Enum(C.PnpWork, native_enum=False),
-        # default=C.PnpWork.BACKOFF,
-        nullable=False,
-        unique=True,
-    )
-    description: Mapped[str] = mapped_column(String(75), nullable=False, unique=False)
-
-    # Beziehung zu rolle über Zwischentabelle
-    roles: Mapped[list["Role"]] = relationship(
-        secondary=work_role, back_populates="works", lazy="selectin"
-    )
-
-    def __repr__(self):
-        return f"<Work:{self.work.value}>"
-
-    def as_dict(self) -> dict[str, Any]:
-        return {"id": self.id, "work": self.work.value, "description": self.description}
 
 
 class SystemLog(Base):

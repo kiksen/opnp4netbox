@@ -2,7 +2,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from sqlalchemy import delete, inspect, text
+from sqlalchemy import delete, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -17,11 +17,7 @@ from .crud import base as B
 from .crud import device as dev
 from .crud import site as S
 from .crud import user as U
-from .crud.work_role import (
-    attach_work_to_role,
-    create_or_update_role,
-    create_or_update_work,
-)
+from .crud.role import create_or_update_role
 from .exceptions import AlreadyExistsError, ChangeError
 from .helper.logging_config import logger
 from .helper.print import print as print
@@ -119,7 +115,7 @@ async def create_db_and_tables(
 
 async def seed_defaults(db: AsyncSession, verbose: bool = False):
     """
-    Idempotently ensure default Roles/Works exist and are attached. Safe to
+    Idempotently ensure the default Roles exist. Safe to
     call on every app startup. Not responsible for schema - that's Alembic's
     job (see alembic/).
     """
@@ -143,104 +139,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
         nopermission_role,
     ]
 
-    # create Flows
-    # pause_work = D.Work(work=C.PnpWork.PAUSE, description="Pause. Nothing to do")
-    default_work = D.Work(
-        work=C.PnpWork.DEFAULT_CONFIG, description="Load default configuration"
-    )
-    netbox_work = D.Work(
-        work=C.PnpWork.NETBOX_CONFIG, description="Load default configuration"
-    )
-
-    image_work = D.Work(work=C.PnpWork.IMAGE, description="Load image")
-    reload_work = D.Work(work=C.PnpWork.RELOAD, description="Reload device")
-    info_work = D.Work(work=C.PnpWork.DEVICEINFO, description="Get device information")
-    exec_work = D.Work(work=C.PnpWork.EXEC, description="Run show commands")
-    topology_work = D.Work(work=C.PnpWork.TOPOLOGY, description="Get device topology")
-    get_running_work = D.Work(
-        work=C.PnpWork.GET_RUNNING, description="Get running config"
-    )
-    sh_stack_work = D.Work(work=C.PnpWork.SH_STACK, description="Show PnP stack info")
-    sh_trustpoints_work = D.Work(
-        work=C.PnpWork.SH_TRUSTPOINTS, description="Show crypto PKI trustpoints"
-    )
-    write_mem = D.Work(work=C.PnpWork.WRITE_MEM, description="Write running config!")
-    write_erase = D.Work(
-        work=C.PnpWork.WRITE_ERASE, description="Erase startup config!"
-    )
-    # review if pause needs to be here.
-    all_works = [
-        # pause_work,
-        default_work,
-        netbox_work,
-        image_work,
-        reload_work,
-        info_work,
-        exec_work,
-        topology_work,
-        get_running_work,
-        sh_stack_work,
-        sh_trustpoints_work,
-        write_mem,
-        write_erase,
-    ]
-
-    for work in all_works:
-        await create_or_update_work(db, work=work, verbose=verbose)
-
     for role in all_roles:
         await create_or_update_role(db, role=role, verbose=verbose)
-
-    # attach all roles to role admin
-    print("------------------------------------------------------------------")
-    print(inspect(admin_role))
-    print(f"Attach all works to role {admin_role}")
-
-    for work in all_works:
-        await attach_work_to_role(db, admin_role, work, verbose)
-
-    print("------------------------------------------------------------------")
-    print(f"Attach all works to role {default_role}")
-    await attach_work_to_role(db, default_role, default_work, verbose)
-    await attach_work_to_role(db, default_role, image_work, verbose)
-    await attach_work_to_role(db, default_role, reload_work, verbose)
-    await attach_work_to_role(db, default_role, info_work, verbose)
-    await attach_work_to_role(db, default_role, exec_work, verbose)
-    await attach_work_to_role(db, default_role, topology_work, verbose)
-    await attach_work_to_role(db, default_role, write_mem, verbose)
-    await attach_work_to_role(db, default_role, get_running_work, verbose)
-    await attach_work_to_role(db, default_role, sh_stack_work, verbose)
-    await attach_work_to_role(db, default_role, sh_trustpoints_work, verbose)
-    # attach_work_to_role(db, default_role, pause_work, verbose)
-
-    print("------------------------------------------------------------------")
-    print(f"Attach all works to role {config_role}")
-    await attach_work_to_role(db, config_role, default_work, verbose)
-    await attach_work_to_role(db, config_role, netbox_work, verbose)
-    await attach_work_to_role(db, config_role, image_work, verbose)
-    await attach_work_to_role(db, config_role, reload_work, verbose)
-    await attach_work_to_role(db, config_role, info_work, verbose)
-    await attach_work_to_role(db, config_role, exec_work, verbose)
-    await attach_work_to_role(db, config_role, topology_work, verbose)
-    await attach_work_to_role(db, config_role, write_mem, verbose)
-    await attach_work_to_role(db, config_role, write_erase, verbose)
-    await attach_work_to_role(db, config_role, get_running_work, verbose)
-    # attach_work_to_role(db, config_role, pause_work, verbose)
-
-    print("------------------------------------------------------------------")
-    print(f"Attach all works to role {image_role}")
-    await attach_work_to_role(db, image_role, image_work, verbose)
-    await attach_work_to_role(db, image_role, reload_work, verbose)
-    await attach_work_to_role(db, image_role, info_work, verbose)
-    await attach_work_to_role(db, image_role, topology_work, verbose)
-    await attach_work_to_role(db, image_role, write_mem, verbose)
-
-    print("------------------------------------------------------------------")
-    print(f"Attach all works to role {reloader_role}")
-    await attach_work_to_role(db, reloader_role, reload_work, verbose)
-    await attach_work_to_role(db, reloader_role, info_work, verbose)
-    await attach_work_to_role(db, reloader_role, topology_work, verbose)
-    await attach_work_to_role(db, reloader_role, write_mem, verbose)
 
     await db.close()
 

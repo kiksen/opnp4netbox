@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,18 +40,33 @@ DEFAULT_FLOW_PARAMS: dict[C.PnpWork, BaseModel] = {
 }
 
 
-def parse_flow(name: str) -> C.Flow:
-    """Find a flow template by name (case-insensitive)."""
-    match = next((f for f in C.Flow if f.name.lower() == name.lower()), None)
+def parse_flow(name: str) -> C.FlowName:
+    """Find a flow by name (case-insensitive)."""
+    match = next((f for f in C.FlowName if f.value.lower() == name.lower()), None)
     if match is None:
         raise NotFoundError(
-            MSG.FLOW.NOT_FOUND.format(name=name, available=[f.name for f in C.Flow])
+            MSG.FLOW.NOT_FOUND.format(
+                name=name, available=[f.value for f in C.FlowName]
+            )
         )
     return match
 
 
+def flow_for_work(work: C.PnpWork) -> C.FlowName:
+    """
+    The flow a user starts for a work: the flow with the same name.
+    Raises NotFoundError if there is no such flow.
+    """
+    try:
+        return C.FlowName(work.value)
+    except ValueError:
+        raise NotFoundError(
+            MSG.FLOW.NOT_FOUND.format(name=work.value, available=list(C.FlowName))
+        )
+
+
 def build_flow(
-    flow: C.Flow, parameters: dict[C.PnpWork, BaseModel] | None = None
+    flow: C.FlowName, parameters: Mapping[C.PnpWork, BaseModel] | None = None
 ) -> D.FlowRun:
     """
     Build a new (not yet stored) FlowRun from a template.
@@ -68,8 +85,8 @@ def build_flow(
 async def set_device_flow(
     db: AsyncSession,
     device: D.Device,
-    flow: C.Flow,
-    parameters: dict[C.PnpWork, BaseModel] | None = None,
+    flow: C.FlowName,
+    parameters: Mapping[C.PnpWork, BaseModel] | None = None,
     force: bool = False,
     commit: bool = True,
 ) -> D.FlowRun:

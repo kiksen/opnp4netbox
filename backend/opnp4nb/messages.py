@@ -172,7 +172,10 @@ class MSG:
         )
         PERMISSION_DENIED_SITE_SLUG = "User not authorized to crud site '{site_slug}'!"
         PERMISSION_DENIED_SITE = "User not authorized to crud site '{site}'!"
-        PERMISSION_DENIED_WORK = "{username} doesn't have {work}. Only {allowed_works}"
+        PERMISSION_DENIED_FLOW = (
+            "{username} may not start flow {flow}. Needs at least role {min_role}"
+        )
+        PERMISSION_DENIED_FLOW_SYSTEM = "Flow {flow} is started by the system only"
 
     class MODELS:
         CDP_DEBUG = "CDP {cdp}"

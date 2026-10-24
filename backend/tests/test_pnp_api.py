@@ -280,7 +280,7 @@ async def flow_device(db_session):
     db_session.add(device)
     await db_session.commit()
 
-    await crud_flow.set_device_flow(db_session, device, C.Flow.CERT_INSTALL)
+    await crud_flow.set_device_flow(db_session, device, C.FlowName.CERT_INSTALL)
     device.flow_run.append(C.PnpWork.CERT_REMOVE)
     await db_session.commit()
 

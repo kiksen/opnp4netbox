@@ -1,4 +1,5 @@
 import re
+from dataclasses import dataclass
 from enum import Enum, StrEnum
 
 #
@@ -83,29 +84,6 @@ class FlowStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
-class Flow(Enum):
-    DEVICEINFO = [PnpWork.DEVICEINFO]
-    # Flow for new devices (WORK-REQUEST path A). Must start with DEVICEINFO:
-    # its response handler creates the device in netbox (exists_in_netbox = True),
-    # which the following steps need.
-    DAY0 = [PnpWork.DEVICEINFO, PnpWork.CERT_INSTALL, PnpWork.DEVICE_AUTH]
-    IMAGE = [PnpWork.IMAGE, PnpWork.DEVICEINFO]
-    NETBOX_CONFIG = [PnpWork.DEVICE_AUTH, PnpWork.NETBOX_CONFIG]
-    DEFAULT_CONFIG = [PnpWork.DEVICE_AUTH, PnpWork.DEFAULT_CONFIG]
-    BACKOFF = [PnpWork.BACKOFF]
-    BYE = [PnpWork.BYE]
-    RELOAD = [PnpWork.RELOAD]
-    TERMINATE = [PnpWork.TERMINATE]
-    TOPOLOGY = [PnpWork.TOPOLOGY]
-    WRITE_MEM = [PnpWork.WRITE_MEM]
-    WRITE_ERASE = [PnpWork.WRITE_ERASE]
-    GET_RUNNING = [PnpWork.GET_RUNNING]
-    SH_STACK = [PnpWork.SH_STACK]
-    SH_TRUSTPOINTS = [PnpWork.SH_TRUSTPOINTS]
-    CERT_INSTALL = [PnpWork.CERT_INSTALL]
-    CERT_REMOVE = [PnpWork.CERT_REMOVE]
-
-
 # Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that
 PnpWorkWithoutNetbox = (
     PnpWork.DEVICEINFO,
@@ -138,6 +116,107 @@ ROLE_HIERARCHY: list[UserRoles] = [
     UserRoles.Updater,
     UserRoles.Reloader,
 ]
+
+
+class FlowName(StrEnum):
+    DEVICEINFO = "DEVICEINFO"
+    # Flow for new devices (WORK-REQUEST path A)
+    DAY0 = "DAY0"
+    IMAGE = "IMAGE"
+    NETBOX_CONFIG = "NETBOX_CONFIG"
+    DEFAULT_CONFIG = "DEFAULT_CONFIG"
+    BACKOFF = "BACKOFF"
+    BYE = "BYE"
+    EXEC = "EXEC"
+    RELOAD = "RELOAD"
+    TERMINATE = "TERMINATE"
+    TOPOLOGY = "TOPOLOGY"
+    WRITE_MEM = "WRITE_MEM"
+    WRITE_ERASE = "WRITE_ERASE"
+    GET_RUNNING = "GET_RUNNING"
+    SH_STACK = "SH_STACK"
+    SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
+    CERT_INSTALL = "CERT_INSTALL"
+    CERT_REMOVE = "CERT_REMOVE"
+
+
+@dataclass(frozen=True)
+class FlowDef:
+    """
+    Definition of a flow: its ordered steps and who may start it.
+    min_role=None -> started by the system only (not by a user, not in menus).
+    Otherwise the user needs at least this role (see ROLE_HIERARCHY).
+    """
+
+    label: str
+    description: str
+    steps: tuple[PnpWork, ...]
+    min_role: UserRoles | None = None
+
+    @property
+    def user_triggerable(self) -> bool:
+        return self.min_role is not None
+
+
+def _single(work: PnpWork, label: str, min_role: UserRoles | None) -> FlowDef:
+    return FlowDef(label=label, description=label, steps=(work,), min_role=min_role)
+
+
+FLOWS: dict[FlowName, FlowDef] = {
+    # DEVICEINFO must be the first step of DAY0: its response handler creates the
+    # device in netbox (exists_in_netbox = True), which the following steps need.
+    FlowName.DAY0: FlowDef(
+        label="Day 0",
+        description="Provisioning of a new device",
+        steps=(PnpWork.DEVICEINFO, PnpWork.CERT_INSTALL, PnpWork.DEVICE_AUTH),
+    ),
+    FlowName.DEVICEINFO: _single(
+        PnpWork.DEVICEINFO, "Get device information", UserRoles.Reloader
+    ),
+    FlowName.IMAGE: FlowDef(
+        label="Load image",
+        description="Load image and refresh device information",
+        steps=(PnpWork.IMAGE, PnpWork.DEVICEINFO),
+        min_role=UserRoles.Updater,
+    ),
+    FlowName.NETBOX_CONFIG: FlowDef(
+        label="Load netbox configuration",
+        description="Load the configuration rendered from netbox",
+        steps=(PnpWork.DEVICE_AUTH, PnpWork.NETBOX_CONFIG),
+        min_role=UserRoles.NetboxConfig,
+    ),
+    FlowName.DEFAULT_CONFIG: FlowDef(
+        label="Load default configuration",
+        description="Load the default configuration",
+        steps=(PnpWork.DEVICE_AUTH, PnpWork.DEFAULT_CONFIG),
+        min_role=UserRoles.DefaultConfig,
+    ),
+    FlowName.BACKOFF: _single(PnpWork.BACKOFF, "Backoff", None),
+    FlowName.BYE: _single(PnpWork.BYE, "Bye", None),
+    FlowName.EXEC: _single(PnpWork.EXEC, "Run show commands", UserRoles.DefaultConfig),
+    FlowName.RELOAD: _single(PnpWork.RELOAD, "Reload device", UserRoles.Reloader),
+    FlowName.TERMINATE: _single(PnpWork.TERMINATE, "Terminate PnP", None),
+    FlowName.TOPOLOGY: _single(
+        PnpWork.TOPOLOGY, "Get device topology", UserRoles.Reloader
+    ),
+    FlowName.WRITE_MEM: _single(
+        PnpWork.WRITE_MEM, "Write running config!", UserRoles.Reloader
+    ),
+    FlowName.WRITE_ERASE: _single(
+        PnpWork.WRITE_ERASE, "Erase startup config!", UserRoles.NetboxConfig
+    ),
+    FlowName.GET_RUNNING: _single(
+        PnpWork.GET_RUNNING, "Get running config", UserRoles.DefaultConfig
+    ),
+    FlowName.SH_STACK: _single(
+        PnpWork.SH_STACK, "Show PnP stack info", UserRoles.DefaultConfig
+    ),
+    FlowName.SH_TRUSTPOINTS: _single(
+        PnpWork.SH_TRUSTPOINTS, "Show crypto PKI trustpoints", UserRoles.DefaultConfig
+    ),
+    FlowName.CERT_INSTALL: _single(PnpWork.CERT_INSTALL, "Install certificate", None),
+    FlowName.CERT_REMOVE: _single(PnpWork.CERT_REMOVE, "Remove certificate", None),
+}
 
 
 class UserType(Enum):
