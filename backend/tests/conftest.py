@@ -67,7 +67,7 @@ async def create_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient,
         yield db_session
 
     app.dependency_overrides[dependencies.get_db] = override_get_db
-    # PATCH /device/{id}/work/{work} hängt an get_inventory_adapter (app.state.nb),
+    # Routen mit get_inventory_adapter-Abhängigkeit hängen an app.state.nb (app.state.nb),
     # das ohne Lifespan nicht existiert -> stubben.
     app.dependency_overrides[dependencies.get_inventory_adapter] = lambda: object()
 

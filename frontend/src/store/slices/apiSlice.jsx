@@ -136,14 +136,6 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Devices"],
     }),
-    updateDeviceWork: build.mutation({
-      query: ({ id, work }) => ({
-        url: `/device/${id}/work/${work}`,
-        method: "PATCH",
-        body: {},
-      }),
-      invalidatesTags: ["Devices"],
-    }),
     // Flows the logged-on user may start (menu), see GET /flows
     getFlows: build.query({
       query: () => `/flows`,
@@ -323,7 +315,6 @@ export const {
   useGetDevicesQuery,
   useDeleteDeviceMutation,
   useDeleteDevicesMutation,
-  useUpdateDeviceWorkMutation,
   useGetFlowsQuery,
   useSetDeviceFlowMutation,
   useSetDevicesFlowMutation,

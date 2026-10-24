@@ -195,13 +195,3 @@ WorkParameters = Annotated[
     | WorkCertRemoveParameter,
     Field(discriminator="work"),
 ]
-
-
-class WorkType(BaseModelConfig):
-    """
-    Used when a device gets new work via "set work" in the UI.
-    parameters=None resets the device back to idle (BACKOFF).
-    """
-
-    id: int  # device id
-    parameters: WorkParameters | None = None

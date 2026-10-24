@@ -52,19 +52,6 @@ def parse_flow(name: str) -> C.FlowName:
     return match
 
 
-def flow_for_work(work: C.PnpWork) -> C.FlowName:
-    """
-    The flow a user starts for a work: the flow with the same name.
-    Raises NotFoundError if there is no such flow.
-    """
-    try:
-        return C.FlowName(work.value)
-    except ValueError:
-        raise NotFoundError(
-            MSG.FLOW.NOT_FOUND.format(name=work.value, available=list(C.FlowName))
-        )
-
-
 def build_flow(
     flow: C.FlowName, parameters: Mapping[C.PnpWork, BaseModel] | None = None
 ) -> D.FlowRun:

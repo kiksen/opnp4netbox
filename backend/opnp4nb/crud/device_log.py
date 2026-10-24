@@ -3,116 +3,11 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import constants as C
 from ..helper.data_helper import _cut_message
 from ..helper.logging_config import logger
 from ..helper.print import print as print
-from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
-
-
-def log_set_work_factory(
-    device_id: int, work: C.PnpWork, user: D.User | None = None
-) -> D.DeviceLog:
-    """
-    log_set_work_factory creates a DeviceLog object which is logged when a new work is set in the database.
-
-    device_id
-    work -> which work is prepared for the device
-    """
-    preferred_username = C.PNP_SERVICE_USER
-    if user:
-        preferred_username = user.preferred_username
-
-    factory = {
-        C.PnpWork.DEFAULT_CONFIG: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_DEFAULT_CONFIG,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.NETBOX_CONFIG: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_NETBOX_CONFIG,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.IMAGE: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_IMAGE,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.RELOAD: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_RELOAD,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.DEVICEINFO: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_DEVICE_INFO,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.EXEC: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_EXECUTE,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.TOPOLOGY: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_TOPOLOGY,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.WRITE_MEM: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_WRITE_MEM,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.WRITE_ERASE: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_WRITE_ERASE,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.CERT_INSTALL: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_CERT_INSTALL,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.CERT_REMOVE: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_CERT_REMOVE,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.GET_RUNNING: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_GET_RUNNING,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.SH_STACK: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_SH_STACK,
-            preferred_username=preferred_username,
-        ),
-        C.PnpWork.SH_TRUSTPOINTS: D.DeviceLog(
-            device_id=device_id,
-            level="Info",
-            message=MSG.DEVICE.LOG_SH_TRUSTPOINTS,
-            preferred_username=preferred_username,
-        ),
-    }
-
-    return factory[work]
 
 
 async def add_log(

@@ -196,7 +196,9 @@ async def test_set_device_flow_blocked_while_running(db_session, device):
     with pytest.raises(ChangeError):
         await crud.set_device_flow(db_session, device, C.FlowName.IMAGE)
 
-    forced = await crud.set_device_flow(db_session, device, C.FlowName.IMAGE, force=True)
+    forced = await crud.set_device_flow(
+        db_session, device, C.FlowName.IMAGE, force=True
+    )
     assert forced.name == "IMAGE"
 
 
@@ -265,9 +267,3 @@ async def test_flow_steps_are_known_works():
     for name, flow in C.FLOWS.items():
         assert flow.steps, name
         assert all(isinstance(w, C.PnpWork) for w in flow.steps), name
-
-
-async def test_flow_for_work_maps_by_name():
-    assert crud.flow_for_work(C.PnpWork.GET_RUNNING) is C.FlowName.GET_RUNNING
-    with pytest.raises(NotFoundError):
-        crud.flow_for_work(C.PnpWork.DEVICE_AUTH)  # step only, no own flow

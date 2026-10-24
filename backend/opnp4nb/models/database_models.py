@@ -90,7 +90,7 @@ class Device(Base):
         default=C.PnpWorkStatus.WAITING,
         nullable=False,
     )
-    # parameters belonging to the current `work` (set via the WorkType discriminator pattern)
+    # parameters belonging to the current `work` (set when a flow is started)
     work_parameters: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True, default=None
     )

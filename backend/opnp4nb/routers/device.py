@@ -9,9 +9,8 @@ from ..crud import base as B
 from ..crud import device as dev
 from ..crud import device_log as devlog
 from ..crud import exec_result as execres
-from ..crud import flow as crud_flow
 from ..crud import system_log as syslog
-from ..dependencies import get_db, get_inventory_adapter
+from ..dependencies import get_db
 from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
@@ -19,7 +18,6 @@ from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..models import work_parameter_models as WP
 from ..models.flow_models import FlowBulkRequest
-from ..ports.inventory_port import InventoryPort
 
 device = APIRouter(prefix="/device")
 
@@ -111,46 +109,6 @@ async def delete_item(
     return result
 
 
-@device.patch("/bulk", summary="Update work on several devices")
-async def patch_devices(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
-    work_types: list[WP.WorkType],
-) -> list[P.DetailReturn]:
-    """
-    Assign new work (with parameters) to several devices in one call.
-    Each WorkType carries its own device id and parameters.
-    parameters=None resets the device back to idle (BYE).
-    """
-
-    B.required_minimum_role(
-        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
-    )
-
-    results: list[P.DetailReturn] = []
-    for work_type in work_types:
-        device = await B.get_device(db, work_type.id)
-        B.require_site(device.site, user)
-
-        if work_type.parameters is not None:
-            B.require_flow(crud_flow.flow_for_work(work_type.parameters.work), user)
-
-        result = await dev.set_device_work(db, device, user, work_type.parameters)
-
-        if work_type.parameters is not None:
-            await devlog.add_log(
-                db,
-                devlog.log_set_work_factory(
-                    work_type.id, work_type.parameters.work, user
-                ),
-            )
-
-        results.append(result)
-
-    return results
-
-
 @device.patch("/bulk/flow", summary="Start a flow on several devices.")
 async def put_devices_flow(
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -178,69 +136,6 @@ async def put_devices_flow(
         )
 
     return results
-
-
-@device.patch("/{id}", summary="Update device work")
-async def patch_device(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
-    id: int,
-    work_type: WP.WorkType,
-) -> P.DetailReturn:
-    """
-    Assign new work (with parameters) to a device via the WorkType discriminator payload.
-    parameters=None resets the device back to idle (BYE).
-    """
-
-    # to set work the user needs to have at least one role assigned
-    B.required_minimum_role(
-        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
-    )
-
-    device = await B.get_device(db, id)
-    B.require_site(device.site, user)
-
-    if work_type.parameters is not None:
-        B.require_flow(crud_flow.flow_for_work(work_type.parameters.work), user)
-
-    result = await dev.set_device_work(db, device, user, work_type.parameters)
-
-    if work_type.parameters is not None:
-        await devlog.add_log(
-            db, devlog.log_set_work_factory(id, work_type.parameters.work, user)
-        )
-
-    return result
-
-
-@device.patch("/{id}/work/{work}", summary="Assign new work to device.")
-async def put_device_work(
-    db: Annotated[AsyncSession, Depends(get_db)],
-    user: Annotated[D.User, Depends(authenticate_user)],
-    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
-    id: int,
-    work: C.PnpWork,
-) -> P.DetailReturn:
-    """
-    Assign new work to a device if the device work status is not working.
-    """
-
-    # to set work the user needs to have at least one role assigned
-    B.required_minimum_role(
-        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
-    )
-
-    device = await B.get_device(db, id)
-    B.require_site(device.site, user)
-
-    B.require_flow(crud_flow.flow_for_work(work), user)
-
-    result = await dev.update_device_work_status_byUser(db, device, user, work)
-
-    await devlog.add_log(db, devlog.log_set_work_factory(id, work, user))
-
-    return result
 
 
 @device.get(

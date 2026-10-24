@@ -71,25 +71,8 @@ class MSG:
         WORK_IN_PROGRESS = "Anther work is currently executed! {work}->{status}"
         DB_LOCKED = "Database locked!"
         PENDING_ROLLBACK = "PendingRollbackError: device was already gone. {udi}"
-        WORK_SET = (
-            "User {username} sets {serial}/{model} from {before} to {work}/{status}"
-        )
 
         # DeviceLog messages (crud/device.py)
-        LOG_DEFAULT_CONFIG = "Device can now pick up default config!"
-        LOG_NETBOX_CONFIG = "Device can pick up netbox rendered config"
-        LOG_IMAGE = "Device can donwload image!"
-        LOG_RELOAD = "Device can pick up reload job!"
-        LOG_DEVICE_INFO = "Device can pick up device-info job!"
-        LOG_EXECUTE = "Device can pick up execute command job!"
-        LOG_TOPOLOGY = "Device can pick up topology job!"
-        LOG_WRITE_MEM = "Device can pick up write memory job!"
-        LOG_WRITE_ERASE = "Device can pick up write erase job!"
-        LOG_CERT_INSTALL = "Device can pick up certificate install job!"
-        LOG_CERT_REMOVE = "Device can pick up certificate remove job!"
-        LOG_GET_RUNNING = "Device can pick up get running configuration job!"
-        LOG_SH_STACK = "Device can pick up show stack-info job!"
-        LOG_SH_TRUSTPOINTS = "Device can pick up show trustpoints job!"
 
         # routers/device.py
         DEBUG_HALLO = "Hallo"

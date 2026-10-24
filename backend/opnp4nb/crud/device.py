@@ -262,21 +262,6 @@ async def _start_flow(
     await db.commit()
 
 
-async def _start_user_flow(
-    db: AsyncSession,
-    device: D.Device,
-    work: C.PnpWork,
-    parameters: BaseModel | None = None,
-) -> None:
-    """Legacy set-work path: starts the flow with the same name as the work."""
-    await _start_flow(
-        db,
-        device,
-        crud_flow.flow_for_work(work),
-        {work: parameters} if parameters is not None else None,
-    )
-
-
 async def start_flow_by_user(
     db: AsyncSession,
     device: D.Device,
@@ -340,91 +325,6 @@ async def reset_flow_by_user(
         preferred_username=user.preferred_username,
     )
     result = P.Device.model_validate(device).model_dump(mode="json")
-    return P.return_message(result=result)
-
-
-async def update_device_work_status_byUser(
-    db: AsyncSession,
-    device: D.Device,
-    user: D.User,
-    work: C.PnpWork,
-    verbose: bool = False,
-) -> P.DetailReturn:
-    """
-    update device work check if the user is allowd to change the device using the attached site.
-    It will not overwrite overwrite work if work_status == WORKING.
-    """
-    before_work = f"{device.work}/{device.work_status}"
-
-    if device.work_status == C.PnpWorkStatus.WORKING:
-        raise ChangeError(
-            MSG.DEVICE.WORK_IN_PROGRESS.format(
-                work=device.work, status=device.work_status
-            )
-        )
-    else:
-        await _start_user_flow(db, device, work)
-
-        logger.info(
-            MSG.DEVICE.WORK_SET.format(
-                username=user.preferred_username,
-                serial=device.serial_number,
-                model=device.model_type,
-                before=before_work,
-                work=device.work,
-                status=device.work_status,
-            )
-        )
-    # Result ist nur ein Teil der return_message. mode=json wird gebraucht um alle Objekte die datetime auch als "json/text" auszugeben.
-    result = P.Device.model_validate(device).model_dump(mode="json")
-
-    return P.return_message(result=result)
-
-
-async def set_device_work(
-    db: AsyncSession,
-    device: D.Device,
-    user: D.User,
-    parameters: WP.WorkParameters | None,
-    verbose: bool = False,
-) -> P.DetailReturn:
-    """
-    Sets new work and its parameters on a device via the WorkType discriminator payload.
-    Permission checks (site/work) are done by the caller (router).
-    parameters=None resets the device back to idle (BYE), clearing work_parameters.
-    It will not overwrite work if work_status == WORKING.
-    """
-    before_work = f"{device.work}/{device.work_status}"
-
-    if device.work_status == C.PnpWorkStatus.WORKING:
-        raise ChangeError(
-            MSG.DEVICE.WORK_IN_PROGRESS.format(
-                work=device.work, status=device.work_status
-            )
-        )
-
-    if parameters is None:
-        await crud_flow.clear_device_flow(db, device, commit=False)
-        device.work = C.PnpWork.BYE
-        device.work_parameters = None
-        device.work_status = C.PnpWorkStatus.WAITING
-        await db.commit()
-    else:
-        await _start_user_flow(db, device, parameters.work, parameters)
-
-    logger.info(
-        MSG.DEVICE.WORK_SET.format(
-            username=user.preferred_username,
-            serial=device.serial_number,
-            model=device.model_type,
-            before=before_work,
-            work=device.work,
-            status=device.work_status,
-        )
-    )
-
-    result = P.Device.model_validate(device).model_dump(mode="json")
-
     return P.return_message(result=result)
 
 

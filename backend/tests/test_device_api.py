@@ -174,34 +174,6 @@ async def test_get_device_logs_not_found(client: AsyncClient) -> None:
 
 
 # ──────────────────────────────────────────────
-# 4. PATCH /device/{id}/work/{work} – assign work
-# ──────────────────────────────────────────────
-
-
-async def test_set_work_reload(client: AsyncClient) -> None:
-    response = await client.patch(f"{API}/device/1/work/RELOAD")
-    assert response.status_code == 200
-    data: dict[str, object] = response.json()
-    assert data["detail"]["result"] is not None
-
-
-async def test_set_work_invalid_work(client: AsyncClient) -> None:
-    """Invalid work enum value → 422 (FastAPI path param validation)."""
-    response = await client.patch(f"{API}/device/1/work/INVALID_WORK")
-    assert response.status_code == 422
-
-
-async def test_set_work_not_found(client: AsyncClient) -> None:
-    response = await client.patch(f"{API}/device/99999/work/RELOAD")
-    assert response.status_code == 404
-
-
-async def test_set_work_no_auth(client_no_auth: AsyncClient) -> None:
-    response = await client_no_auth.patch(f"{API}/device/1/work/RELOAD")
-    assert response.status_code == 401
-
-
-# ──────────────────────────────────────────────
 # 4b. /flows and /device/{id}/flow
 # ──────────────────────────────────────────────
 
