@@ -9,7 +9,7 @@ import { useState } from "react";
 import { DELETE, DEVICEINFO, TOPOLOGY } from "../../../constants.js";
 import {
   useDeleteDevicesMutation,
-  useSetDevicesWorkMutation,
+  useSetDevicesFlowMutation,
 } from "../../../store/slices/apiSlice.jsx";
 import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
 import MultiActionDialog from "./dialog_multi.jsx";
@@ -24,7 +24,7 @@ const MultiMenuBar = ({ selected, onDone }) => {
   /* Toolbar shown above the device table once one or more rows are selected.
      Info/Topology set the matching work on every selected device, Delete removes them. */
 
-  const [setDevicesWork, result_setDevicesWork] = useSetDevicesWorkMutation();
+  const [setDevicesFlow, result_setDevicesFlow] = useSetDevicesFlowMutation();
   const [deleteDevices, result_deleteDevices] = useDeleteDevicesMutation();
 
   const [openDialog, setOpenDialog] = useState(false);
@@ -51,9 +51,7 @@ const MultiMenuBar = ({ selected, onDone }) => {
 
     if (option === DEVICEINFO || option === TOPOLOGY) {
       setLastAction("work");
-      await setDevicesWork(
-        selected.map((id) => ({ id, parameters: { work: option } })),
-      );
+      await setDevicesFlow({ flow: option, ids: selected });
     } else if (option === DELETE) {
       setLastAction("delete");
       await deleteDevices(selected);
@@ -71,7 +69,7 @@ const MultiMenuBar = ({ selected, onDone }) => {
 
   // report the result of whichever bulk mutation was triggered last
   const last_result =
-    lastAction === "delete" ? result_deleteDevices : result_setDevicesWork;
+    lastAction === "delete" ? result_deleteDevices : result_setDevicesFlow;
 
   return (
     <>

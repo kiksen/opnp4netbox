@@ -8,20 +8,13 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   DEFAULT_CONFIG,
   DELETE,
-  DEVICEINFO,
-  EXEC,
-  GET_RUNNING,
   IMAGE,
   NETBOX_CONFIG,
-  RELOAD,
-  TOPOLOGY,
-  WORKS_LIST,
-  WRITE_ERASE,
-  WRITE_MEM,
 } from "../../../constants.js";
 import {
   useDeleteDeviceMutation,
-  useSetDeviceWorkMutation,
+  useGetFlowsQuery,
+  useSetDeviceFlowMutation,
 } from "../../../store/slices/apiSlice.jsx";
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
 import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
@@ -29,67 +22,14 @@ import DefaultConfigDialog from "./dialog_config.jsx";
 import ImageUpgradeDialog from "./dialog_image.jsx";
 import OtherDialog from "./dialog_other.jsx";
 
-const options = [
-  {
-    label: "Upgrade firmware",
-    value: IMAGE,
-    needs_netbox: true,
-    divider: true,
-  },
-  // { label: "---1", value: "---1", needs_netbox: false },
-  {
-    label: "Send netbox config",
-    value: NETBOX_CONFIG,
-    needs_netbox: true,
-    divider: false,
-  },
-  {
-    label: "Send config",
-    value: DEFAULT_CONFIG,
-    needs_netbox: false,
-    divider: true,
-  },
-  {
-    label: "Write memory",
-    value: WRITE_MEM,
-    needs_netbox: true,
-    divider: false,
-  },
-  {
-    label: "Write erase",
-    value: WRITE_ERASE,
-    needs_netbox: true,
-    divider: false,
-  },
-  {
-    label: "Get running config",
-    value: GET_RUNNING,
-    needs_netbox: true,
-    divider: true,
-  },
-  // { label: "---2", value: "---2", needs_netbox: false },
-  {
-    label: "Get device information!",
-    value: DEVICEINFO,
-    needs_netbox: false,
-    divider: false,
-  },
-  {
-    label: "Get topology information!",
-    value: TOPOLOGY,
-    needs_netbox: false,
-    divider: true,
-  },
-  // { label: "---3", value: "---3", needs_netbox: false },
-  { label: "Reload device", value: RELOAD, needs_netbox: false, divider: true },
-  // { label: "---4", value: "---4", needs_netbox: false },
-  {
-    label: "Delete device from DB",
-    value: DELETE,
-    needs_netbox: false,
-    divider: false,
-  },
-];
+// Not a flow: removes the device from the database (always shown)
+const DELETE_OPTION = {
+  name: DELETE,
+  label: "Delete device from DB",
+  description:
+    "Device will be deleted from database. If the device contacts opnp4nb again it will be created in the database and also in netbox.",
+  needs_netbox: false,
+};
 
 const ITEM_HEIGHT = 48;
 
@@ -102,9 +42,11 @@ export function LongMenu() {
   const dispatch = useDispatch();
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
   const siteObj = useSelector((state) => state.app.selected_site_obj);
-  const logged_on_user = useSelector((state) => state.app.logged_on_user);
 
-  const [setDeviceWork, result_setDeviceWork] = useSetDeviceWorkMutation();
+  // flows the user may start, already sorted by group and order
+  const { data: flows = [] } = useGetFlowsQuery();
+
+  const [setDeviceFlow, result_setDeviceFlow] = useSetDeviceFlowMutation();
   const [snackBarWorkOpen, setSnackbarWorkOpen] = useState(false);
 
   const [deleteDevice, result_DeleteDevice] = useDeleteDeviceMutation();
@@ -132,11 +74,18 @@ export function LongMenu() {
 
     //console.log("Option ", option);
 
-    /* if clicked option is a pnp work (see constants.py) in opnp4nb backend */
-    if (WORKS_LIST.includes(option)) {
-      setDeviceWork({
+    /* if clicked option is a flow (see GET /flows) in opnp4nb backend */
+    if (flows.some((flow) => flow.name === option)) {
+      // parameters belong to the step with the same name as the flow
+      const step_parameters =
+        Object.keys(parameters).length > 0
+          ? [{ work: option, ...parameters }]
+          : undefined;
+
+      setDeviceFlow({
         id: deviceObj.id,
-        parameters: { work: option, ...parameters },
+        flow: option,
+        parameters: step_parameters,
       }).then((result) => {
         // Show snackbar if user set new work, but an error occured
         if (result.error) {
@@ -182,26 +131,19 @@ export function LongMenu() {
     // Menü ausblenden - egal was geklickt wurde, das Menü oder außerhalb
     setAnchorEl(null);
 
+    // onClose of the MUI menu passes the event, not an option name
+    if (typeof option !== "string") option = null;
+
     setClickedOption(option);
 
     if (option === DEFAULT_CONFIG || option === NETBOX_CONFIG) {
       // Dialog einblenden
       setOpenConfigDialog(true);
-    } else if (
-      option === DELETE ||
-      option === DEVICEINFO ||
-      option === TOPOLOGY ||
-      option == EXEC ||
-      option == RELOAD ||
-      option == WRITE_MEM ||
-      option == WRITE_ERASE ||
-      option == GET_RUNNING
-    ) {
-      // Dialog einblenden
-      setOpenOtherDialog(true);
     } else if (option === IMAGE) {
-      console.log("IMAGE");
       setOpenImageDialog(true);
+    } else if (option) {
+      // all other flows (and DELETE): generic confirmation dialog
+      setOpenOtherDialog(true);
     } else {
       // No option was clicked
       setOpenConfigDialog(false);
@@ -211,10 +153,8 @@ export function LongMenu() {
     }
   };
 
-  const allowed_works = logged_on_user?.role?.works?.map((w) => w.work) ?? [];
-  const visible_options = options.filter(
-    (option) => option.value === DELETE || allowed_works.includes(option.value),
-  );
+  const menu_options = [...flows, DELETE_OPTION];
+  const clicked_flow = menu_options.find((o) => o.name === clicked_option);
 
   return (
     <>
@@ -245,7 +185,12 @@ export function LongMenu() {
         onYes={handleYes}
         onCancel={handleCloseModal}
         clicked_option={clicked_option}
-        device_id={deviceObj?.id}
+        title={
+          clicked_flow
+            ? `${clicked_flow.label}?`
+            : `Unknown option ${clicked_option}`
+        }
+        description={clicked_flow?.description ?? ""}
       />
       <Menu
         id="long-menu"
@@ -255,7 +200,7 @@ export function LongMenu() {
         slotProps={{
           paper: {
             style: {
-              maxHeight: ITEM_HEIGHT * options.length,
+              maxHeight: ITEM_HEIGHT * menu_options.length,
               width: "27ch",
             },
           },
@@ -264,11 +209,15 @@ export function LongMenu() {
           },
         }}
       >
-        {visible_options.map((option, index) => (
+        {menu_options.map((option, index) => (
           <MenuItem
-            key={option.label}
-            onClick={() => handleCloseMenu(option.value)}
-            divider={option.divider}
+            key={option.name}
+            onClick={() => handleCloseMenu(option.name)}
+            // divider before an item if the group changes (DELETE is its own group)
+            divider={
+              index < menu_options.length - 1 &&
+              menu_options[index + 1].group !== option.group
+            }
             disabled={
               deviceObj?.exists_in_netbox == false &&
               option.needs_netbox === true
@@ -281,10 +230,10 @@ export function LongMenu() {
 
       <MutationSnackbar
         open={snackBarWorkOpen}
-        mutation_result={result_setDeviceWork}
+        mutation_result={result_setDeviceFlow}
         success_message=""
         error_message={
-          result_setDeviceWork.error?.data?.detail?.message ?? "Unknown error!"
+          result_setDeviceFlow.error?.data?.detail?.message ?? "Unknown error!"
         }
         severity="error"
         onClose={handleCloseSnackbar}

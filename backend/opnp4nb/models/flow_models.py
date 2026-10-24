@@ -22,6 +22,17 @@ class FlowInfo(BaseModelConfig):
     description: str
     group: C.FlowGroup
     steps: list[C.PnpWork]
+    needs_netbox: bool  # False if every step also runs for devices not in netbox
+
+
+class FlowBulkRequest(BaseModelConfig):
+    """
+    Body of PATCH /device/bulk/flow: start one flow on several devices.
+    """
+
+    flow: C.FlowName
+    ids: list[int]
+    parameters: list[WorkParameters] | None = None
 
 
 class FlowEntry(BaseModelConfig):

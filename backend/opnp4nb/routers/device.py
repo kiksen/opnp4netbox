@@ -18,6 +18,7 @@ from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..models import work_parameter_models as WP
+from ..models.flow_models import FlowBulkRequest
 from ..ports.inventory_port import InventoryPort
 
 device = APIRouter(prefix="/device")
@@ -146,6 +147,35 @@ async def patch_devices(
             )
 
         results.append(result)
+
+    return results
+
+
+@device.patch("/bulk/flow", summary="Start a flow on several devices.")
+async def put_devices_flow(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    request: FlowBulkRequest,
+) -> list[P.DetailReturn]:
+    """
+    Start the same flow on several devices. Each device is checked for site
+    access and started if it is not busy (see start_flow_by_user).
+    """
+
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+    B.require_flow(request.flow, user)
+
+    results: list[P.DetailReturn] = []
+    for device_id in request.ids:
+        device = await B.get_device(db, device_id)
+        B.require_site(device.site, user)
+        results.append(
+            await dev.start_flow_by_user(
+                db, device, user, request.flow, request.parameters
+            )
+        )
 
     return results
 

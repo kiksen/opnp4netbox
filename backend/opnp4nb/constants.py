@@ -88,6 +88,8 @@ class FlowStatus(StrEnum):
 PnpWorkWithoutNetbox = (
     PnpWork.DEVICEINFO,
     PnpWork.DEFAULT_CONFIG,
+    PnpWork.DEVICE_AUTH,
+    PnpWork.TOKEN_AUTH,
     PnpWork.TERMINATE,
     PnpWork.TOPOLOGY,
     PnpWork.WRITE_ERASE,
@@ -181,15 +183,16 @@ def _single(
     min_role: UserRoles | None,
     group: FlowGroup = FlowGroup.INFO,
     order: int = 0,
+    description: str | None = None,
 ) -> FlowDef:
     """
     Shortcut for a flow with exactly one step (`steps=(work,)`); the description
-    is the label. Flows with several steps are written as FlowDef(...) directly.
+    defaults to the label. Flows with several steps are written as FlowDef(...) directly.
     The arguments are the same as the FlowDef fields.
     """
     return FlowDef(
         label=label,
-        description=label,
+        description=description or label,
         steps=(work,),
         min_role=min_role,
         group=group,
@@ -212,9 +215,15 @@ FLOWS: dict[FlowName, FlowDef] = {
         UserRoles.Reloader,
         FlowGroup.INFO,
         1,
+        description="Device will send its information like hostname, version or IP address and opnp4nb will update its database.",
     ),
     FlowName.TOPOLOGY: _single(
-        PnpWork.TOPOLOGY, "Get device topology", UserRoles.Reloader, FlowGroup.INFO, 2
+        PnpWork.TOPOLOGY,
+        "Get device topology",
+        UserRoles.Reloader,
+        FlowGroup.INFO,
+        2,
+        description="Your device will pick up a job to send its topology information.",
     ),
     FlowName.GET_RUNNING: _single(
         PnpWork.GET_RUNNING,
@@ -222,6 +231,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         UserRoles.DefaultConfig,
         FlowGroup.INFO,
         3,
+        description="Your device will pick up a job to send its current running configuration.",
     ),
     FlowName.SH_STACK: _single(
         PnpWork.SH_STACK,
@@ -229,6 +239,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         UserRoles.DefaultConfig,
         FlowGroup.INFO,
         4,
+        description="Your device will pick up a job to send the output of 'show pnp stack-info'.",
     ),
     FlowName.SH_TRUSTPOINTS: _single(
         PnpWork.SH_TRUSTPOINTS,
@@ -236,9 +247,15 @@ FLOWS: dict[FlowName, FlowDef] = {
         UserRoles.DefaultConfig,
         FlowGroup.INFO,
         5,
+        description="Your device will pick up a job to send the output of 'show crypto pki trustpoints'.",
     ),
     FlowName.EXEC: _single(
-        PnpWork.EXEC, "Run show commands", UserRoles.DefaultConfig, FlowGroup.INFO, 6
+        PnpWork.EXEC,
+        "Run show commands",
+        UserRoles.DefaultConfig,
+        FlowGroup.INFO,
+        6,
+        description="Your device will pick up a show exec job. The database will be updated after opnp4nb got the result.",
     ),
     # --- CONFIG ---
     FlowName.DEFAULT_CONFIG: FlowDef(
@@ -263,6 +280,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         UserRoles.Reloader,
         FlowGroup.CONFIG,
         3,
+        description="Your device will pick up a job to save its running configuration to memory (write memory).",
     ),
     # --- MAINTENANCE ---
     FlowName.IMAGE: FlowDef(
@@ -274,7 +292,12 @@ FLOWS: dict[FlowName, FlowDef] = {
         order=1,
     ),
     FlowName.RELOAD: _single(
-        PnpWork.RELOAD, "Reload device", UserRoles.Reloader, FlowGroup.MAINTENANCE, 2
+        PnpWork.RELOAD,
+        "Reload device",
+        UserRoles.Reloader,
+        FlowGroup.MAINTENANCE,
+        2,
+        description="Your device will pick up a reload job.",
     ),
     FlowName.WRITE_ERASE: _single(
         PnpWork.WRITE_ERASE,
@@ -282,6 +305,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         UserRoles.NetboxConfig,
         FlowGroup.MAINTENANCE,
         3,
+        description="Your device will pick up a job to erase its startup configuration (write erase). After the next reload the device starts with an empty configuration!",
     ),
     # --- system only (min_role=None) ---
     FlowName.BACKOFF: _single(PnpWork.BACKOFF, "Backoff", None),

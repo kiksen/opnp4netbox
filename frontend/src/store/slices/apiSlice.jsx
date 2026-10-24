@@ -99,6 +99,7 @@ export const pnpApi = createApi({
     "ExecResults",
     "Configs",
     "Config",
+    "Flows",
   ],
 
   endpoints: (build) => ({
@@ -143,22 +144,34 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Devices"],
     }),
-    // WorkType discriminator pattern: parameters is the work-specific payload
-    // (e.g. { work: "RELOAD", save_config: true }), or null to reset to idle (BYE).
-    setDeviceWork: build.mutation({
-      query: ({ id, parameters }) => ({
-        url: `/device/${id}`,
+    // Flows the logged-on user may start (menu), see GET /flows
+    getFlows: build.query({
+      query: () => `/flows`,
+      providesTags: ["Flows"],
+    }),
+    // parameters: optional list of step parameters, e.g. [{ work: "IMAGE", ... }]
+    setDeviceFlow: build.mutation({
+      query: ({ id, flow, parameters }) => ({
+        url: `/device/${id}/flow/${flow}`,
         method: "PATCH",
-        body: { id, parameters },
+        body: parameters?.length ? parameters : undefined,
       }),
       invalidatesTags: ["Devices"],
     }),
-    setDevicesWork: build.mutation({
-      // work_types: [{ id, parameters }, ...]
-      query: (work_types) => ({
-        url: `/device/bulk`,
+    setDevicesFlow: build.mutation({
+      // start one flow on several devices: { flow, ids, parameters? }
+      query: ({ flow, ids, parameters }) => ({
+        url: `/device/bulk/flow`,
         method: "PATCH",
-        body: work_types,
+        body: { flow, ids, parameters },
+      }),
+      invalidatesTags: ["Devices"],
+    }),
+    // remove the flow of a device and set it back to idle
+    resetDeviceFlow: build.mutation({
+      query: (id) => ({
+        url: `/device/${id}/flow`,
+        method: "DELETE",
       }),
       invalidatesTags: ["Devices"],
     }),
@@ -311,8 +324,10 @@ export const {
   useDeleteDeviceMutation,
   useDeleteDevicesMutation,
   useUpdateDeviceWorkMutation,
-  useSetDeviceWorkMutation,
-  useSetDevicesWorkMutation,
+  useGetFlowsQuery,
+  useSetDeviceFlowMutation,
+  useSetDevicesFlowMutation,
+  useResetDeviceFlowMutation,
   useUpdateDeviceFixMutation,
   useGetDeviceLogsQuery,
   useGetExecResultsQuery,

@@ -221,6 +221,12 @@ async def test_get_flows_lists_only_user_flows_sorted(client: AsyncClient) -> No
     assert positions == sorted(positions)
 
 
+async def test_get_flows_needs_netbox(client: AsyncClient) -> None:
+    flows = {f["name"]: f for f in (await client.get(f"{API}/flows")).json()}
+
+    assert flows["RELOAD"]["needs_netbox"] is False
+
+
 async def test_get_flows_no_auth(client_no_auth: AsyncClient) -> None:
     response = await client_no_auth.get(f"{API}/flows")
     assert response.status_code == 401
@@ -247,6 +253,21 @@ async def test_set_flow_step_not_in_flow(client: AsyncClient) -> None:
         f"{API}/device/1/flow/RELOAD", json=[{"work": "TERMINATE"}]
     )
     assert response.status_code == 400
+
+
+async def test_set_flow_bulk(client: AsyncClient) -> None:
+    response = await client.patch(
+        f"{API}/device/bulk/flow", json={"flow": "RELOAD", "ids": [1]}
+    )
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
+async def test_set_flow_bulk_system_flow_denied(client: AsyncClient) -> None:
+    response = await client.patch(
+        f"{API}/device/bulk/flow", json={"flow": "DAY0", "ids": [1]}
+    )
+    assert response.status_code == 403
 
 
 async def test_delete_flow(client: AsyncClient) -> None:

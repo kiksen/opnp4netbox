@@ -110,17 +110,10 @@ class Device(BaseModelConfig):
     topology: list[dict[str, Any]] | None
 
 
-class Work(BaseModelConfig):
-    id: int
-    work: C.PnpWork
-    description: str
-
-
 class Role(BaseModelConfig):
     id: int
     role: C.UserRoles
     description: str
-    works: List[Work] = []
 
 
 class LoginUser(BaseModel):
