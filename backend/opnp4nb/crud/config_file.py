@@ -31,7 +31,9 @@ def insert_default_interfaces(content: str) -> str:
     interface to its factory state before the following interface config
     is applied on top of it.
     """
-    return re.sub(r"^(interface\s+\S.*)$", r"default \1\n\1", content, flags=re.MULTILINE)
+    return re.sub(
+        r"^(interface\s+\S.*)$", r"default \1\n\1", content, flags=re.MULTILINE
+    )
 
 
 def _check_size(content: str) -> None:

@@ -71,7 +71,8 @@ class PnpWork(StrEnum):
     DEVICE_AUTH = "DEVICE_AUTH"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
-    SHOW_STACK = "SHOW_STACK"
+    SH_STACK = "SH_STACK"
+    SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
 
 
 class FlowStatus(StrEnum):
@@ -99,6 +100,8 @@ class Flow(Enum):
     WRITE_MEM = [PnpWork.WRITE_MEM]
     WRITE_ERASE = [PnpWork.WRITE_ERASE]
     GET_RUNNING = [PnpWork.GET_RUNNING]
+    SH_STACK = [PnpWork.SH_STACK]
+    SH_TRUSTPOINTS = [PnpWork.SH_TRUSTPOINTS]
     CERT_INSTALL = [PnpWork.CERT_INSTALL]
     CERT_REMOVE = [PnpWork.CERT_REMOVE]
 

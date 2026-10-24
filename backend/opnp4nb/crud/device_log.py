@@ -98,6 +98,18 @@ def log_set_work_factory(
             message=MSG.DEVICE.LOG_GET_RUNNING,
             preferred_username=preferred_username,
         ),
+        C.PnpWork.SH_STACK: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_SH_STACK,
+            preferred_username=preferred_username,
+        ),
+        C.PnpWork.SH_TRUSTPOINTS: D.DeviceLog(
+            device_id=device_id,
+            level="Info",
+            message=MSG.DEVICE.LOG_SH_TRUSTPOINTS,
+            preferred_username=preferred_username,
+        ),
     }
 
     return factory[work]

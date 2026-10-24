@@ -160,6 +160,10 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     get_running_work = D.Work(
         work=C.PnpWork.GET_RUNNING, description="Get running config"
     )
+    sh_stack_work = D.Work(work=C.PnpWork.SH_STACK, description="Show PnP stack info")
+    sh_trustpoints_work = D.Work(
+        work=C.PnpWork.SH_TRUSTPOINTS, description="Show crypto PKI trustpoints"
+    )
     write_mem = D.Work(work=C.PnpWork.WRITE_MEM, description="Write running config!")
     write_erase = D.Work(
         work=C.PnpWork.WRITE_ERASE, description="Erase startup config!"
@@ -175,6 +179,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
         exec_work,
         topology_work,
         get_running_work,
+        sh_stack_work,
+        sh_trustpoints_work,
         write_mem,
         write_erase,
     ]
@@ -203,6 +209,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
     await attach_work_to_role(db, default_role, topology_work, verbose)
     await attach_work_to_role(db, default_role, write_mem, verbose)
     await attach_work_to_role(db, default_role, get_running_work, verbose)
+    await attach_work_to_role(db, default_role, sh_stack_work, verbose)
+    await attach_work_to_role(db, default_role, sh_trustpoints_work, verbose)
     # attach_work_to_role(db, default_role, pause_work, verbose)
 
     print("------------------------------------------------------------------")

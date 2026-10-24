@@ -228,6 +228,12 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
             f"Device delivered running config. Got {lines} lines of configuration!"
         )
         await add_exec_result(ctx.db, ctx.device, ctx.data)
+    elif ctx.device.work in (C.PnpWork.SH_STACK, C.PnpWork.SH_TRUSTPOINTS):
+        message = (
+            f"Device delivered '{ctx.data.exec_send}' output "
+            f"({len(ctx.data.received_text.splitlines())} lines)"
+        )
+        await add_exec_result(ctx.db, ctx.device, ctx.data)
     else:
         message = f"Device delivered exec content ({ctx.device.work}): {ctx.data.received_text} (Command: {ctx.data.exec_send})"
 

@@ -64,7 +64,9 @@ async def determine_netbox_scope(ctx: WorkContext[PnpWorkRequest]) -> None:
         raise ValueError(MSG.PNP.NO_SITE_CONFIGURED)
     elif not site_slug and config.NETBOX.DEFAULT_SITE_SLUG:
         logger.warning(
-            MSG.PNP.SITE_SLUG_FALLBACK.format(default_site_slug=config.NETBOX.DEFAULT_SITE_SLUG)
+            MSG.PNP.SITE_SLUG_FALLBACK.format(
+                default_site_slug=config.NETBOX.DEFAULT_SITE_SLUG
+            )
         )
         site_slug = config.NETBOX.DEFAULT_SITE_SLUG
 

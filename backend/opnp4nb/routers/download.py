@@ -37,6 +37,7 @@ download = APIRouter(prefix="/download")
 #         headers={"Content-Disposition": f"filename={filename}"},
 #     )
 
+
 @download.get(
     "/default/{uuid_str}",
     summary="Download endpoint for a pnp deivce. Only used by a device!",
@@ -202,5 +203,3 @@ async def get_netbox_config(
 #         headers=headers,
 #         media_type="application/octet-stream",
 #     )
-
-

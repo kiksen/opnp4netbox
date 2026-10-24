@@ -31,6 +31,8 @@ DEFAULT_FLOW_PARAMS: dict[C.PnpWork, BaseModel] = {
     C.PnpWork.WRITE_MEM: WP.WorkWriteMemParameter(),
     C.PnpWork.WRITE_ERASE: WP.WorkWriteEraseParameter(),
     C.PnpWork.GET_RUNNING: WP.WorkGetRunningParameter(),
+    C.PnpWork.SH_STACK: WP.WorkShStackParameter(),
+    C.PnpWork.SH_TRUSTPOINTS: WP.WorkShTrustpointsParameter(),
     C.PnpWork.CERT_INSTALL: WP.WorkCertInstallParameter(),
     C.PnpWork.CERT_REMOVE: WP.WorkCertRemoveParameter(),
 }

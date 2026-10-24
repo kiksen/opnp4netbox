@@ -140,6 +140,22 @@ class WorkGetRunningParameter(BaseModelConfig):
     work: Literal[C.PnpWork.GET_RUNNING] = C.PnpWork.GET_RUNNING
 
 
+class WorkShStackParameter(BaseModelConfig):
+    """
+    Parameters needed for show pnp stack-info work
+    """
+
+    work: Literal[C.PnpWork.SH_STACK] = C.PnpWork.SH_STACK
+
+
+class WorkShTrustpointsParameter(BaseModelConfig):
+    """
+    Parameters needed for show crypto pki trustpoints work
+    """
+
+    work: Literal[C.PnpWork.SH_TRUSTPOINTS] = C.PnpWork.SH_TRUSTPOINTS
+
+
 class WorkCertInstallParameter(BaseModelConfig):
     """
     Parameters needed for certificate install work (label/uri come from config)
@@ -173,6 +189,8 @@ WorkParameters = Annotated[
     | WorkWriteMemParameter
     | WorkWriteEraseParameter
     | WorkGetRunningParameter
+    | WorkShStackParameter
+    | WorkShTrustpointsParameter
     | WorkCertInstallParameter
     | WorkCertRemoveParameter,
     Field(discriminator="work"),

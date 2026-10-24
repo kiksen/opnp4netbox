@@ -88,6 +88,8 @@ class MSG:
         LOG_CERT_INSTALL = "Device can pick up certificate install job!"
         LOG_CERT_REMOVE = "Device can pick up certificate remove job!"
         LOG_GET_RUNNING = "Device can pick up get running configuration job!"
+        LOG_SH_STACK = "Device can pick up show stack-info job!"
+        LOG_SH_TRUSTPOINTS = "Device can pick up show trustpoints job!"
 
         # routers/device.py
         DEBUG_HALLO = "Hallo"
@@ -142,7 +144,9 @@ class MSG:
         LOG_CREATED = "created config '{name}'"
         LOG_UPDATED = "updated config '{name}'"
         LOG_SET_DEFAULT = "set config '{name}' as default"
-        LOG_SET_DEFAULT_REPLACING = "set config '{name}' as default (replacing '{previous}')"
+        LOG_SET_DEFAULT_REPLACING = (
+            "set config '{name}' as default (replacing '{previous}')"
+        )
         LOG_UNSET_DEFAULT = "removed config '{name}' as default"
         LOG_DELETED = "deleted config '{name}'"
         # routers/download.py
