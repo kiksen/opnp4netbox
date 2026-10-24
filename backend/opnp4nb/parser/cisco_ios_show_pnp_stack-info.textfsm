@@ -1,0 +1,16 @@
+Value CURRENT (\*?)
+Value Required SWITCH (\d+)
+Value ROLE (\S+)
+Value PRIORITY (\d+)
+Value STATE (.+?)
+Value SERIAL (\S+)
+Value MODEL (\S+)
+
+Start
+  ^\s*${CURRENT}${SWITCH}\s+${ROLE}\s+${PRIORITY}\s+${STATE}\s+${SERIAL}\s+${MODEL}\s*$$ -> Record
+  ^\s*Switch#\s+Role
+  ^-+\s*$$
+  ^\s*Current\s*$$
+  ^\S+#.*$$
+  ^\s*$$
+  ^. -> Error
