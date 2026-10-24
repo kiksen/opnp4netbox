@@ -278,3 +278,45 @@ async def fix_lost_devices(
     B.required_minimum_role(db, user, C.UserRoles.Admin)
 
     return await dev.fix_lost_devices(db)
+
+
+@device.patch("/{id}/flow/{flow}", summary="Start a flow on a device.")
+async def put_device_flow(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+    flow: C.FlowName,
+    parameters: list[WP.WorkParameters] | None = None,
+) -> P.DetailReturn:
+    """
+    Start a flow on a device if it is not busy.
+    The optional body holds parameters of single steps (identified by their `work`).
+    """
+
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+    B.require_flow(flow, user)
+
+    return await dev.start_flow_by_user(db, device, user, flow, parameters)
+
+
+@device.delete("/{id}/flow", summary="Remove the flow of a device.")
+async def delete_device_flow(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+) -> P.DetailReturn:
+    """Remove the flow and set the device back to idle (BYE)."""
+
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+
+    return await dev.reset_flow_by_user(db, device, user)

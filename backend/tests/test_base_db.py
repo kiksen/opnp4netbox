@@ -229,3 +229,10 @@ def test_require_flow_system_flow_denied_even_for_admin():
     assert C.FLOWS[C.FlowName.DAY0].min_role is None
     with pytest.raises(PermissionDeniedError):
         B.require_flow(C.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))
+
+
+def test_user_may_start_flow():
+    reloader = _FakeUser(C.UserRoles.Reloader)
+    assert B.user_may_start_flow(C.FlowName.RELOAD, reloader)
+    assert not B.user_may_start_flow(C.FlowName.GET_RUNNING, reloader)
+    assert not B.user_may_start_flow(C.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))

@@ -292,6 +292,15 @@ def require_site(site: D.Site, user: D.User):
         )
 
 
+def user_may_start_flow(flow: C.FlowName, user: D.User) -> bool:
+    """True if the role of the user reaches FlowDef.min_role (never for system flows)."""
+    min_role = C.FLOWS[flow].min_role
+    if min_role is None:
+        return False
+    # same hierarchy check as required_minimum_role (which does not use the db)
+    return user.role.role in C.ROLE_HIERARCHY[: C.ROLE_HIERARCHY.index(min_role) + 1]
+
+
 def require_flow(flow: C.FlowName, user: D.User) -> None:
     """
     Checks whether the user's role is allowed to start the flow (FlowDef.min_role).
@@ -306,8 +315,7 @@ def require_flow(flow: C.FlowName, user: D.User) -> None:
             MSG.BASE.PERMISSION_DENIED_FLOW_SYSTEM.format(flow=flow.value)
         )
 
-    # same hierarchy check as required_minimum_role (which does not use the db)
-    if user.role.role not in C.ROLE_HIERARCHY[: C.ROLE_HIERARCHY.index(min_role) + 1]:
+    if not user_may_start_flow(flow, user):
         raise PermissionDeniedError(
             MSG.BASE.PERMISSION_DENIED_FLOW.format(
                 username=user.preferred_username,

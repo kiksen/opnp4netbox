@@ -23,6 +23,7 @@ from .routers.config_file import config_file
 from .routers.device import device
 from .routers.devicetype import devicetype
 from .routers.download import download
+from .routers.flow import flows
 from .routers.info import info
 from .routers.login import login
 from .routers.pnp import pnp
@@ -168,6 +169,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(login)
     api_v1.include_router(device)
     api_v1.include_router(devicetype)
+    api_v1.include_router(flows)
     api_v1.include_router(site)
     api_v1.include_router(user)
     api_v1.include_router(roles)

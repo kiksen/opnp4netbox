@@ -1,7 +1,9 @@
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
+from pydantic import BaseModel
 from sqlalchemy import distinct, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,8 +12,9 @@ from sqlalchemy.orm import selectinload
 from .. import constants as C
 from ..config import config
 from ..crud import base as B
+from ..crud import device_log as devlog
 from ..crud import flow as crud_flow
-from ..exceptions import ChangeError, NotFoundError
+from ..exceptions import ChangeError, NotFoundError, WrongValueError
 from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
@@ -238,27 +241,106 @@ async def update_device_work_status(
     # - not needed - will cause reload of *.sites *.role.works -> await db.refresh(device)
 
 
-async def _start_user_flow(
+async def _start_flow(
     db: AsyncSession,
     device: D.Device,
-    work: C.PnpWork,
-    parameters: WP.WorkParameters | None = None,
+    flow_name: C.FlowName,
+    step_parameters: Mapping[C.PnpWork, BaseModel] | None = None,
 ) -> None:
     """
-    Starts the flow belonging to `work` on the device (permission already checked).
+    Starts the flow on the device (permission already checked).
     The device picks up the first step with its next WORK-REQUEST.
-    `parameters` are given to the step of that work, the other steps use the defaults.
+    `step_parameters` are given to the steps of that work, the others use the defaults.
     """
-    flow_name = crud_flow.flow_for_work(work)
-    step_parameters = {work: parameters} if parameters is not None else None
     flow = await crud_flow.set_device_flow(
         db, device, flow_name, step_parameters, commit=False
     )
     step = flow.current
-    device.work = step.work if step else work
+    device.work = step.work if step else C.PnpWork.BYE
     device.work_parameters = step.parameters if step else None
     device.work_status = C.PnpWorkStatus.WAITING
     await db.commit()
+
+
+async def _start_user_flow(
+    db: AsyncSession,
+    device: D.Device,
+    work: C.PnpWork,
+    parameters: BaseModel | None = None,
+) -> None:
+    """Legacy set-work path: starts the flow with the same name as the work."""
+    await _start_flow(
+        db,
+        device,
+        crud_flow.flow_for_work(work),
+        {work: parameters} if parameters is not None else None,
+    )
+
+
+async def start_flow_by_user(
+    db: AsyncSession,
+    device: D.Device,
+    user: D.User,
+    flow_name: C.FlowName,
+    parameters: Sequence[WP.WorkParameters] | None = None,
+) -> P.DetailReturn:
+    """
+    Starts a flow on a device. `parameters` holds the parameters of single steps
+    (each identified by its `work`); steps without parameters use the defaults.
+    Permission checks (site/flow) are done by the caller (router).
+    It will not overwrite a running flow / work (ChangeError).
+    """
+    steps = C.FLOWS[flow_name].steps
+    step_parameters: dict[C.PnpWork, BaseModel] = {}
+    for p in parameters or []:
+        if p.work not in steps:
+            raise WrongValueError(
+                MSG.FLOW.STEP_NOT_IN_FLOW.format(
+                    work=p.work.value,
+                    flow=flow_name.value,
+                    steps=[w.value for w in steps],
+                )
+            )
+        step_parameters[p.work] = p
+
+    await _start_flow(db, device, flow_name, step_parameters)
+
+    await devlog.add_log_device_id(
+        db,
+        device.id,
+        MSG.FLOW.STARTED_BY_USER.format(
+            flow=flow_name.value, username=user.preferred_username
+        ),
+        preferred_username=user.preferred_username,
+    )
+    result = P.Device.model_validate(device).model_dump(mode="json")
+    return P.return_message(result=result)
+
+
+async def reset_flow_by_user(
+    db: AsyncSession, device: D.Device, user: D.User
+) -> P.DetailReturn:
+    """Removes the flow of the device and sets it back to idle (BYE)."""
+    if device.work_status == C.PnpWorkStatus.WORKING:
+        raise ChangeError(
+            MSG.DEVICE.WORK_IN_PROGRESS.format(
+                work=device.work, status=device.work_status
+            )
+        )
+    await crud_flow.clear_device_flow(db, device, commit=False)
+    device.work = C.PnpWork.BYE
+    device.work_parameters = None
+    device.work_status = C.PnpWorkStatus.WAITING
+    await db.commit()
+
+    await devlog.add_log_device_id(
+        db,
+        device.id,
+        MSG.FLOW.RESET_BY_USER.format(username=user.preferred_username),
+        preferred_username=user.preferred_username,
+    )
+    result = P.Device.model_validate(device).model_dump(mode="json")
+    return P.return_message(result=result)
 
 
 async def update_device_work_status_byUser(

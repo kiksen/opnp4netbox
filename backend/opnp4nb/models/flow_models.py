@@ -12,6 +12,18 @@ class BaseModelConfig(BaseModel):
     model_config = {"from_attributes": True, "populate_by_name": True}
 
 
+class FlowInfo(BaseModelConfig):
+    """
+    A flow a user may start (GET /flows). Used to build the menu in the UI.
+    """
+
+    name: C.FlowName
+    label: str
+    description: str
+    group: C.FlowGroup
+    steps: list[C.PnpWork]
+
+
 class FlowEntry(BaseModelConfig):
     """
     API-Schema eines Flow-Schritts (ORM: database_models.FlowEntry)

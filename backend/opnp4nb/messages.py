@@ -103,6 +103,9 @@ class MSG:
         NOT_FOUND = "Unknown flow '{name}'. Available: {available}"
         IN_PROGRESS = "Device {serial} is still busy: {work}->{status}, flow {flow}: {flow_status}"
         SET = "Flow {flow} set for device {serial}"
+        STARTED_BY_USER = "Flow {flow} started by {username}"
+        RESET_BY_USER = "Flow removed by {username}, device resets to idle"
+        STEP_NOT_IN_FLOW = "Parameters for {work} given, but flow {flow} has no such step. Steps: {steps}"
         CLEARED = "Flow removed from device {serial}"
 
     class SITE:

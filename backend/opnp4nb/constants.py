@@ -140,26 +140,61 @@ class FlowName(StrEnum):
     CERT_REMOVE = "CERT_REMOVE"
 
 
+class FlowGroup(StrEnum):
+    """Menu group of a flow. The order of the members is the order in the menu."""
+
+    INFO = "INFO"
+    CONFIG = "CONFIG"
+    MAINTENANCE = "MAINTENANCE"
+
+
 @dataclass(frozen=True)
 class FlowDef:
     """
     Definition of a flow: its ordered steps and who may start it.
-    min_role=None -> started by the system only (not by a user, not in menus).
-    Otherwise the user needs at least this role (see ROLE_HIERARCHY).
+
+    A frozen dataclass (and not a pydantic model) on purpose: this is fixed
+    configuration written in code below (FLOWS), never parsed from user input,
+    so it needs no validation/serialization, should be immutable and keeps
+    constants.py free of pydantic. The API schema is flow_models.FlowInfo.
+
+    label / description: texts for the UI.
+    steps:               works the device runs, in this order.
+    min_role:            None -> started by the system only (not by a user, not in
+                         the menu). Otherwise the user needs at least this role
+                         (see ROLE_HIERARCHY, checked by crud/base.py).
+    group / order:       menu only. Groups are separated by a divider (order of
+                         the FlowGroup members), order sorts within a group.
     """
 
     label: str
     description: str
     steps: tuple[PnpWork, ...]
     min_role: UserRoles | None = None
-
-    @property
-    def user_triggerable(self) -> bool:
-        return self.min_role is not None
+    group: FlowGroup = FlowGroup.INFO
+    order: int = 0
 
 
-def _single(work: PnpWork, label: str, min_role: UserRoles | None) -> FlowDef:
-    return FlowDef(label=label, description=label, steps=(work,), min_role=min_role)
+def _single(
+    work: PnpWork,
+    label: str,
+    min_role: UserRoles | None,
+    group: FlowGroup = FlowGroup.INFO,
+    order: int = 0,
+) -> FlowDef:
+    """
+    Shortcut for a flow with exactly one step (`steps=(work,)`); the description
+    is the label. Flows with several steps are written as FlowDef(...) directly.
+    The arguments are the same as the FlowDef fields.
+    """
+    return FlowDef(
+        label=label,
+        description=label,
+        steps=(work,),
+        min_role=min_role,
+        group=group,
+        order=order,
+    )
 
 
 FLOWS: dict[FlowName, FlowDef] = {
@@ -170,50 +205,88 @@ FLOWS: dict[FlowName, FlowDef] = {
         description="Provisioning of a new device",
         steps=(PnpWork.DEVICEINFO, PnpWork.CERT_INSTALL, PnpWork.DEVICE_AUTH),
     ),
+    # --- INFO ---
     FlowName.DEVICEINFO: _single(
-        PnpWork.DEVICEINFO, "Get device information", UserRoles.Reloader
+        PnpWork.DEVICEINFO,
+        "Get device information",
+        UserRoles.Reloader,
+        FlowGroup.INFO,
+        1,
     ),
-    FlowName.IMAGE: FlowDef(
-        label="Load image",
-        description="Load image and refresh device information",
-        steps=(PnpWork.IMAGE, PnpWork.DEVICEINFO),
-        min_role=UserRoles.Updater,
+    FlowName.TOPOLOGY: _single(
+        PnpWork.TOPOLOGY, "Get device topology", UserRoles.Reloader, FlowGroup.INFO, 2
+    ),
+    FlowName.GET_RUNNING: _single(
+        PnpWork.GET_RUNNING,
+        "Get running config",
+        UserRoles.DefaultConfig,
+        FlowGroup.INFO,
+        3,
+    ),
+    FlowName.SH_STACK: _single(
+        PnpWork.SH_STACK,
+        "Show PnP stack info",
+        UserRoles.DefaultConfig,
+        FlowGroup.INFO,
+        4,
+    ),
+    FlowName.SH_TRUSTPOINTS: _single(
+        PnpWork.SH_TRUSTPOINTS,
+        "Show crypto PKI trustpoints",
+        UserRoles.DefaultConfig,
+        FlowGroup.INFO,
+        5,
+    ),
+    FlowName.EXEC: _single(
+        PnpWork.EXEC, "Run show commands", UserRoles.DefaultConfig, FlowGroup.INFO, 6
+    ),
+    # --- CONFIG ---
+    FlowName.DEFAULT_CONFIG: FlowDef(
+        label="Load default configuration",
+        description="Load the default configuration",
+        steps=(PnpWork.DEVICE_AUTH, PnpWork.DEFAULT_CONFIG),
+        min_role=UserRoles.DefaultConfig,
+        group=FlowGroup.CONFIG,
+        order=1,
     ),
     FlowName.NETBOX_CONFIG: FlowDef(
         label="Load netbox configuration",
         description="Load the configuration rendered from netbox",
         steps=(PnpWork.DEVICE_AUTH, PnpWork.NETBOX_CONFIG),
         min_role=UserRoles.NetboxConfig,
-    ),
-    FlowName.DEFAULT_CONFIG: FlowDef(
-        label="Load default configuration",
-        description="Load the default configuration",
-        steps=(PnpWork.DEVICE_AUTH, PnpWork.DEFAULT_CONFIG),
-        min_role=UserRoles.DefaultConfig,
-    ),
-    FlowName.BACKOFF: _single(PnpWork.BACKOFF, "Backoff", None),
-    FlowName.BYE: _single(PnpWork.BYE, "Bye", None),
-    FlowName.EXEC: _single(PnpWork.EXEC, "Run show commands", UserRoles.DefaultConfig),
-    FlowName.RELOAD: _single(PnpWork.RELOAD, "Reload device", UserRoles.Reloader),
-    FlowName.TERMINATE: _single(PnpWork.TERMINATE, "Terminate PnP", None),
-    FlowName.TOPOLOGY: _single(
-        PnpWork.TOPOLOGY, "Get device topology", UserRoles.Reloader
+        group=FlowGroup.CONFIG,
+        order=2,
     ),
     FlowName.WRITE_MEM: _single(
-        PnpWork.WRITE_MEM, "Write running config!", UserRoles.Reloader
+        PnpWork.WRITE_MEM,
+        "Write running config!",
+        UserRoles.Reloader,
+        FlowGroup.CONFIG,
+        3,
+    ),
+    # --- MAINTENANCE ---
+    FlowName.IMAGE: FlowDef(
+        label="Load image",
+        description="Load image and refresh device information",
+        steps=(PnpWork.IMAGE, PnpWork.DEVICEINFO),
+        min_role=UserRoles.Updater,
+        group=FlowGroup.MAINTENANCE,
+        order=1,
+    ),
+    FlowName.RELOAD: _single(
+        PnpWork.RELOAD, "Reload device", UserRoles.Reloader, FlowGroup.MAINTENANCE, 2
     ),
     FlowName.WRITE_ERASE: _single(
-        PnpWork.WRITE_ERASE, "Erase startup config!", UserRoles.NetboxConfig
+        PnpWork.WRITE_ERASE,
+        "Erase startup config!",
+        UserRoles.NetboxConfig,
+        FlowGroup.MAINTENANCE,
+        3,
     ),
-    FlowName.GET_RUNNING: _single(
-        PnpWork.GET_RUNNING, "Get running config", UserRoles.DefaultConfig
-    ),
-    FlowName.SH_STACK: _single(
-        PnpWork.SH_STACK, "Show PnP stack info", UserRoles.DefaultConfig
-    ),
-    FlowName.SH_TRUSTPOINTS: _single(
-        PnpWork.SH_TRUSTPOINTS, "Show crypto PKI trustpoints", UserRoles.DefaultConfig
-    ),
+    # --- system only (min_role=None) ---
+    FlowName.BACKOFF: _single(PnpWork.BACKOFF, "Backoff", None),
+    FlowName.BYE: _single(PnpWork.BYE, "Bye", None),
+    FlowName.TERMINATE: _single(PnpWork.TERMINATE, "Terminate PnP", None),
     FlowName.CERT_INSTALL: _single(PnpWork.CERT_INSTALL, "Install certificate", None),
     FlowName.CERT_REMOVE: _single(PnpWork.CERT_REMOVE, "Remove certificate", None),
 }

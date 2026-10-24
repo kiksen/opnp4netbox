@@ -202,6 +202,60 @@ async def test_set_work_no_auth(client_no_auth: AsyncClient) -> None:
 
 
 # ──────────────────────────────────────────────
+# 4b. /flows and /device/{id}/flow
+# ──────────────────────────────────────────────
+
+
+async def test_get_flows_lists_only_user_flows_sorted(client: AsyncClient) -> None:
+    response = await client.get(f"{API}/flows")
+    assert response.status_code == 200
+    flows = response.json()
+    names = [f["name"] for f in flows]
+
+    assert "RELOAD" in names
+    assert "DAY0" not in names  # system flow
+    assert "BYE" not in names
+
+    groups = [g.value for g in C.FlowGroup]
+    positions = [groups.index(f["group"]) for f in flows]
+    assert positions == sorted(positions)
+
+
+async def test_get_flows_no_auth(client_no_auth: AsyncClient) -> None:
+    response = await client_no_auth.get(f"{API}/flows")
+    assert response.status_code == 401
+
+
+async def test_set_flow_reload(client: AsyncClient) -> None:
+    response = await client.patch(f"{API}/device/1/flow/RELOAD")
+    assert response.status_code == 200
+    assert response.json()["detail"]["result"] is not None
+
+
+async def test_set_flow_system_flow_denied(client: AsyncClient) -> None:
+    response = await client.patch(f"{API}/device/1/flow/DAY0")
+    assert response.status_code == 403
+
+
+async def test_set_flow_unknown_flow(client: AsyncClient) -> None:
+    response = await client.patch(f"{API}/device/1/flow/NOPE")
+    assert response.status_code == 422
+
+
+async def test_set_flow_step_not_in_flow(client: AsyncClient) -> None:
+    response = await client.patch(
+        f"{API}/device/1/flow/RELOAD", json=[{"work": "TERMINATE"}]
+    )
+    assert response.status_code == 400
+
+
+async def test_delete_flow(client: AsyncClient) -> None:
+    await client.patch(f"{API}/device/1/flow/RELOAD")
+    response = await client.delete(f"{API}/device/1/flow")
+    assert response.status_code == 200
+
+
+# ──────────────────────────────────────────────
 # 5. DELETE /device/{id} – delete device
 # ──────────────────────────────────────────────
 
