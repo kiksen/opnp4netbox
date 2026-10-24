@@ -87,7 +87,10 @@ class PnpWorkRequest(BaseModelConfig):
         default=None,
         validation_alias=AliasPath("pnp", "info", "deviceId", "macAddress"),
     )
+
+    # fields not from the original request
     ip_address: str = Field(default="0.0.0.0")
+    is_https: bool = Field(default=False)
 
     @computed_field
     @property

@@ -396,3 +396,25 @@ async def test_new_device_gets_day0_flow(
     finally:
         await db_session.delete(device)
         await db_session.commit()
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_known_device_over_http_gets_day0_without_flow(
+    create_client: AsyncClient,
+    flow_device: D.Device,
+    db_session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_netbox_scope(ctx: Any) -> None:
+        pass
+
+    monkeypatch.setattr(pnp_router, "determine_netbox_scope", no_netbox_scope)
+
+    # flow of the fixture is done -> http device is switched to DAY0
+    for entry in flow_device.flow_run.entries:
+        entry.status = C.FlowStatus.FINISHED
+    await db_session.commit()
+
+    await _send_work_request(create_client)
+    assert flow_device.flow_run.name == "DAY0"
+    assert flow_device.work == C.PnpWork.DEVICEINFO

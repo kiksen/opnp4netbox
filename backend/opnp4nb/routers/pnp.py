@@ -8,7 +8,7 @@ from ..config import config
 from ..crud import device_log as devlog
 from ..crud import system_log
 from ..crud.device import (
-    add_device,
+    create_device_if_needed,
     exists_device,
     update_device,
     update_device_work_status,
@@ -95,9 +95,16 @@ async def post_work_request(
         raw_xml = xmltodict.parse(xml_str)
         pnp_request = PnpWorkRequest.model_validate(raw_xml)
         pnp_request.ip_address = _set_ip_address(request)
+        pnp_request.is_https = request.url.scheme == "https"
     except ValidationError as e:
         logger.debug(e)
         raise WrongValueError(f"{e}")
+
+    print(
+        request.headers.get("x-forwarded-proto", "nix"),
+        "<<<<<>>>>>",
+        request.url.scheme,
+    )
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
     if device:
@@ -105,8 +112,19 @@ async def post_work_request(
         device.auth_required = pnp_request.auth_required
 
     # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, ersten Schritt von DAY0 anfordern
-    if not device:
-        device = await add_device(db, pnp_request.create_device())
+    # wenn kein https läuft, dann auch den 0day zero flow starten damit das Zertifikat installiert wird und die Verbindung auf https umstellt
+    # ist ein Flow offen (pending/running) oder das Gerät beschäftigt, wird nicht auf DAY0 umgestellt
+
+    # es gibt ein device + (der status is working ODER flow_run ist gesetzt und der flow_run.status is pending oder running, also nicht fertig)
+    flow_active = device is not None and (
+        device.work_status == C.PnpWorkStatus.WORKING
+        or (
+            device.flow_run is not None
+            and device.flow_run.status in (C.FlowStatus.PENDING, C.FlowStatus.RUNNING)
+        )
+    )
+    if not device or (not pnp_request.is_https and not flow_active):
+        device = await create_device_if_needed(db, pnp_request.create_device())
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
         # neues Gerät durchläuft DAY0; der erste Schritt startet gleich hier
