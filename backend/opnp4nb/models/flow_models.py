@@ -1,7 +1,32 @@
+from dataclasses import dataclass
+from enum import StrEnum
+
 from pydantic import BaseModel
 
 from .. import constants as C
 from .work_parameter_models import WorkParameters
+
+
+class FlowName(StrEnum):
+    DEVICEINFO = "DEVICEINFO"
+    # Flow for new devices (WORK-REQUEST path A)
+    DAY0 = "DAY0"
+    IMAGE = "IMAGE"
+    NETBOX_CONFIG = "NETBOX_CONFIG"
+    DEFAULT_CONFIG = "DEFAULT_CONFIG"
+    BACKOFF = "BACKOFF"
+    BYE = "BYE"
+    EXEC = "EXEC"
+    RELOAD = "RELOAD"
+    TERMINATE = "TERMINATE"
+    TOPOLOGY = "TOPOLOGY"
+    WRITE_MEM = "WRITE_MEM"
+    WRITE_ERASE = "WRITE_ERASE"
+    GET_RUNNING = "GET_RUNNING"
+    SH_STACK = "SH_STACK"
+    SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
+    CERT_INSTALL = "CERT_INSTALL"
+    CERT_REMOVE = "CERT_REMOVE"
 
 
 class BaseModelConfig(BaseModel):
@@ -17,10 +42,10 @@ class FlowInfo(BaseModelConfig):
     A flow a user may start (GET /flows). Used to build the menu in the UI.
     """
 
-    name: C.FlowName
+    name: FlowName
     label: str
     description: str
-    group: C.FlowGroup
+    group: FlowGroup
     steps: list[C.PnpWork]
     needs_netbox: bool  # False if every step also runs for devices not in netbox
 
@@ -30,7 +55,7 @@ class FlowBulkRequest(BaseModelConfig):
     Body of PATCH /device/bulk/flow: start one flow on several devices.
     """
 
-    flow: C.FlowName
+    flow: FlowName
     ids: list[int]
     parameters: list[WorkParameters] | None = None
 
@@ -59,3 +84,187 @@ class FlowRun(BaseModelConfig):
     name: str  # z. B. "DAY0"
     status: C.FlowStatus
     entries: list[FlowEntry]
+
+
+class FlowGroup(StrEnum):
+    """Menu group of a flow. The order of the members is the order in the menu."""
+
+    IMAGE = "IMAGE"
+    FACTS = "FACTS"
+    CONFIG = "CONFIG"
+    DEVICE = "DEVICE"
+
+
+@dataclass(frozen=True)
+class FlowDef:
+    """
+    Definition of a flow: its ordered steps and who may start it.
+
+    A frozen dataclass (and not a pydantic model) on purpose: this is fixed
+    configuration written in code below (FLOWS), never parsed from user input,
+    so it needs no validation/serialization, should be immutable and keeps
+    constants.py free of pydantic. The API schema is flow_models.FlowInfo.
+
+    label/description:  texts for the UI.
+    steps:              works the device runs, in this order.
+    min_role:           None -> started by the system only (not by a user, not in
+                        the menu). Otherwise the user needs at least this role
+                        (see ROLE_HIERARCHY, checked by crud/base.py).
+    needs_netbox:       False -> the flow also runs for devices that do not exist in
+                        netbox (yet). True -> the device must exist in netbox, the
+                        menu disables the flow otherwise.
+    group / order:      menu only. Groups are separated by a divider (order of
+                        the FlowGroup members), order sorts within a group.
+    """
+
+    label: str
+    description: str
+    steps: tuple[C.PnpWork, ...]
+    min_role: C.UserRoles | None = None
+    group: FlowGroup = FlowGroup.DEVICE
+    order: int = 0
+    needs_netbox: bool = True
+
+
+FLOWS: dict[FlowName, FlowDef] = {
+    # DEVICEINFO must be the first step of DAY0: its response handler creates the
+    # device in netbox (exists_in_netbox = True), which the following steps need.
+    FlowName.DAY0: FlowDef(
+        label="Day 0",
+        description="Provisioning of a new device",
+        steps=(C.PnpWork.DEVICEINFO, C.PnpWork.CERT_INSTALL, C.PnpWork.DEVICE_AUTH),
+        needs_netbox=False,
+        min_role=None,
+    ),
+    FlowName.SH_STACK: FlowDef(
+        label="Show PnP stack info",
+        description="Your device will pick up a job to send the output of 'show pnp stack-info'.",
+        steps=(C.PnpWork.SH_STACK,),
+        min_role=None,
+    ),
+    FlowName.SH_TRUSTPOINTS: FlowDef(
+        label="Show crypto PKI trustpoints",
+        description="Your device will pick up a job to send the output of 'show crypto pki trustpoints'.",
+        steps=(C.PnpWork.SH_TRUSTPOINTS,),
+        min_role=None,
+    ),
+    FlowName.BACKOFF: FlowDef(
+        label="Backoff",
+        description="Backoff",
+        steps=(C.PnpWork.BACKOFF,),
+        min_role=None,
+        needs_netbox=False,
+    ),
+    FlowName.BYE: FlowDef(
+        label="Bye",
+        description="Bye",
+        steps=(C.PnpWork.BYE,),
+        min_role=None,
+        needs_netbox=False,
+    ),
+    FlowName.TERMINATE: FlowDef(
+        label="Terminate PnP",
+        description="Terminate PnP",
+        steps=(C.PnpWork.TERMINATE,),
+        min_role=None,
+        needs_netbox=False,
+    ),
+    FlowName.CERT_INSTALL: FlowDef(
+        label="Install certificate",
+        description="Install certificate",
+        steps=(C.PnpWork.CERT_INSTALL,),
+        min_role=None,
+        needs_netbox=False,
+    ),
+    FlowName.CERT_REMOVE: FlowDef(
+        label="Remove certificate",
+        description="Remove certificate",
+        steps=(C.PnpWork.CERT_REMOVE,),
+        min_role=None,
+        needs_netbox=False,
+    ),
+    # --- MAINTENANCE ---
+    FlowName.IMAGE: FlowDef(
+        label="Upgrade firmware",
+        description="Load image and refresh device information",
+        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.IMAGE, C.PnpWork.DEVICEINFO),
+        min_role=C.UserRoles.Updater,
+        group=FlowGroup.IMAGE,
+        order=1,
+    ),
+    # --- FACTS ---
+    FlowName.DEVICEINFO: FlowDef(
+        label="Get device information",
+        description="Device will send its information like hostname, version or IP address and opnp4nb will update its database.",
+        steps=(C.PnpWork.DEVICEINFO,),
+        min_role=C.UserRoles.Reloader,
+        group=FlowGroup.FACTS,
+        order=1,
+        needs_netbox=False,
+    ),
+    FlowName.TOPOLOGY: FlowDef(
+        label="Get device topology",
+        description="Your device will pick up a job to send its topology information.",
+        steps=(C.PnpWork.TOPOLOGY,),
+        min_role=C.UserRoles.Reloader,
+        group=FlowGroup.FACTS,
+        order=2,
+        needs_netbox=False,
+    ),
+    FlowName.GET_RUNNING: FlowDef(
+        label="Get running config",
+        description="Your device will pick up a job to send its current running configuration.",
+        steps=(C.PnpWork.GET_RUNNING,),
+        min_role=C.UserRoles.DefaultConfig,
+        group=FlowGroup.FACTS,
+        order=3,
+    ),
+    # --- CONFIG ---
+    FlowName.NETBOX_CONFIG: FlowDef(
+        label="Load netbox configuration",
+        description="Load the configuration rendered from netbox",
+        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.NETBOX_CONFIG),
+        min_role=C.UserRoles.NetboxConfig,
+        group=FlowGroup.CONFIG,
+        order=1,
+        needs_netbox=True,
+    ),
+    FlowName.DEFAULT_CONFIG: FlowDef(
+        label="Load default configuration",
+        description="Load the default configuration",
+        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.DEFAULT_CONFIG),
+        min_role=C.UserRoles.DefaultConfig,
+        group=FlowGroup.CONFIG,
+        order=2,
+        needs_netbox=False,
+    ),
+    FlowName.WRITE_MEM: FlowDef(
+        label="Write running config!",
+        description="Your device will pick up a job to save its running configuration to memory (write memory).",
+        steps=(C.PnpWork.WRITE_MEM,),
+        min_role=C.UserRoles.Reloader,
+        group=FlowGroup.CONFIG,
+        order=3,
+        needs_netbox=False,
+    ),
+    # --- DEVICE ---
+    FlowName.RELOAD: FlowDef(
+        label="Reload device",
+        description="Your device will pick up a reload job.",
+        steps=(C.PnpWork.RELOAD,),
+        min_role=C.UserRoles.Reloader,
+        group=FlowGroup.DEVICE,
+        order=1,
+        needs_netbox=False,
+    ),
+    FlowName.WRITE_ERASE: FlowDef(
+        label="Erase startup config!",
+        description="Your device will pick up a job to erase its startup configuration (write erase). After the next reload the device starts with an empty configuration!",
+        steps=(C.PnpWork.WRITE_ERASE,),
+        min_role=C.UserRoles.NetboxConfig,
+        group=FlowGroup.DEVICE,
+        order=2,
+        needs_netbox=False,
+    ),
+    # --- system only (min_role=None) ---
+}

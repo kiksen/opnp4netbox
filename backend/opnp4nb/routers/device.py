@@ -17,7 +17,7 @@ from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..models import work_parameter_models as WP
-from ..models.flow_models import FlowBulkRequest
+from ..models.flow_models import FlowBulkRequest, FlowName
 
 device = APIRouter(prefix="/device")
 
@@ -210,7 +210,7 @@ async def put_device_flow(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     id: int,
-    flow: C.FlowName,
+    flow: FlowName,
     parameters: list[WP.WorkParameters] | None = None,
 ) -> P.DetailReturn:
     """
