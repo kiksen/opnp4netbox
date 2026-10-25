@@ -366,6 +366,32 @@ async def test_request_while_working_releases_step_for_retry(
 
 
 @pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize(
+    ("flow", "work", "status"),
+    [
+        (C.FlowName.GET_RUNNING, C.PnpWork.GET_RUNNING, C.PnpWorkStatus.WAITING),
+        (C.FlowName.TOPOLOGY, C.PnpWork.TOPOLOGY, C.PnpWorkStatus.WORKING),
+    ],
+)
+async def test_flow_needs_netbox_decides_pickup(
+    create_client: AsyncClient,
+    flow_device: D.Device,
+    db_session,
+    flow: C.FlowName,
+    work: C.PnpWork,
+    status: C.PnpWorkStatus,
+) -> None:
+    """Without netbox only flows with needs_netbox=False are handed out."""
+    flow_device.exists_in_netbox = False
+    await crud_flow.set_device_flow(db_session, flow_device, flow)
+
+    await _send_work_request(create_client)
+
+    assert flow_device.work_status == status
+    assert flow_device.work == work
+
+
+@pytest.mark.asyncio(loop_scope="session")
 async def test_new_device_gets_day0_flow(
     create_client: AsyncClient, db_session, monkeypatch: pytest.MonkeyPatch
 ) -> None:

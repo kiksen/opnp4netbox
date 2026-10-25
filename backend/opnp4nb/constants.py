@@ -84,21 +84,6 @@ class FlowStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
-# Which work can run even if device.exists_in_netbox == false, since Netbox is not needed for that
-PnpWorkWithoutNetbox = (
-    PnpWork.DEVICEINFO,
-    PnpWork.DEFAULT_CONFIG,
-    PnpWork.DEVICE_AUTH,
-    PnpWork.TOKEN_AUTH,
-    PnpWork.TERMINATE,
-    PnpWork.TOPOLOGY,
-    PnpWork.WRITE_ERASE,
-    PnpWork.RELOAD,
-    PnpWork.CERT_INSTALL,
-    PnpWork.CERT_REMOVE,
-)
-
-
 class UserRoles(Enum):
     Admin = "Admin"
     DefaultConfig = "DefaultConfig"
@@ -165,6 +150,9 @@ class FlowDef:
     min_role:            None -> started by the system only (not by a user, not in
                          the menu). Otherwise the user needs at least this role
                          (see ROLE_HIERARCHY, checked by crud/base.py).
+    needs_netbox:        False -> the flow also runs for devices that do not exist in
+                         netbox (yet). True -> the device must exist in netbox, the
+                         menu disables the flow otherwise.
     group / order:       menu only. Groups are separated by a divider (order of
                          the FlowGroup members), order sorts within a group.
     """
@@ -175,6 +163,7 @@ class FlowDef:
     min_role: UserRoles | None = None
     group: FlowGroup = FlowGroup.INFO
     order: int = 0
+    needs_netbox: bool = True
 
 
 def _single(
@@ -184,6 +173,7 @@ def _single(
     group: FlowGroup = FlowGroup.INFO,
     order: int = 0,
     description: str | None = None,
+    needs_netbox: bool = True,
 ) -> FlowDef:
     """
     Shortcut for a flow with exactly one step (`steps=(work,)`); the description
@@ -197,6 +187,7 @@ def _single(
         min_role=min_role,
         group=group,
         order=order,
+        needs_netbox=needs_netbox,
     )
 
 
@@ -207,6 +198,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         label="Day 0",
         description="Provisioning of a new device",
         steps=(PnpWork.DEVICEINFO, PnpWork.CERT_INSTALL, PnpWork.DEVICE_AUTH),
+        needs_netbox=False,
     ),
     # --- INFO ---
     FlowName.DEVICEINFO: _single(
@@ -216,6 +208,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         FlowGroup.INFO,
         1,
         description="Device will send its information like hostname, version or IP address and opnp4nb will update its database.",
+        needs_netbox=False,
     ),
     FlowName.TOPOLOGY: _single(
         PnpWork.TOPOLOGY,
@@ -224,6 +217,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         FlowGroup.INFO,
         2,
         description="Your device will pick up a job to send its topology information.",
+        needs_netbox=False,
     ),
     FlowName.GET_RUNNING: _single(
         PnpWork.GET_RUNNING,
@@ -265,6 +259,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         min_role=UserRoles.DefaultConfig,
         group=FlowGroup.CONFIG,
         order=1,
+        needs_netbox=False,
     ),
     FlowName.NETBOX_CONFIG: FlowDef(
         label="Load netbox configuration",
@@ -298,6 +293,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         FlowGroup.MAINTENANCE,
         2,
         description="Your device will pick up a reload job.",
+        needs_netbox=False,
     ),
     FlowName.WRITE_ERASE: _single(
         PnpWork.WRITE_ERASE,
@@ -306,13 +302,20 @@ FLOWS: dict[FlowName, FlowDef] = {
         FlowGroup.MAINTENANCE,
         3,
         description="Your device will pick up a job to erase its startup configuration (write erase). After the next reload the device starts with an empty configuration!",
+        needs_netbox=False,
     ),
     # --- system only (min_role=None) ---
-    FlowName.BACKOFF: _single(PnpWork.BACKOFF, "Backoff", None),
-    FlowName.BYE: _single(PnpWork.BYE, "Bye", None),
-    FlowName.TERMINATE: _single(PnpWork.TERMINATE, "Terminate PnP", None),
-    FlowName.CERT_INSTALL: _single(PnpWork.CERT_INSTALL, "Install certificate", None),
-    FlowName.CERT_REMOVE: _single(PnpWork.CERT_REMOVE, "Remove certificate", None),
+    FlowName.BACKOFF: _single(PnpWork.BACKOFF, "Backoff", None, needs_netbox=False),
+    FlowName.BYE: _single(PnpWork.BYE, "Bye", None, needs_netbox=False),
+    FlowName.TERMINATE: _single(
+        PnpWork.TERMINATE, "Terminate PnP", None, needs_netbox=False
+    ),
+    FlowName.CERT_INSTALL: _single(
+        PnpWork.CERT_INSTALL, "Install certificate", None, needs_netbox=False
+    ),
+    FlowName.CERT_REMOVE: _single(
+        PnpWork.CERT_REMOVE, "Remove certificate", None, needs_netbox=False
+    ),
 }
 
 

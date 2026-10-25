@@ -35,7 +35,7 @@ async def get_flows(
             description=flow.description,
             group=flow.group,
             steps=list(flow.steps),
-            needs_netbox=any(w not in C.PnpWorkWithoutNetbox for w in flow.steps),
+            needs_netbox=flow.needs_netbox,
         )
         for name, flow in allowed
     ]

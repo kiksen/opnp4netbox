@@ -43,9 +43,11 @@ pnp = APIRouter(prefix="/pnp")
 
 def _device_ready_for_work(device: Device) -> bool:
     """
-    A device can receive new work if it exists in netbox or the work task can be executed without netbox.
+    A device can receive new work if it exists in netbox or its flow can run without netbox.
     """
-    return device.exists_in_netbox or device.work in C.PnpWorkWithoutNetbox
+    if device.exists_in_netbox or device.flow_run is None:
+        return True
+    return not C.FLOWS[C.FlowName(device.flow_run.name)].needs_netbox
 
 
 def _set_ip_address(request: Request):
