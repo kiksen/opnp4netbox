@@ -415,11 +415,9 @@ async def test_new_device_gets_day0_flow(
         flow = device.flow_run
         assert flow.name == "DAY0"
         assert device.work == C.PnpWork.DEVICEINFO
-        assert [e.status for e in flow.entries] == [
-            C.FlowStatus.RUNNING,
-            C.FlowStatus.PENDING,
-            C.FlowStatus.PENDING,
-        ]
+        assert [e.status for e in flow.entries] == [C.FlowStatus.RUNNING] + [
+            C.FlowStatus.PENDING
+        ] * (len(flow.entries) - 1)
 
         # any successful response finishes the running step
         response_xml = (
@@ -433,7 +431,7 @@ async def test_new_device_gets_day0_flow(
 
         # next request takes the second DAY0 step
         await create_client.post("/pnp/WORK-REQUEST", content=xml)
-        assert device.work == C.PnpWork.CERT_INSTALL
+        assert device.work == FM.FLOWS[FM.FlowName.DAY0].steps[1]
         assert flow.entries[1].status == C.FlowStatus.RUNNING
     finally:
         await db_session.delete(device)

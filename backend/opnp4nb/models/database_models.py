@@ -222,7 +222,7 @@ class FlowRun(Base):
             return C.FlowStatus.FAILED
         if C.FlowStatus.CANCELLED in states:
             return C.FlowStatus.CANCELLED
-        if states == {C.FlowStatus.FINISHED}:
+        if states <= {C.FlowStatus.FINISHED, C.FlowStatus.SKIPPED}:
             return C.FlowStatus.FINISHED
         return C.FlowStatus.RUNNING
 
@@ -256,6 +256,21 @@ class FlowRun(Base):
         if entry is not None:
             entry.status = C.FlowStatus.RUNNING
         return entry
+
+    def skip_pending(self, work: C.PnpWork) -> bool:
+        """Überspringt den ersten noch nicht gestarteten Schritt mit diesem work."""
+        entry = next(
+            (
+                e
+                for e in self.entries
+                if e.work == work and e.status == C.FlowStatus.PENDING
+            ),
+            None,
+        )
+        if entry is None:
+            return False
+        entry.status = C.FlowStatus.SKIPPED
+        return True
 
     def reset_running(self) -> None:
         """Gibt einen ausgegebenen, aber nicht beantworteten Schritt wieder frei (Retry)."""

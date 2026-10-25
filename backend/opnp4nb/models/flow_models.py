@@ -131,7 +131,12 @@ FLOWS: dict[FlowName, FlowDef] = {
     FlowName.DAY0: FlowDef(
         label="Day 0",
         description="Provisioning of a new device",
-        steps=(C.PnpWork.DEVICEINFO, C.PnpWork.CERT_INSTALL, C.PnpWork.DEVICE_AUTH),
+        steps=(
+            C.PnpWork.DEVICEINFO,
+            C.PnpWork.SH_TRUSTPOINTS,
+            C.PnpWork.CERT_INSTALL,
+            C.PnpWork.DEVICE_AUTH,
+        ),
         needs_netbox=False,
         min_role=None,
     ),

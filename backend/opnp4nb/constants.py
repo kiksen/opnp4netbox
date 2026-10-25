@@ -32,6 +32,7 @@ class URN(StrEnum):
     INFO = (
         "urn:cisco:pnp:work-info"  # same value as BYE: BYE is an alias of this member
     )
+
     EXEC = "urn:cisco:pnp:cli-exec"
     CAPABILITY = "urn:cisco:pnp:capability"
     BACKOFF = "urn:cisco:pnp:backoff"
@@ -85,6 +86,7 @@ class FlowStatus(StrEnum):
     FINISHED = "finished"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    SKIPPED = "skipped"  # not needed, e.g. the certificate is already installed
 
 
 class UserRoles(Enum):

@@ -9,6 +9,7 @@ from ..crud import system_log as system_log
 from ..crud.exec_result import add_exec_result
 from ..crud.flow import set_device_flow
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
+from ..helper.trustpoints import parse_trustpoints
 from ..messages import MSG
 from ..models import flow_models as FM
 from ..models import work_parameter_models as WP
@@ -237,7 +238,19 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
             f"Device delivered running config. Got {lines} lines of configuration!"
         )
         await add_exec_result(ctx.db, ctx.device, ctx.data)
-    elif ctx.device.work in (C.PnpWork.SH_STACK, C.PnpWork.SH_TRUSTPOINTS):
+    elif ctx.device.work == C.PnpWork.SH_TRUSTPOINTS:
+        label = config.CA_TRUSTPOINT_LABEL
+        trustpoints = parse_trustpoints(ctx.data.received_text)
+        if label in trustpoints:
+            message = f"Trustpoint '{label}' found ({len(trustpoints)} trustpoints)"
+            # nothing to install: skip the certificate install step of the flow
+            flow = ctx.device.flow_run
+            if flow is not None and flow.skip_pending(C.PnpWork.CERT_INSTALL):
+                message += ", certificate install skipped"
+        else:
+            message = f"Trustpoint '{label}' not found (trustpoints: {', '.join(trustpoints) or 'none'})"
+        await add_exec_result(ctx.db, ctx.device, ctx.data)
+    elif ctx.device.work == C.PnpWork.SH_STACK:
         message = (
             f"Device delivered '{ctx.data.exec_send}' output "
             f"({len(ctx.data.received_text.splitlines())} lines)"

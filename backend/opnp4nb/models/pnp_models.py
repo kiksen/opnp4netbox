@@ -27,6 +27,8 @@ type ResponseUrn = Literal[
     "urn:cisco:pnp:topology",
     "urn:cisco:pnp:device-setup",
     "urn:cisco:pnp:certificate-install",
+    "urn:cisco:pnp:device-auth",
+    "urn:cisco:pnp:token-auth",
 ]
 
 type RequestUrn = Literal["urn:cisco:pnp:work-info"]

@@ -60,12 +60,13 @@ async def test_build_flow_day0_uses_default_params():
     run = crud.build_flow(FM.FlowName.DAY0)
 
     assert run.name == "DAY0"
-    assert [e.position for e in run.entries] == [0, 1, 2]
+    assert [e.position for e in run.entries] == list(range(len(run.entries)))
     assert [e.work for e in run.entries] == list(FM.FLOWS[FM.FlowName.DAY0].steps)
     assert all(e.status == C.FlowStatus.PENDING for e in run.entries)
     assert run.entries[0].parameters == {"work": "DEVICEINFO"}
     # DEVICE_AUTH has no parameter class
-    assert run.entries[2].parameters is None
+    device_auth = next(e for e in run.entries if e.work == C.PnpWork.DEVICE_AUTH)
+    assert device_auth.parameters is None
     assert run.status == C.FlowStatus.PENDING
 
 
@@ -97,10 +98,9 @@ async def test_status_logic_happy_path():
 
     run.finish_current()
     assert run.current is run.entries[1]
-    run.start_next()
-    run.finish_current()
-    run.start_next()
-    run.finish_current()
+    for _ in run.entries[1:]:
+        run.start_next()
+        run.finish_current()
 
     assert run.current is None
     assert run.status == C.FlowStatus.FINISHED
@@ -111,11 +111,9 @@ async def test_fail_current_cancels_rest():
     run.start_next()
     run.fail_current()
 
-    assert [e.status for e in run.entries] == [
-        C.FlowStatus.FAILED,
-        C.FlowStatus.CANCELLED,
-        C.FlowStatus.CANCELLED,
-    ]
+    assert [e.status for e in run.entries] == [C.FlowStatus.FAILED] + [
+        C.FlowStatus.CANCELLED
+    ] * (len(run.entries) - 1)
     assert run.status == C.FlowStatus.FAILED
     assert run.current is None
 
@@ -224,7 +222,8 @@ async def test_clear_device_flow_removes_entries(db_session, device):
 
     assert device.flow_run is None
     assert await _count(db_session, D.FlowRun) == runs_before - 1
-    assert await _count(db_session, D.FlowEntry) == entries_before - 3
+    day0_steps = len(FM.FLOWS[FM.FlowName.DAY0].steps)
+    assert await _count(db_session, D.FlowEntry) == entries_before - day0_steps
 
 
 async def test_delete_device_removes_flow(db_session, device):
@@ -236,7 +235,8 @@ async def test_delete_device_removes_flow(db_session, device):
     await db_session.commit()
 
     assert await _count(db_session, D.FlowRun) == runs_before - 1
-    assert await _count(db_session, D.FlowEntry) == entries_before - 3
+    day0_steps = len(FM.FLOWS[FM.FlowName.DAY0].steps)
+    assert await _count(db_session, D.FlowEntry) == entries_before - day0_steps
 
 
 async def test_status_changes_are_persisted(db_session, device):
@@ -251,8 +251,7 @@ async def test_status_changes_are_persisted(db_session, device):
     assert [e.status for e in schema.entries] == [
         C.FlowStatus.FINISHED,
         C.FlowStatus.RUNNING,
-        C.FlowStatus.PENDING,
-    ]
+    ] + [C.FlowStatus.PENDING] * (len(schema.entries) - 2)
     assert schema.status == C.FlowStatus.RUNNING
 
 
