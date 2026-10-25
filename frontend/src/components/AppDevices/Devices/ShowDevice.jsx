@@ -1,6 +1,7 @@
 import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
 import HotelIcon from "@mui/icons-material/Hotel";
 import KeyIcon from "@mui/icons-material/Key";
 import Box from "@mui/material/Box";
@@ -19,6 +20,47 @@ export const onlyXL = {
   display: { xs: "none", xl: "table-cell" },
 };
 
+const WORK_LABELS = {
+  DEVICEINFO: "Get device info!",
+  IMAGE: "Send firmware",
+  NETBOX_CONFIG: "Send netbox config",
+  DEFAULT_CONFIG: "Send default config",
+  RELOAD: "Reload device!",
+  BACKOFF: "BACKOFF",
+  BYE: "Bye!",
+  TERMINATE: "Terminate pnp!",
+  EXEC: "get show cdp!",
+  TOPOLOGY: "get topology!",
+  GET_RUNNING: "get running!",
+  WRITE_MEM: "write memory!",
+  WRITE_ERASE: "write erase!",
+  TOKEN_AUTH: "token auth",
+  DEVICE_AUTH: "device auth",
+  CERT_INSTALL: "install certificate",
+  CERT_REMOVE: "remove certificate",
+  SH_STACK: "show stack info",
+  SH_TRUSTPOINTS: "show trustpoints",
+};
+
+const WORK_COLORS = {
+  DEVICEINFO: "success",
+  TOPOLOGY: "success",
+  SH_STACK: "success",
+  SH_TRUSTPOINTS: "success",
+  IMAGE: "warning",
+  DEFAULT_CONFIG: "primary",
+  NETBOX_CONFIG: "primary",
+  BACKOFF: "action",
+  BYE: "primary",
+  RELOAD: "warning",
+  CERT_INSTALL: "info",
+  CERT_REMOVE: "info",
+  TOKEN_AUTH: "secondary",
+  DEVICE_AUTH: "secondary",
+};
+
+const AUTH_WORKS = ["TOKEN_AUTH", "DEVICE_AUTH"];
+
 const ShowDevice = ({ device, checked = false, onCheckClick }) => {
   /* Shows one device table entry */
 
@@ -26,76 +68,29 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
 
   const dispatch = useDispatch();
 
-  const date = new Date(device.last_seen.slice(0, 23)); // Entfernt die überschüssigen Mikrosekunden
-
-  const datePart = date.toLocaleDateString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-  });
-  const timePart = date.toLocaleTimeString("de-DE", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-
   const handleClickTableLine = () => {
     dispatch(setDeviceObj(device));
   };
 
-  let current_work = device.work;
-  switch (current_work) {
-    case "DEVICEINFO":
-      current_work = "Get device info!";
-      break;
+  const flow = device.flow_run;
+  const entries = flow?.entries ?? [];
+  // current step = first step still to do (same rule as FlowRun.current in the backend)
+  const current_index = entries.findIndex((e) =>
+    ["PENDING", "RUNNING"].includes(e.status),
+  );
+  const failed_entry = entries.find((e) => e.status === "FAILED");
+  const flow_failed = flow?.status === "FAILED";
 
-    case "IMAGE":
-      current_work = "Send firmware";
-      break;
-    case "NETBOX_CONFIG":
-      current_work = "Send netbox config";
-      break;
-    case "DEFAULT_CONFIG":
-      current_work = "Send default config";
-      break;
-    case "RELOAD":
-      current_work = "Reload device!";
-      break;
-    case "BACKOFF":
-      current_work = "BACKOFF";
-      break;
-    case "BYE":
-      current_work = "Bye!";
-      break;
-    case "TERMINATE":
-      current_work = "Terminate pnp!";
-      break;
-    case "EXEC":
-      current_work = "get show cdp!";
-      break;
-    case "TOPOLOGY":
-      current_work = "get topology!";
-      break;
-    case "GET_RUNNING":
-      current_work = "get running!";
-      break;
-    case "WRITE_MEM":
-      current_work = "write memory!";
-      break;
-    case "WRITE_ERASE":
-      current_work = "write erase!";
-      break;
-    case "TOKEN_AUTH":
-      current_work = "token auth";
-      break;
-    case "DEVICE_AUTH":
-      current_work = "device auth";
-      break;
-    default:
-      current_work = "work not found!";
+  const work_label = (work) => WORK_LABELS[work] ?? work;
+
+  let current_work = work_label(device.work);
+  if (flow_failed && failed_entry) {
+    current_work = `Failed: ${work_label(failed_entry.work)}`;
+  } else if (current_index >= 0 && entries.length > 1) {
+    current_work = `${current_work} (${current_index + 1}/${entries.length})`;
   }
 
   // auth works get a key icon in the label, the chip icon slot shows the work status
-  const AUTH_WORKS = ["TOKEN_AUTH", "DEVICE_AUTH"];
   const chip_label = AUTH_WORKS.includes(device.work) ? (
     <Box
       component="span"
@@ -107,6 +102,29 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
   ) : (
     current_work
   );
+
+  const status_tooltip = (
+    <Box>
+      <div>
+        {device.work_status === "WORKING"
+          ? "Device is processing work"
+          : "Waiting for device to pick up work"}
+      </div>
+      {flow && (
+        <>
+          <div>
+            Flow {flow.name}: {flow.status}
+          </div>
+          {entries.map((e) => (
+            <div key={e.id}>
+              {e.position + 1}. {work_label(e.work)}: {e.status}
+            </div>
+          ))}
+        </>
+      )}
+    </Box>
+  );
+
   //console.log(device);
   return (
     <>
@@ -150,48 +168,24 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
         </TableCell>
         {/* https://mui.com/material-ui/icons/#SvgIconsColor.js */}
         <TableCell>
-          <Chip
-            variant="filled"
-            size="medium"
-            label={chip_label}
-            icon={
-              {
-                ["WAITING"]: (
-                  <Tooltip title="Waiting for device to pick up work">
-                    <HotelIcon />
-                  </Tooltip>
-                ),
-                ["WORKING"]: (
-                  <Tooltip title="Device is processing work">
-                    <AutorenewRoundedIcon />
-                  </Tooltip>
-                ),
-              }[device.work_status]
-            }
-            color={
-              {
-                ["DEVICEINFO"]: "success",
-                ["TOPOLOGY"]: "success",
-                ["IMAGE"]: "warning",
-                ["DEFAULT_CONFIG"]: "primary",
-                ["NETBOX_CONFIG"]: "primary",
-                ["BACKOFF"]: "action",
-                ["BYE"]: "primary",
-                ["RELOAD"]: "warning",
-                ["TOKEN_AUTH"]: "secondary",
-                ["DEVICE_AUTH"]: "secondary",
-              }[device.work]
-            }
-          />
+          <Tooltip title={status_tooltip}>
+            <Chip
+              variant="filled"
+              size="medium"
+              label={chip_label}
+              icon={
+                flow_failed ? (
+                  <ErrorOutlinedIcon />
+                ) : device.work_status === "WORKING" ? (
+                  <AutorenewRoundedIcon />
+                ) : (
+                  <HotelIcon />
+                )
+              }
+              color={flow_failed ? "error" : WORK_COLORS[device.work]}
+            />
+          </Tooltip>
         </TableCell>
-
-        {/* <TableCell>
-          {device.work_status == "WAITING" ? (
-            <HotelIcon />
-          ) : (
-            <AutorenewRoundedIcon />
-          )}
-        </TableCell> */}
 
         <TableCell>
           <LongMenu />
