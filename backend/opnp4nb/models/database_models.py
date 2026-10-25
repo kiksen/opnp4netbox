@@ -20,6 +20,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .. import constants as C
 from ..helper.print import print as print
+from . import flow_models as FM
 from . import pydantic_models as P
 
 
@@ -165,7 +166,7 @@ class FlowRun(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # Name der Vorlage aus C.FLOWS, z. B. "DAY0"
+    # Name der Vorlage aus FM.FLOWS, z. B. "DAY0"
     name: Mapped[str] = mapped_column(String(50), nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
@@ -187,13 +188,13 @@ class FlowRun(Base):
         return f"FlowRun({self.id}, {self.name}, entries={len(self.entries)})"
 
     @classmethod
-    def from_template(cls, flow: C.FlowName) -> "FlowRun":
-        """Neuen Run aus einer Vorlage (z. B. C.FlowName.DAY0) bauen."""
+    def from_template(cls, flow: FM.FlowName) -> "FlowRun":
+        """Neuen Run aus einer Vorlage (z. B. FM.FlowName.DAY0) bauen."""
         return cls(
             name=flow.value,
             entries=[
                 FlowEntry(position=i, work=w, status=C.FlowStatus.PENDING)
-                for i, w in enumerate(C.FLOWS[flow].steps)
+                for i, w in enumerate(FM.FLOWS[flow].steps)
             ],
         )
 

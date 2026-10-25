@@ -11,6 +11,7 @@ from opnp4nb.crud import device as dev
 from opnp4nb.crud import user as U
 from opnp4nb.main import app
 from opnp4nb.models import database_models as D
+from opnp4nb.models import flow_models as FM
 from opnp4nb.models import pydantic_models as P
 
 logger = logging.getLogger(__name__)
@@ -186,7 +187,7 @@ async def test_get_flows_lists_only_user_flows_sorted(client: AsyncClient) -> No
     assert "DAY0" not in names  # system flow
     assert "BYE" not in names
 
-    groups = [g.value for g in C.FlowGroup]
+    groups = [g.value for g in FM.FlowGroup]
     positions = [groups.index(f["group"]) for f in flows]
     assert positions == sorted(positions)
 

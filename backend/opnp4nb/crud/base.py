@@ -14,6 +14,7 @@ from ..exceptions import NotFoundError, PermissionDeniedError
 from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
+from ..models import flow_models as FM
 
 
 class GetUserType(enum.Enum):
@@ -292,16 +293,16 @@ def require_site(site: D.Site, user: D.User):
         )
 
 
-def user_may_start_flow(flow: C.FlowName, user: D.User) -> bool:
+def user_may_start_flow(flow: FM.FlowName, user: D.User) -> bool:
     """True if the role of the user reaches FlowDef.min_role (never for system flows)."""
-    min_role = C.FLOWS[flow].min_role
+    min_role = FM.FLOWS[flow].min_role
     if min_role is None:
         return False
     # same hierarchy check as required_minimum_role (which does not use the db)
     return user.role.role in C.ROLE_HIERARCHY[: C.ROLE_HIERARCHY.index(min_role) + 1]
 
 
-def require_flow(flow: C.FlowName, user: D.User) -> None:
+def require_flow(flow: FM.FlowName, user: D.User) -> None:
     """
     Checks whether the user's role is allowed to start the flow (FlowDef.min_role).
 
@@ -309,7 +310,7 @@ def require_flow(flow: C.FlowName, user: D.User) -> None:
         PermissionDeniedError: If the flow is system-only (min_role=None) or the
             role of the user is below min_role.
     """
-    min_role = C.FLOWS[flow].min_role
+    min_role = FM.FLOWS[flow].min_role
     if min_role is None:
         raise PermissionDeniedError(
             MSG.BASE.PERMISSION_DENIED_FLOW_SYSTEM.format(flow=flow.value)

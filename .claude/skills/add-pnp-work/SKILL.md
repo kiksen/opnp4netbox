@@ -34,12 +34,12 @@ realen Ablauf, wie `WRITE_MEM`/`GET_RUNNING` eingeführt wurden
 6. **`backend/opnp4nb/crud/device_log.py`** — Eintrag `C.PnpWork.XXX: D.DeviceLog(...)`
    in `log_set_work_factory`.
 7. **`backend/opnp4nb/messages.py`** — passende `MSG.DEVICE.LOG_XXX`-Meldung.
-8. **`backend/opnp4nb/constants.py`** (`FlowName` + `FLOWS`) — Flow mit dem
+8. **`backend/opnp4nb/models/flow_models.py`** (`FlowName` + `FLOWS`) — Flow mit dem
    **gleichen Namen** wie der Work anlegen (`FlowName.XXX` und
-   `FLOWS[FlowName.XXX] = FlowDef(...)`, für einen Ein-Schritt-Flow `_single(...)`).
+   `FLOWS[FlowName.XXX] = FlowDef(...)`, bei einem Ein-Schritt-Flow mit `steps=(PnpWork.XXX,)`).
    `min_role` legt fest, ab welcher Rolle (`ROLE_HIERARCHY`) ein User den Flow
    starten darf; `None` = nur das System startet ihn. Ohne diesen Schritt kann
-   kein User den Work auslösen (`flow_for_work` findet keinen Flow).
+   kein User den Work auslösen (es gibt keinen Flow dafür).
    Die Standard-Parameter des Steps stehen in `DEFAULT_FLOW_PARAMS` (`crud/flow.py`).
 9. **`backend/alembic/versions/`** — Migration erzeugen, falls neue
    DB-Spalten/Tabellen nötig sind (z.B. wie bei `ExecResult`).
@@ -63,5 +63,5 @@ realen Ablauf, wie `WRITE_MEM`/`GET_RUNNING` eingeführt wurden
 ## Berechtigungen
 
 `backend/opnp4nb/crud/base.py::require_flow` liest `FLOWS[flow].min_role` aus
-`constants.py`. Es gibt keine `Work`-Tabelle und kein Seeding mehr; ein Codeschritt
+`models/flow_models.py`. Es gibt keine `Work`-Tabelle und kein Seeding mehr; ein Codeschritt
 ist nur das `FlowDef` aus Schritt 8.

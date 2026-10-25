@@ -11,6 +11,7 @@ from opnp4nb.crud import device_log as devlog
 from opnp4nb.crud import flow as crud_flow
 from opnp4nb.exceptions import ChangeError, NotFoundError
 from opnp4nb.models import database_models as D
+from opnp4nb.models import flow_models as FM
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -197,7 +198,7 @@ async def test_device_work_follows_flow(device, db_session):
     assert device.work_status == C.PnpWorkStatus.WAITING
     assert device.work_parameters is None
 
-    await crud_flow.set_device_flow(db_session, device, C.FlowName.RELOAD)
+    await crud_flow.set_device_flow(db_session, device, FM.FlowName.RELOAD)
     assert device.work == C.PnpWork.RELOAD
     assert device.work_status == C.PnpWorkStatus.WAITING
 
@@ -213,14 +214,14 @@ async def test_device_work_follows_flow(device, db_session):
 
 async def test_start_flow_by_user_blocks_when_working(device, db_session, admin_user):
     """ChangeError wenn work_status == WORKING."""
-    await crud_flow.set_device_flow(db_session, device, C.FlowName.RELOAD)
+    await crud_flow.set_device_flow(db_session, device, FM.FlowName.RELOAD)
     device.flow_run.start_next()
     await db_session.commit()
     assert device.work_status == C.PnpWorkStatus.WORKING
 
     with pytest.raises(ChangeError):
         await crud.start_flow_by_user(
-            db_session, device, admin_user, C.FlowName.DEFAULT_CONFIG
+            db_session, device, admin_user, FM.FlowName.DEFAULT_CONFIG
         )
 
 
@@ -229,7 +230,7 @@ async def test_start_flow_by_user_success(device, db_session, admin_user):
     assert device.work_status == C.PnpWorkStatus.WAITING  # pre-condition
 
     result = await crud.start_flow_by_user(
-        db_session, device, admin_user, C.FlowName.RELOAD
+        db_session, device, admin_user, FM.FlowName.RELOAD
     )
     assert device.flow_run.name == "RELOAD"
     assert device.work == C.PnpWork.RELOAD
@@ -240,7 +241,7 @@ async def test_start_flow_by_user_success(device, db_session, admin_user):
 async def test_start_flow_by_user_multi_step_flow(device, db_session, admin_user):
     """NETBOX_CONFIG ist ein Flow: der erste Schritt (DEVICE_AUTH) wird angefordert."""
     await crud.start_flow_by_user(
-        db_session, device, admin_user, C.FlowName.NETBOX_CONFIG
+        db_session, device, admin_user, FM.FlowName.NETBOX_CONFIG
     )
     assert device.flow_run.name == "NETBOX_CONFIG"
     assert [e.work for e in device.flow_run.entries] == [

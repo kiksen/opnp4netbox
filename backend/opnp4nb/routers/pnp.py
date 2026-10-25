@@ -20,6 +20,7 @@ from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
+from ..models import flow_models as FM
 from ..models.database_models import Device
 
 # from ..models.pnp_models import WorkResponseData
@@ -47,7 +48,7 @@ def _device_ready_for_work(device: Device) -> bool:
     """
     if device.exists_in_netbox or device.flow_run is None:
         return True
-    return not C.FLOWS[C.FlowName(device.flow_run.name)].needs_netbox
+    return not FM.FLOWS[FM.FlowName(device.flow_run.name)].needs_netbox
 
 
 def _set_ip_address(request: Request):
@@ -128,7 +129,7 @@ async def post_work_request(
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
         # neues Gerät durchläuft DAY0; der erste Schritt startet gleich hier
-        flow = await set_device_flow(db, device, C.FlowName.DAY0, commit=False)
+        flow = await set_device_flow(db, device, FM.FlowName.DAY0, commit=False)
         flow.start_next()
         await touch_device(
             ctx.db, ctx.device, pnp_request.ip_address, pnp_request.correlator

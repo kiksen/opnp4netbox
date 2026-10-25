@@ -2,10 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from .. import constants as C
 from ..authenticate import authenticate_user
 from ..crud import base as B
 from ..models import database_models as D
+from ..models import flow_models as FM
 from ..models.flow_models import FlowInfo
 
 flows = APIRouter(prefix="/flows")
@@ -21,11 +21,11 @@ async def get_flows(
 ) -> list[FlowInfo]:
     allowed = [
         (name, flow)
-        for name, flow in C.FLOWS.items()
+        for name, flow in FM.FLOWS.items()
         if B.user_may_start_flow(name, user)
     ]
     # group order = order of the FlowGroup members
-    groups = list(C.FlowGroup)
+    groups = list(FM.FlowGroup)
     allowed.sort(key=lambda item: (groups.index(item[1].group), item[1].order))
 
     return [

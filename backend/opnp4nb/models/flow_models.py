@@ -16,7 +16,6 @@ class FlowName(StrEnum):
     DEFAULT_CONFIG = "DEFAULT_CONFIG"
     BACKOFF = "BACKOFF"
     BYE = "BYE"
-    EXEC = "EXEC"
     RELOAD = "RELOAD"
     TERMINATE = "TERMINATE"
     TOPOLOGY = "TOPOLOGY"
@@ -27,6 +26,15 @@ class FlowName(StrEnum):
     SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
+
+
+class FlowGroup(StrEnum):
+    """Menu group of a flow. The order of the members is the order in the menu."""
+
+    IMAGE = "IMAGE"
+    FACTS = "FACTS"
+    CONFIG = "CONFIG"
+    DEVICE = "DEVICE"
 
 
 class BaseModelConfig(BaseModel):
@@ -47,7 +55,7 @@ class FlowInfo(BaseModelConfig):
     description: str
     group: FlowGroup
     steps: list[C.PnpWork]
-    needs_netbox: bool  # False if every step also runs for devices not in netbox
+    needs_netbox: bool  # False if the flow also runs for devices not in netbox
 
 
 class FlowBulkRequest(BaseModelConfig):
@@ -86,15 +94,6 @@ class FlowRun(BaseModelConfig):
     entries: list[FlowEntry]
 
 
-class FlowGroup(StrEnum):
-    """Menu group of a flow. The order of the members is the order in the menu."""
-
-    IMAGE = "IMAGE"
-    FACTS = "FACTS"
-    CONFIG = "CONFIG"
-    DEVICE = "DEVICE"
-
-
 @dataclass(frozen=True)
 class FlowDef:
     """
@@ -102,14 +101,14 @@ class FlowDef:
 
     A frozen dataclass (and not a pydantic model) on purpose: this is fixed
     configuration written in code below (FLOWS), never parsed from user input,
-    so it needs no validation/serialization, should be immutable and keeps
-    constants.py free of pydantic. The API schema is flow_models.FlowInfo.
+    so it needs no validation/serialization and should be immutable.
+    The API schema is FlowInfo.
 
     label/description:  texts for the UI.
     steps:              works the device runs, in this order.
     min_role:           None -> started by the system only (not by a user, not in
                         the menu). Otherwise the user needs at least this role
-                        (see ROLE_HIERARCHY, checked by crud/base.py).
+                        (see C.ROLE_HIERARCHY, checked by crud/base.py).
     needs_netbox:       False -> the flow also runs for devices that do not exist in
                         netbox (yet). True -> the device must exist in netbox, the
                         menu disables the flow otherwise.

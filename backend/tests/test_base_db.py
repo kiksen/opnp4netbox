@@ -9,6 +9,7 @@ from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.exceptions import NotFoundError, PermissionDeniedError
 from opnp4nb.models import database_models as D
+from opnp4nb.models import flow_models as FM
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -209,28 +210,28 @@ class _FakeUser:
 
 
 def test_require_flow_ok_for_admin():
-    B.require_flow(C.FlowName.NETBOX_CONFIG, _FakeUser(C.UserRoles.Admin))
+    B.require_flow(FM.FlowName.NETBOX_CONFIG, _FakeUser(C.UserRoles.Admin))
 
 
 def test_require_flow_min_role_boundary():
-    B.require_flow(C.FlowName.RELOAD, _FakeUser(C.UserRoles.Reloader))
+    B.require_flow(FM.FlowName.RELOAD, _FakeUser(C.UserRoles.Reloader))
     with pytest.raises(PermissionDeniedError):
-        B.require_flow(C.FlowName.GET_RUNNING, _FakeUser(C.UserRoles.Reloader))
+        B.require_flow(FM.FlowName.GET_RUNNING, _FakeUser(C.UserRoles.Reloader))
 
 
 def test_require_flow_denied_for_no_permission():
     with pytest.raises(PermissionDeniedError):
-        B.require_flow(C.FlowName.RELOAD, _FakeUser(C.UserRoles.NoPermission))
+        B.require_flow(FM.FlowName.RELOAD, _FakeUser(C.UserRoles.NoPermission))
 
 
 def test_require_flow_system_flow_denied_even_for_admin():
-    assert C.FLOWS[C.FlowName.DAY0].min_role is None
+    assert FM.FLOWS[FM.FlowName.DAY0].min_role is None
     with pytest.raises(PermissionDeniedError):
-        B.require_flow(C.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))
+        B.require_flow(FM.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))
 
 
 def test_user_may_start_flow():
     reloader = _FakeUser(C.UserRoles.Reloader)
-    assert B.user_may_start_flow(C.FlowName.RELOAD, reloader)
-    assert not B.user_may_start_flow(C.FlowName.GET_RUNNING, reloader)
-    assert not B.user_may_start_flow(C.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))
+    assert B.user_may_start_flow(FM.FlowName.RELOAD, reloader)
+    assert not B.user_may_start_flow(FM.FlowName.GET_RUNNING, reloader)
+    assert not B.user_may_start_flow(FM.FlowName.DAY0, _FakeUser(C.UserRoles.Admin))

@@ -11,6 +11,7 @@ from opnp4nb import constants as C
 from opnp4nb.config import config
 from opnp4nb.crud import flow as crud_flow
 from opnp4nb.models import database_models as D
+from opnp4nb.models import flow_models as FM
 from opnp4nb.models.pnp_models import (
     PnpCertificateInstallResponse,
     PnpEnvelope,
@@ -278,7 +279,7 @@ async def flow_device(db_session):
     db_session.add(device)
     await db_session.commit()
 
-    await crud_flow.set_device_flow(db_session, device, C.FlowName.CERT_INSTALL)
+    await crud_flow.set_device_flow(db_session, device, FM.FlowName.CERT_INSTALL)
     device.flow_run.append(C.PnpWork.CERT_REMOVE)
     await db_session.commit()
 
@@ -369,15 +370,15 @@ async def test_request_while_working_releases_step_for_retry(
 @pytest.mark.parametrize(
     ("flow", "work", "status"),
     [
-        (C.FlowName.GET_RUNNING, C.PnpWork.GET_RUNNING, C.PnpWorkStatus.WAITING),
-        (C.FlowName.TOPOLOGY, C.PnpWork.TOPOLOGY, C.PnpWorkStatus.WORKING),
+        (FM.FlowName.GET_RUNNING, C.PnpWork.GET_RUNNING, C.PnpWorkStatus.WAITING),
+        (FM.FlowName.TOPOLOGY, C.PnpWork.TOPOLOGY, C.PnpWorkStatus.WORKING),
     ],
 )
 async def test_flow_needs_netbox_decides_pickup(
     create_client: AsyncClient,
     flow_device: D.Device,
     db_session,
-    flow: C.FlowName,
+    flow: FM.FlowName,
     work: C.PnpWork,
     status: C.PnpWorkStatus,
 ) -> None:

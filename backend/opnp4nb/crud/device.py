@@ -18,6 +18,7 @@ from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
+from ..models import flow_models as FM
 from ..models import pydantic_models as P
 from ..models import work_parameter_models as WP
 from ..models.pnp_models import (
@@ -230,7 +231,7 @@ async def start_flow_by_user(
     db: AsyncSession,
     device: D.Device,
     user: D.User,
-    flow_name: C.FlowName,
+    flow_name: FM.FlowName,
     parameters: Sequence[WP.WorkParameters] | None = None,
 ) -> P.DetailReturn:
     """
@@ -239,7 +240,7 @@ async def start_flow_by_user(
     Permission checks (site/flow) are done by the caller (router).
     It will not overwrite a running flow / work (ChangeError).
     """
-    steps = C.FLOWS[flow_name].steps
+    steps = FM.FLOWS[flow_name].steps
     step_parameters: dict[C.PnpWork, BaseModel] = {}
     for p in parameters or []:
         if p.work not in steps:

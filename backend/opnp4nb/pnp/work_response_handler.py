@@ -10,6 +10,7 @@ from ..crud.exec_result import add_exec_result
 from ..crud.flow import set_device_flow
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
+from ..models import flow_models as FM
 from ..models import work_parameter_models as WP
 from ..models.pnp_models import (
     PnpCertificateInstallResponse,
@@ -166,13 +167,13 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
                 await set_device_flow(
                     ctx.db,
                     ctx.device,
-                    C.FlowName.DEFAULT_CONFIG,
+                    FM.FlowName.DEFAULT_CONFIG,
                     {C.PnpWork.DEFAULT_CONFIG: default_params},
                 )
             else:
                 # append the steps of the DEFAULT_CONFIG flow the running flow does not have yet
                 present = {e.work for e in run.entries}
-                for work in C.FLOWS[C.FlowName.DEFAULT_CONFIG].steps:
+                for work in FM.FLOWS[FM.FlowName.DEFAULT_CONFIG].steps:
                     if work == C.PnpWork.DEFAULT_CONFIG:
                         run.append(work, default_params.model_dump(mode="json"))
                     elif work not in present:

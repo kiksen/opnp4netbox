@@ -9,7 +9,7 @@ from ..exceptions import ChangeError, NotFoundError
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import database_models as D
-from ..models import flow_models as F
+from ..models import flow_models as FM
 from ..models import work_parameter_models as WP
 
 # Parameter, die jedem Flow-Schritt standardmäßig mitgegeben werden. Hier anpassen.
@@ -40,20 +40,20 @@ DEFAULT_FLOW_PARAMS: dict[C.PnpWork, BaseModel] = {
 }
 
 
-def parse_flow(name: str) -> C.FlowName:
+def parse_flow(name: str) -> FM.FlowName:
     """Find a flow by name (case-insensitive)."""
-    match = next((f for f in C.FlowName if f.value.lower() == name.lower()), None)
+    match = next((f for f in FM.FlowName if f.value.lower() == name.lower()), None)
     if match is None:
         raise NotFoundError(
             MSG.FLOW.NOT_FOUND.format(
-                name=name, available=[f.value for f in C.FlowName]
+                name=name, available=[f.value for f in FM.FlowName]
             )
         )
     return match
 
 
 def build_flow(
-    flow: C.FlowName, parameters: Mapping[C.PnpWork, BaseModel] | None = None
+    flow: FM.FlowName, parameters: Mapping[C.PnpWork, BaseModel] | None = None
 ) -> D.FlowRun:
     """
     Build a new (not yet stored) FlowRun from a template.
@@ -72,7 +72,7 @@ def build_flow(
 async def set_device_flow(
     db: AsyncSession,
     device: D.Device,
-    flow: C.FlowName,
+    flow: FM.FlowName,
     parameters: Mapping[C.PnpWork, BaseModel] | None = None,
     force: bool = False,
     commit: bool = True,
@@ -113,7 +113,7 @@ async def clear_device_flow(
     logger.info(MSG.FLOW.CLEARED.format(serial=device.serial_number))
 
 
-async def get_device_flow(db: AsyncSession, device_id: int) -> F.FlowRun | None:
+async def get_device_flow(db: AsyncSession, device_id: int) -> FM.FlowRun | None:
     """Load the flow of a device as API schema (None if the device has no flow)."""
     query = (
         select(D.FlowRun)
@@ -121,4 +121,4 @@ async def get_device_flow(db: AsyncSession, device_id: int) -> F.FlowRun | None:
         .where(D.Device.id == device_id)
     )
     run = (await db.execute(query)).scalars().one_or_none()
-    return F.FlowRun.model_validate(run) if run else None
+    return FM.FlowRun.model_validate(run) if run else None
