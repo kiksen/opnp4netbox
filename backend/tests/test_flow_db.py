@@ -24,8 +24,6 @@ async def device(db_session):
         model_type="FLOW-MODEL",
         ip_address="192.168.98.1",
         correlator="flow-correlator",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     db_session.add(d)
     await db_session.commit()
@@ -203,14 +201,12 @@ async def test_set_device_flow_blocked_while_running(db_session, device):
 
 
 async def test_set_device_flow_blocked_while_device_working(db_session, device):
-    device.work_status = C.PnpWorkStatus.WORKING
+    await crud.set_device_flow(db_session, device, C.FlowName.RELOAD)
+    device.flow_run.start_next()
     await db_session.commit()
-    try:
-        with pytest.raises(ChangeError):
-            await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
-    finally:
-        device.work_status = C.PnpWorkStatus.WAITING
-        await db_session.commit()
+    assert device.work_status == C.PnpWorkStatus.WORKING
+    with pytest.raises(ChangeError):
+        await crud.set_device_flow(db_session, device, C.FlowName.DAY0)
 
 
 async def test_clear_device_flow_removes_entries(db_session, device):

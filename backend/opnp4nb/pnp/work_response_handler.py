@@ -6,10 +6,11 @@ from ..config import config
 from ..crud import config_file as CF
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
-from ..crud.device import update_device_work_status
 from ..crud.exec_result import add_exec_result
+from ..crud.flow import set_device_flow
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..messages import MSG
+from ..models import work_parameter_models as WP
 from ..models.pnp_models import (
     PnpCertificateInstallResponse,
     PnpConfigResponse,
@@ -154,22 +155,29 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
                 MSG.PNP.DEFAULT_CONFIG,
             )
 
-            await update_device_work_status(
-                ctx.db,
-                ctx.device,
-                C.PnpWork.DEFAULT_CONFIG,
-                C.PnpWorkStatus.WAITING,
-                ctx.data.ip_address,
-                "",
-                work_parameters={
-                    "work": C.PnpWork.DEFAULT_CONFIG,
-                    "config_id": default_config.id,
-                    "apply_to": "running",
-                    "reload": False,
-                    "abort_on_syntax_fault": True,
-                    "save_config": False,
-                },
+            default_params = WP.WorkDefaultConfigParameter(
+                config_id=default_config.id,
+                apply_to="running",
+                reload=False,
+                abort_on_syntax_fault=True,
             )
+            run = ctx.device.flow_run
+            if run is None:
+                await set_device_flow(
+                    ctx.db,
+                    ctx.device,
+                    C.FlowName.DEFAULT_CONFIG,
+                    {C.PnpWork.DEFAULT_CONFIG: default_params},
+                )
+            else:
+                # append the steps of the DEFAULT_CONFIG flow the running flow does not have yet
+                present = {e.work for e in run.entries}
+                for work in C.FLOWS[C.FlowName.DEFAULT_CONFIG].steps:
+                    if work == C.PnpWork.DEFAULT_CONFIG:
+                        run.append(work, default_params.model_dump(mode="json"))
+                    elif work not in present:
+                        run.append(work)
+                await ctx.db.commit()
     elif config.DEFAULT_SEND_DEFAULT_CONFIG:
         message = "Default config not send: "
         message += (

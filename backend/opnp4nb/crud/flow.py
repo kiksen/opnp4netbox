@@ -83,10 +83,7 @@ async def set_device_flow(
     commit=False lets the caller store the flow together with other device changes.
     """
     old = device.flow_run
-    if not force and (
-        device.work_status == C.PnpWorkStatus.WORKING
-        or (old is not None and old.status == C.FlowStatus.RUNNING)
-    ):
+    if not force and old is not None and old.status == C.FlowStatus.RUNNING:
         raise ChangeError(
             MSG.FLOW.IN_PROGRESS.format(
                 serial=device.serial_number,

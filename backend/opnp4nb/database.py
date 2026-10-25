@@ -216,8 +216,6 @@ async def create_test_data(db: AsyncSession, verbose: bool = False):
         model_type="C3750X-24T-E",
         ip_address="192.168.178.22",
         correlator="CiscoPnP-1.0-1465-25A1212C",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
         hostname="Switch_alt",
     )
     device = await dev.create_device_if_needed(db, device)
@@ -229,8 +227,6 @@ async def create_test_data(db: AsyncSession, verbose: bool = False):
         model_type="C9200L-48P-4G",
         ip_address="192.168.178.45",
         correlator="CiscoPnP-1.0-1465-25AJJNJ",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
         hostname="Switch_OG33",
     )
     device = await dev.create_device_if_needed(db, device)
@@ -242,8 +238,6 @@ async def create_test_data(db: AsyncSession, verbose: bool = False):
         model_type="C9300L-48P-4G",
         ip_address="192.168.178.44",
         correlator="CiscoPnP-1.0-1465-25AJJNJ",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
         hostname="Switch_OG1",
     )
     device = await dev.create_device_if_needed(db, device)

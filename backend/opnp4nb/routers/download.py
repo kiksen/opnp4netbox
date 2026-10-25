@@ -62,7 +62,7 @@ async def get_default_config(
     # Config download is only allowed if the current work is DEFAULT or NETBOX_CONFIG
     # and status C.PnpWork.Status == Working -> needs work
     if (
-        device.work not in (C.PnpWork.DEFAULT_CONFIG)
+        device.work != C.PnpWork.DEFAULT_CONFIG
         and device.work_status == C.PnpWorkStatus.WORKING
     ):
         return Response(
@@ -162,7 +162,7 @@ async def get_netbox_config(
         )
 
     if (
-        device.work not in (C.PnpWork.NETBOX_CONFIG)
+        device.work != C.PnpWork.NETBOX_CONFIG
         and device.work_status == C.PnpWorkStatus.WORKING
     ):
         return Response(

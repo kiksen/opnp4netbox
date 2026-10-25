@@ -10,7 +10,6 @@ from pydantic import (
     model_validator,
 )
 
-from .. import constants as C
 from ..helper.udi_parser import parse_udi, parse_udi_or_none
 from ..messages import MSG
 from ..models import database_models as D
@@ -126,8 +125,6 @@ class PnpWorkRequest(BaseModelConfig):
         device.model_type = self.model_type
         device.ip_address = self.ip_address
         device.correlator = self.correlator
-        device.work = C.PnpWork.BACKOFF
-        device.work_status = C.PnpWorkStatus.WAITING
         device.auth_required = self.auth_required
         if self.hostname:
             device.hostname = self.hostname

@@ -93,8 +93,6 @@ async def temp_device(db_session: AsyncSession) -> AsyncGenerator[D.Device, None
         serial_number="REMOVED_SECRET_8",
         model_type="TEST-DELETE",
         hostname="Switch_DELETE",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     d = await dev.create_device_if_needed(db_session, d)
     await dev.update_device_site_by_siteSlug2(db_session, d, "bonn")

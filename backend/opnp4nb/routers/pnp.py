@@ -10,8 +10,8 @@ from ..crud import system_log
 from ..crud.device import (
     create_device_if_needed,
     exists_device,
+    touch_device,
     update_device,
-    update_device_work_status,
 )
 from ..crud.flow import set_device_flow
 from ..dependencies import get_db, get_inventory_adapter
@@ -108,20 +108,18 @@ async def post_work_request(
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
     if device:
-        # committed by update_device_work_status in every path below
+        # committed by touch_device in every path below
         device.auth_required = pnp_request.auth_required
 
     # Pfad A: Neues Gerät — anlegen, Netbox-Scope bestimmen, ersten Schritt von DAY0 anfordern
     # wenn kein https läuft, dann auch den 0day zero flow starten damit das Zertifikat installiert wird und die Verbindung auf https umstellt
     # ist ein Flow offen (pending/running) oder das Gerät beschäftigt, wird nicht auf DAY0 umgestellt
 
-    # es gibt ein device + (der status is working ODER flow_run ist gesetzt und der flow_run.status is pending oder running, also nicht fertig)
-    flow_active = device is not None and (
-        device.work_status == C.PnpWorkStatus.WORKING
-        or (
-            device.flow_run is not None
-            and device.flow_run.status in (C.FlowStatus.PENDING, C.FlowStatus.RUNNING)
-        )
+    # es gibt ein device + einen flow_run, dessen status pending oder running ist (also nicht fertig)
+    flow_active = (
+        device is not None
+        and device.flow_run is not None
+        and device.flow_run.status in (C.FlowStatus.PENDING, C.FlowStatus.RUNNING)
     )
     if not device or (not pnp_request.is_https and not flow_active):
         device = await create_device_if_needed(db, pnp_request.create_device())
@@ -129,24 +127,15 @@ async def post_work_request(
         await determine_netbox_scope(ctx)
         # neues Gerät durchläuft DAY0; der erste Schritt startet gleich hier
         flow = await set_device_flow(db, device, C.FlowName.DAY0, commit=False)
-        step = flow.start_next()
-        await update_device_work_status(
-            ctx.db,
-            ctx.device,
-            step.work,
-            C.PnpWorkStatus.WAITING,
-            pnp_request.ip_address,
-            pnp_request.correlator,
-            work_parameters=step.parameters,
+        flow.start_next()
+        await touch_device(
+            ctx.db, ctx.device, pnp_request.ip_address, pnp_request.correlator
         )
         return await render_work(ctx)
 
     # Flow: nächsten Schritt nur nachsehen. Er wird erst in Pfad B auf RUNNING gesetzt.
     flow = device.flow_run
     step = flow.current if flow else None
-    if step and device.work_status == C.PnpWorkStatus.WAITING:
-        device.work = step.work
-        device.work_parameters = step.parameters
 
     # create context - so we can render bye
     ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
@@ -160,37 +149,20 @@ async def post_work_request(
                 MSG.PNP.WORK_REQUEST.format(device=device.hostname, work=device.work),
                 preferred_username=C.PNP_SERVICE_USER,
             )
-        # BYE bleibt WAITING; sonst → WORKING
-        new_status = (
-            C.PnpWorkStatus.WAITING
-            if device.work == C.PnpWork.BYE
-            else C.PnpWorkStatus.WORKING
-        )
-        # Flow-Schritt starten; wird zusammen mit work/work_status committet
+        # Flow-Schritt starten (RUNNING = WORKING); ohne Schritt bleibt das Gerät bei BYE
         if step and flow:
             flow.start_next()
-        await update_device_work_status(
-            db,
-            device,
-            device.work,
-            new_status,
-            pnp_request.ip_address,
-            pnp_request.correlator,
-        )
+        await touch_device(db, device, pnp_request.ip_address, pnp_request.correlator)
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         return await render_work(ctx)
 
     # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
-    # update_device_work_status aktualisiert auch last_seen und ip_address
+    # Ein ausgegebener, noch nicht beantworteter Schritt wird wieder freigegeben (Retry)
+    if flow:
+        flow.reset_running()
+    # touch_device aktualisiert auch last_seen und ip_address
     # bye doesn't need acorreclator ("")
-    await update_device_work_status(
-        db,
-        device,
-        C.PnpWork.BYE,
-        C.PnpWorkStatus.WAITING,
-        pnp_request.ip_address,
-        "",
-    )
+    await touch_device(db, device, pnp_request.ip_address, "")
     # render_bye would create a type problem in VScode, becasue it is only for Pnp Work Response
     return await render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
     # return await render_bye(ctx)
@@ -263,7 +235,7 @@ async def post_work_response(
         )
     )
 
-    # needs to run before update_device_work_status, because it changes device.work which is part of ctx
+    # needs to run before the running step is finished, because device.work (current step) is part of ctx
     handler = get_work_response_handler(pnp_response.response_urn, pnp_response.success)
     if handler is not None:
         await handler(ctx)
@@ -276,17 +248,8 @@ async def post_work_response(
         else:
             flow.fail_current()  # Rest wird CANCELLED
 
-    # Everything is finished. The device can take new work
-    # This work might be overwritten by hanlders / work_response_handlers
-    await update_device_work_status(
-        db,
-        device,
-        C.PnpWork.BYE,
-        C.PnpWorkStatus.WAITING,
-        pnp_response.ip_address,
-        pnp_response.correlator,
-        verbose=True,
-    )
+    # Everything is finished. The device can take new work (next step of its flow)
+    await touch_device(db, device, pnp_response.ip_address, pnp_response.correlator)
 
     # aktualisiert u.a. hostname wenn urn:device_info zurückkam
     await update_device(

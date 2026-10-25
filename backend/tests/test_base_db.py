@@ -29,8 +29,6 @@ async def device(db_session):
         model_type="BASE-TEST-MODEL",
         ip_address="192.168.88.1",
         correlator="base-test-correlator",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     db_session.add(d)
     await db_session.commit()

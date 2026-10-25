@@ -1,4 +1,3 @@
-from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
@@ -210,55 +209,20 @@ async def update_device_site_by_siteSlug2(
     return device
 
 
-async def update_device_work_status(
+async def touch_device(
     db: AsyncSession,
     device: D.Device,
-    work: C.PnpWork,
-    status: C.PnpWorkStatus,
     ip_address: str,
     correlator: str,
-    work_parameters: dict | None = None,
-    verbose: bool = False,
 ) -> None:
     """
-    This function is used by pnp code to update the work status when new work is send or received.
-    work_parameters is only passed by callers that trigger work on their own
-    (e.g. the zero-touch auto-provisioning path) - other callers leave it out
-    and the device's existing work_parameters are left untouched.
+    Used by pnp code when a request or response of the device arrived:
+    updates last_seen, ip_address and correlator. The work state of the device
+    lives in its flow (device.flow_run), not here.
     """
-    # device aktualisieren
     device.last_seen = datetime.now(timezone.utc)
     device.ip_address = ip_address
-
-    # if data.correlator:
     device.correlator = correlator
-
-    device.work = work
-    device.work_status = status
-    if work_parameters is not None:
-        device.work_parameters = work_parameters
-    await db.commit()
-    # - not needed - will cause reload of *.sites *.role.works -> await db.refresh(device)
-
-
-async def _start_flow(
-    db: AsyncSession,
-    device: D.Device,
-    flow_name: C.FlowName,
-    step_parameters: Mapping[C.PnpWork, BaseModel] | None = None,
-) -> None:
-    """
-    Starts the flow on the device (permission already checked).
-    The device picks up the first step with its next WORK-REQUEST.
-    `step_parameters` are given to the steps of that work, the others use the defaults.
-    """
-    flow = await crud_flow.set_device_flow(
-        db, device, flow_name, step_parameters, commit=False
-    )
-    step = flow.current
-    device.work = step.work if step else C.PnpWork.BYE
-    device.work_parameters = step.parameters if step else None
-    device.work_status = C.PnpWorkStatus.WAITING
     await db.commit()
 
 
@@ -288,7 +252,7 @@ async def start_flow_by_user(
             )
         step_parameters[p.work] = p
 
-    await _start_flow(db, device, flow_name, step_parameters)
+    await crud_flow.set_device_flow(db, device, flow_name, step_parameters)
 
     await devlog.add_log_device_id(
         db,
@@ -312,11 +276,7 @@ async def reset_flow_by_user(
                 work=device.work, status=device.work_status
             )
         )
-    await crud_flow.clear_device_flow(db, device, commit=False)
-    device.work = C.PnpWork.BYE
-    device.work_parameters = None
-    device.work_status = C.PnpWorkStatus.WAITING
-    await db.commit()
+    await crud_flow.clear_device_flow(db, device)
 
     await devlog.add_log_device_id(
         db,

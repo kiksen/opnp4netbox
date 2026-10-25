@@ -80,20 +80,6 @@ class Device(Base):
     # should change between different request and responses
     correlator: Mapped[str] = mapped_column(String(250), nullable=True, unique=False)
 
-    work: Mapped[C.PnpWork] = mapped_column(
-        Enum(C.PnpWork, native_enum=False),
-        default=C.PnpWork.BACKOFF,
-        nullable=False,
-    )
-    work_status: Mapped[C.PnpWorkStatus] = mapped_column(
-        Enum(C.PnpWorkStatus, native_enum=False),
-        default=C.PnpWorkStatus.WAITING,
-        nullable=False,
-    )
-    # parameters belonging to the current `work` (set when a flow is started)
-    work_parameters: Mapped[dict[str, Any] | None] = mapped_column(
-        JSON, nullable=True, default=None
-    )
     # aktueller Flow des Geräts (None = kein Flow). Der Flow wird nur vom Device
     # referenziert, deshalb gibt es kein device_id in flow_run.
     flow_run_id: Mapped[int | None] = mapped_column(
@@ -133,6 +119,32 @@ class Device(Base):
         passive_deletes=True,  # DB verwendet ON DELETE CASCADE
         lazy="noload",
     )
+
+    @property
+    def current_step(self) -> "FlowEntry | None":
+        """Der Schritt, den das Gerät gerade ausführt oder als Nächstes abholt."""
+        if self.flow_run is None:
+            return None
+        return self.flow_run.running or self.flow_run.current
+
+    @property
+    def work(self) -> C.PnpWork:
+        """Work des aktuellen Schritts (BYE = nichts zu tun)."""
+        step = self.current_step
+        return step.work if step else C.PnpWork.BYE
+
+    @property
+    def work_parameters(self) -> dict[str, Any] | None:
+        """Parameter des aktuellen Schritts."""
+        step = self.current_step
+        return step.parameters if step else None
+
+    @property
+    def work_status(self) -> C.PnpWorkStatus:
+        """WORKING, solange ein Schritt an das Gerät ausgegeben wurde (RUNNING)."""
+        if self.flow_run is not None and self.flow_run.running is not None:
+            return C.PnpWorkStatus.WORKING
+        return C.PnpWorkStatus.WAITING
 
     def __repr__(self) -> str:
         return f"Device(Hostname={self.hostname}, site={self.site}, ip={self.ip_address} - {self.work}|{self.work_status} [{self.last_work_response_str}])"
@@ -243,6 +255,12 @@ class FlowRun(Base):
         if entry is not None:
             entry.status = C.FlowStatus.RUNNING
         return entry
+
+    def reset_running(self) -> None:
+        """Gibt einen ausgegebenen, aber nicht beantworteten Schritt wieder frei (Retry)."""
+        running = self.running
+        if running is not None:
+            running.status = C.FlowStatus.PENDING
 
     def finish_current(self) -> None:
         self._require_running().status = C.FlowStatus.FINISHED

@@ -274,8 +274,6 @@ async def flow_device(db_session):
         hostname="flow-pnp",
         ip_address="10.0.0.9",
         exists_in_netbox=True,
-        work=C.PnpWork.BYE,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     db_session.add(device)
     await db_session.commit()
@@ -348,6 +346,23 @@ async def test_flow_failed_response_cancels_rest(
     ]
     assert flow_device.flow_run.status == C.FlowStatus.FAILED
     assert flow_device.work_status == C.PnpWorkStatus.WAITING
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_request_while_working_releases_step_for_retry(
+    create_client: AsyncClient, flow_device: D.Device
+) -> None:
+    await _send_work_request(create_client)
+    assert flow_device.work_status == C.PnpWorkStatus.WORKING
+
+    # device asks again without answering: BYE, the step is handed out again later
+    await _send_work_request(create_client)
+    assert flow_device.work_status == C.PnpWorkStatus.WAITING
+    assert flow_device.flow_run.entries[0].status == C.FlowStatus.PENDING
+
+    await _send_work_request(create_client)
+    assert flow_device.work == C.PnpWork.CERT_INSTALL
+    assert flow_device.work_status == C.PnpWorkStatus.WORKING
 
 
 @pytest.mark.asyncio(loop_scope="session")

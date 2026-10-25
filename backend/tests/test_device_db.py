@@ -8,6 +8,7 @@ from sqlalchemy import select
 from opnp4nb import constants as C
 from opnp4nb.crud import device as crud
 from opnp4nb.crud import device_log as devlog
+from opnp4nb.crud import flow as crud_flow
 from opnp4nb.exceptions import ChangeError, NotFoundError
 from opnp4nb.models import database_models as D
 
@@ -37,8 +38,6 @@ class MockWorkRequestData(MockWorkData):
         d.udi = self.udi
         d.ip_address = self.ip_address
         d.correlator = self.correlator
-        d.work = C.PnpWork.BACKOFF
-        d.work_status = C.PnpWorkStatus.WAITING
         return d
 
 
@@ -59,8 +58,6 @@ async def device(db_session):
         model_type="FIXTURE-MODEL",
         ip_address="192.168.99.1",
         correlator="fixture-correlator",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     db_session.add(d)
     await db_session.commit()
@@ -102,8 +99,6 @@ async def test_add_and_find_device(db_session):
         model_type="TEST-ADD",
         ip_address="10.1.1.1",
         correlator="add-correlator",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     added = await crud.add_device(db_session, d)
     try:
@@ -138,8 +133,6 @@ async def test_create_device_if_needed(db_session):
         model_type="IDEM-MODEL",
         ip_address="10.2.2.2",
         correlator="idem-corr",
-        work=C.PnpWork.BACKOFF,
-        work_status=C.PnpWorkStatus.WAITING,
     )
     first = await crud.create_device_if_needed(db_session, d1)
     try:
@@ -149,8 +142,6 @@ async def test_create_device_if_needed(db_session):
             model_type="IDEM-MODEL",
             ip_address="10.2.2.3",
             correlator="idem-corr-2",
-            work=C.PnpWork.BACKOFF,
-            work_status=C.PnpWorkStatus.WAITING,
         )
         second = await crud.create_device_if_needed(db_session, d2)
         assert first.id == second.id  # same row, no duplicate
@@ -191,24 +182,41 @@ async def test_update_device_fields(device, db_session):
     assert device.last_seen >= old_last_seen
 
 
-async def test_update_work_status(device, db_session):
-    """update_device_work_status setzt work + work_status korrekt."""
-    mock = MockWorkData(udi=FIXTURE_UDI, ip_address="10.0.0.10", correlator="ws-corr")
-    await crud.update_device_work_status(
-        db_session,
-        device,
-        C.PnpWork.DEFAULT_CONFIG,
-        C.PnpWorkStatus.WORKING,
-        mock,
-    )
-    assert device.work == C.PnpWork.DEFAULT_CONFIG
+async def test_touch_device(device, db_session):
+    """touch_device setzt ip_address, correlator und last_seen."""
+    before = device.last_seen
+    await crud.touch_device(db_session, device, "10.0.0.10", "ws-corr")
+    assert device.ip_address == "10.0.0.10"
+    assert device.correlator == "ws-corr"
+    assert device.last_seen >= before
+
+
+async def test_device_work_follows_flow(device, db_session):
+    """work/work_status werden aus dem Flow abgeleitet."""
+    assert device.work == C.PnpWork.BYE
+    assert device.work_status == C.PnpWorkStatus.WAITING
+    assert device.work_parameters is None
+
+    await crud_flow.set_device_flow(db_session, device, C.FlowName.RELOAD)
+    assert device.work == C.PnpWork.RELOAD
+    assert device.work_status == C.PnpWorkStatus.WAITING
+
+    device.flow_run.start_next()
+    assert device.work == C.PnpWork.RELOAD
     assert device.work_status == C.PnpWorkStatus.WORKING
+    assert device.work_parameters is not None
+
+    device.flow_run.finish_current()
+    assert device.work == C.PnpWork.BYE
+    assert device.work_status == C.PnpWorkStatus.WAITING
 
 
 async def test_start_flow_by_user_blocks_when_working(device, db_session, admin_user):
     """ChangeError wenn work_status == WORKING."""
-    device.work_status = C.PnpWorkStatus.WORKING
+    await crud_flow.set_device_flow(db_session, device, C.FlowName.RELOAD)
+    device.flow_run.start_next()
     await db_session.commit()
+    assert device.work_status == C.PnpWorkStatus.WORKING
 
     with pytest.raises(ChangeError):
         await crud.start_flow_by_user(
