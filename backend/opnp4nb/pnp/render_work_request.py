@@ -285,7 +285,9 @@ async def render_cert_remove(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.CERT_REMOVE, jinja_data)
 
 
-async def render_work(ctx: WorkContext[PnpWorkRequest | PnpResponseT]) -> Response:
+async def render_work(
+    ctx: WorkContext[PnpWorkRequest] | WorkContext[PnpResponseT],
+) -> Response:
     mapping: dict[C.PnpWork, Any] = {
         C.PnpWork.BYE: render_bye,
         C.PnpWork.DEVICEINFO: render_device_info,

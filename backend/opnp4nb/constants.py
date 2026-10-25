@@ -23,21 +23,25 @@ RE_UDI: re.Pattern[str] = re.compile(
 
 PNP_SERVICE_USER: str = "pnp-service"
 
-URN_DEVICEINFO: str = "urn:cisco:pnp:device-info"
-URN_IMAGE: str = "urn:cisco:pnp:image-install"
-URN_CONFIG: str = "urn:cisco:pnp:config-upgrade"
-URN_BYE: str = "urn:cisco:pnp:work-info"
-URN_FAULT: str = "urn:cisco:pnp:fault"
-URN_INFO: str = "urn:cisco:pnp:work-info"
-URN_EXEC: str = "urn:cisco:pnp:cli-exec"
-URN_CAPABILITY: str = "urn:cisco:pnp:capability"
-URN_BACKOFF: str = "urn:cisco:pnp:backoff"
-URN_RELOAD: str = "urn:cisco:pnp:reload"
-URN_TOPOLOGY: str = "urn:cisco:pnp:topology"
-URN_DEVICE_SETUP: str = "urn:cisco:pnp:device-setup"
-URN_TOKEN_AUTH: str = "urn:cisco:pnp:token-auth"
-URN_DEVICE_AUTH: str = "urn:cisco:pnp:device-auth"
-URN_CERT_INSTALL: str = "urn:cisco:pnp:certificate-install"
+
+class URN(StrEnum):
+    DEVICEINFO = "urn:cisco:pnp:device-info"
+    IMAGE = "urn:cisco:pnp:image-install"
+    CONFIG = "urn:cisco:pnp:config-upgrade"
+    BYE = "urn:cisco:pnp:work-info"
+    FAULT = "urn:cisco:pnp:fault"
+    INFO = (
+        "urn:cisco:pnp:work-info"  # same value as BYE: BYE is an alias of this member
+    )
+    EXEC = "urn:cisco:pnp:cli-exec"
+    CAPABILITY = "urn:cisco:pnp:capability"
+    BACKOFF = "urn:cisco:pnp:backoff"
+    RELOAD = "urn:cisco:pnp:reload"
+    TOPOLOGY = "urn:cisco:pnp:topology"
+    DEVICE_SETUP = "urn:cisco:pnp:device-setup"
+    TOKEN_AUTH = "urn:cisco:pnp:token-auth"
+    DEVICE_AUTH = "urn:cisco:pnp:device-auth"
+    CERT_INSTALL = "urn:cisco:pnp:certificate-install"
 
 
 class PnpPacketType(StrEnum):

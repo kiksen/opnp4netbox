@@ -67,7 +67,7 @@ async def test_render_cert_install() -> None:
     xml = xmltodict.parse(response.body)
 
     request = xml["pnp"]["request"]
-    assert request["@xmlns"] == C.URN_CERT_INSTALL
+    assert request["@xmlns"] == C.URN.CERT_INSTALL
     assert request["@correlator"] == "corr-1"
     cert = request["certificateInstall"]["cert"]
     assert cert["set"]["clock"] == {
@@ -103,7 +103,7 @@ async def test_render_cert_remove() -> None:
     xml = xmltodict.parse(response.body)
 
     request = xml["pnp"]["request"]
-    assert request["@xmlns"] == C.URN_CERT_INSTALL
+    assert request["@xmlns"] == C.URN.CERT_INSTALL
     certificate_install = request["certificateInstall"]
     # without the trustpoint https fails, so the device goes back to http/80
     assert certificate_install["reconnect"]["primary-server"] == {
@@ -185,7 +185,7 @@ def test_parse_cert_install_response(filename: str, success: bool, result: str) 
     assert response.success is success
     assert response.response_result == result
     # errors are logged by the own handler, not by handle_response_error
-    assert get_work_response_handler(C.URN_CERT_INSTALL, success) is handle_cert_install
+    assert get_work_response_handler(C.URN.CERT_INSTALL, success) is handle_cert_install
 
 
 def test_get_reconnect_http_for_uninstall() -> None:

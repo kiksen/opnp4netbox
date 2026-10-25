@@ -10,6 +10,7 @@ from pydantic import (
     model_validator,
 )
 
+from .. import constants as C
 from ..helper.udi_parser import parse_udi, parse_udi_or_none
 from ..messages import MSG
 from ..models import database_models as D
@@ -305,7 +306,7 @@ class PnpTopologyElement(BaseModel):
 
 
 class PnpDeviceInfoResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:device-info"] = "urn:cisco:pnp:device-info"
+    response_urn_discriminator: Literal[C.URN.DEVICEINFO] = C.URN.DEVICEINFO
 
     software_version: str = Field(
         validation_alias=AliasPath("pnp", "response", "imageInfo", "versionString"),
@@ -370,7 +371,7 @@ class PnpDeviceInfoResponse(PnpResponse):
 
 
 class PnpTopologyResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:topology"] = "urn:cisco:pnp:topology"
+    response_urn_discriminator: Literal[C.URN.TOPOLOGY] = C.URN.TOPOLOGY
 
     elements: list[PnpTopologyElement] = Field(
         validation_alias=AliasPath("pnp", "response", "topology", "element"),
@@ -388,7 +389,7 @@ class PnpTopologyResponse(PnpResponse):
 
 
 class PnpExecResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:cli-exec"] = "urn:cisco:pnp:cli-exec"
+    response_urn_discriminator: Literal[C.URN.EXEC] = C.URN.EXEC
 
     # cli-exec has error_info below execLog and not below response (like all other types)
     # fall back to response/errorInfo in case the device reports it there
@@ -423,7 +424,7 @@ class PnpImageResponse(PnpResponse):
     No further fields required
     """
 
-    response_urn: Literal["urn:cisco:pnp:image-install"] = "urn:cisco:pnp:image-install"
+    response_urn_discriminator: Literal[C.URN.IMAGE] = C.URN.IMAGE
 
 
 class PnpReloadResponse(PnpResponse):
@@ -431,7 +432,7 @@ class PnpReloadResponse(PnpResponse):
     No further fields required
     """
 
-    response_urn: Literal["urn:cisco:pnp:reload"] = "urn:cisco:pnp:reload"
+    response_urn_discriminator: Literal[C.URN.RELOAD] = C.URN.RELOAD
 
 
 class PnpDeviceSetupResponse(PnpResponse):
@@ -439,11 +440,11 @@ class PnpDeviceSetupResponse(PnpResponse):
     No further fields required
     """
 
-    response_urn: Literal["urn:cisco:pnp:device-setup"] = "urn:cisco:pnp:device-setup"
+    response_urn_discriminator: Literal[C.URN.DEVICE_SETUP] = C.URN.DEVICE_SETUP
 
 
 class PnpTokenAuthResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:token-auth"] = "urn:cisco:pnp:token-auth"
+    response_urn_discriminator: Literal[C.URN.TOKEN_AUTH] = C.URN.TOKEN_AUTH
 
     auth_token: str | None = Field(
         validation_alias=AliasPath("pnp", "response", "auth", "auth-token"),
@@ -464,7 +465,7 @@ class PnpDeviceAuthResponse(PnpResponse):
     No further fields yet - add them once a real device response is known
     """
 
-    response_urn: Literal["urn:cisco:pnp:device-auth"] = "urn:cisco:pnp:device-auth"
+    response_urn_discriminator: Literal[C.URN.DEVICE_AUTH] = C.URN.DEVICE_AUTH
 
     challenge_response: str = Field(
         validation_alias=AliasPath("pnp", "response", "auth", "challenge-response"),
@@ -491,13 +492,11 @@ class PnpCertificateInstallResponse(PnpResponse):
     No further fields required, errors are delivered in errorInfo
     """
 
-    response_urn: Literal["urn:cisco:pnp:certificate-install"] = (
-        "urn:cisco:pnp:certificate-install"
-    )
+    response_urn_discriminator: Literal[C.URN.CERT_INSTALL] = C.URN.CERT_INSTALL
 
 
 class PnpFaultResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:fault"] = "urn:cisco:pnp:fault"
+    response_urn_discriminator: Literal[C.URN.FAULT] = C.URN.FAULT
 
     fault_code: str = Field(
         validation_alias=AliasPath("pnp", "response", "fault", "faultcode"),
@@ -516,9 +515,7 @@ class PnpFaultResponse(PnpResponse):
 
 
 class PnpConfigResponse(PnpResponse):
-    response_urn: Literal["urn:cisco:pnp:config-upgrade"] = (
-        "urn:cisco:pnp:config-upgrade"
-    )
+    response_urn_discriminator: Literal[C.URN.CONFIG] = C.URN.CONFIG
 
     service_log: str = Field(
         validation_alias=AliasPath("pnp", "response", "serviceLog"),
@@ -554,7 +551,7 @@ class PnpEnvelope(BaseModel):
         | PnpCertificateInstallResponse
         | PnpFaultResponse
         | PnpConfigResponse,
-        Field(discriminator="response_urn"),
+        Field(discriminator="response_urn_discriminator"),
     ]
 
     @model_validator(mode="before")
@@ -562,7 +559,7 @@ class PnpEnvelope(BaseModel):
     def inject_response_urn(cls, data: Any) -> Any:
         if isinstance(data, dict) and "pnp" in data:
             urn = (data.get("pnp") or {}).get("response", {}).get("@xmlns")
-            return {"root": {**data, "response_urn": urn}}
+            return {"root": {**data, "response_urn_discriminator": urn}}
         return data
 
 

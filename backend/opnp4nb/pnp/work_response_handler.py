@@ -132,7 +132,7 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
 
     # check if we need to send default config:
     # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
-    # current work needs to URN_DEVICEINFO
+    # current work needs to URN.DEVICEINFO
     # hostname and pnp profile needs to be both in the default list
     if (
         config.DEFAULT_SEND_DEFAULT_CONFIG
@@ -410,33 +410,33 @@ async def handle_image(ctx: WorkContext[PnpImageResponse]) -> None:
 
 # :Mapping[str, WorkResponseHandler]
 URN_WORK_RESPONSE_HANDLERS: dict[str, Any] = {
-    C.URN_DEVICEINFO: handle_deviceinfo,
-    C.URN_CONFIG: handle_config,
-    C.URN_EXEC: handle_exec,
-    C.URN_BACKOFF: handle_backoff,
-    C.URN_CAPABILITY: handle_capability,
-    C.URN_FAULT: handle_fault,
-    C.URN_RELOAD: handle_reload,
-    C.URN_TOPOLOGY: handle_topology,
-    C.URN_IMAGE: handle_image,
-    C.URN_DEVICE_SETUP: handle_device_setup,
-    C.URN_TOKEN_AUTH: handle_token_auth,
-    C.URN_DEVICE_AUTH: handle_device_auth,
-    C.URN_CERT_INSTALL: handle_cert_install,
+    C.URN.DEVICEINFO: handle_deviceinfo,
+    C.URN.CONFIG: handle_config,
+    C.URN.EXEC: handle_exec,
+    C.URN.BACKOFF: handle_backoff,
+    C.URN.CAPABILITY: handle_capability,
+    C.URN.FAULT: handle_fault,
+    C.URN.RELOAD: handle_reload,
+    C.URN.TOPOLOGY: handle_topology,
+    C.URN.IMAGE: handle_image,
+    C.URN.DEVICE_SETUP: handle_device_setup,
+    C.URN.TOKEN_AUTH: handle_token_auth,
+    C.URN.DEVICE_AUTH: handle_device_auth,
+    C.URN.CERT_INSTALL: handle_cert_install,
 }
 
 # These handlers write their own log message if the device reports success == False.
 # All other handlers are skipped on error and handle_response_error is used instead.
 # Fault responses have no success attribute (always False) and need their own handler.
 HANDLERS_WITH_OWN_ERROR_HANDLING: set[str] = {
-    C.URN_CONFIG,
-    C.URN_EXEC,
-    C.URN_IMAGE,
-    C.URN_DEVICE_SETUP,
-    C.URN_FAULT,
-    C.URN_TOKEN_AUTH,
-    C.URN_DEVICE_AUTH,
-    C.URN_CERT_INSTALL,
+    C.URN.CONFIG,
+    C.URN.EXEC,
+    C.URN.IMAGE,
+    C.URN.DEVICE_SETUP,
+    C.URN.FAULT,
+    C.URN.TOKEN_AUTH,
+    C.URN.DEVICE_AUTH,
+    C.URN.CERT_INSTALL,
 }
 
 
