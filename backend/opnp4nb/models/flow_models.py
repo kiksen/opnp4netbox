@@ -24,6 +24,7 @@ class FlowName(StrEnum):
     GET_RUNNING = "GET_RUNNING"
     SH_STACK = "SH_STACK"
     SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
+    SHOW_STARTUP = "SHOW_STARTUP"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
 
@@ -151,6 +152,12 @@ FLOWS: dict[FlowName, FlowDef] = {
         label="Show crypto PKI trustpoints",
         description="Your device will pick up a job to send the output of 'show crypto pki trustpoints'.",
         steps=(C.PnpWork.SH_TRUSTPOINTS,),
+        min_role=None,
+    ),
+    FlowName.SHOW_STARTUP: FlowDef(
+        label="Show startup-config",
+        description="Your device will pick up a job to send the output of 'show startup-config'.",
+        steps=(C.PnpWork.SHOW_STARTUP,),
         min_role=None,
     ),
     FlowName.BACKOFF: FlowDef(

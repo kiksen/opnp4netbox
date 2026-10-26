@@ -43,6 +43,7 @@ async def render_jinja_template(
         C.PnpWork.GET_RUNNING: "exec.xml",
         C.PnpWork.SH_STACK: "exec.xml",
         C.PnpWork.SH_TRUSTPOINTS: "exec.xml",
+        C.PnpWork.SHOW_STARTUP: "exec.xml",
         C.PnpWork.TOKEN_AUTH: "token_auth.xml",
         C.PnpWork.DEVICE_AUTH: "device_auth.xml",
         C.PnpWork.CERT_INSTALL: "certificate_install.xml",
@@ -259,6 +260,12 @@ async def render_sh_trustpoints(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.SH_TRUSTPOINTS, jinja_data)
 
 
+async def render_show_startup(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data["command"] = "show startup-config"
+    return await render_jinja_template(C.PnpWork.SHOW_STARTUP, jinja_data)
+
+
 async def render_cert_install(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
@@ -306,6 +313,7 @@ async def render_work(
         C.PnpWork.GET_RUNNING: render_get_running,
         C.PnpWork.SH_STACK: render_sh_stack,
         C.PnpWork.SH_TRUSTPOINTS: render_sh_trustpoints,
+        C.PnpWork.SHOW_STARTUP: render_show_startup,
         C.PnpWork.TOKEN_AUTH: render_token_auth,
         C.PnpWork.DEVICE_AUTH: render_device_auth,
         C.PnpWork.CERT_INSTALL: render_cert_install,

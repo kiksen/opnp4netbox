@@ -156,6 +156,14 @@ class WorkShTrustpointsParameter(BaseModelConfig):
     work: Literal[C.PnpWork.SH_TRUSTPOINTS] = C.PnpWork.SH_TRUSTPOINTS
 
 
+class WorkShowStartupParameter(BaseModelConfig):
+    """
+    Parameters needed for show startup-config work
+    """
+
+    work: Literal[C.PnpWork.SHOW_STARTUP] = C.PnpWork.SHOW_STARTUP
+
+
 class WorkCertInstallParameter(BaseModelConfig):
     """
     Parameters needed for certificate install work (label/uri come from config)
@@ -191,6 +199,7 @@ WorkParameters = Annotated[
     | WorkGetRunningParameter
     | WorkShStackParameter
     | WorkShTrustpointsParameter
+    | WorkShowStartupParameter
     | WorkCertInstallParameter
     | WorkCertRemoveParameter,
     Field(discriminator="work"),

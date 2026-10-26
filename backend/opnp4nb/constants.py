@@ -78,6 +78,7 @@ class PnpWork(StrEnum):
     CERT_REMOVE = "CERT_REMOVE"
     SH_STACK = "SH_STACK"
     SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
+    SHOW_STARTUP = "SHOW_STARTUP"
 
 
 class FlowStatus(StrEnum):
