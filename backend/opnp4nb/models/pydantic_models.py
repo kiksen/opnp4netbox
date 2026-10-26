@@ -98,6 +98,7 @@ class Device(BaseModelConfig):
     software_version: str | None
     pnp_profile_name: str | None
     auth_required: bool = False
+    is_https: bool = False
 
     work: C.PnpWork
     work_status: C.PnpWorkStatus

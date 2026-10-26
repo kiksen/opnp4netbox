@@ -64,6 +64,13 @@ def _set_ip_address(request: Request):
     return "0.0.0.0"
 
 
+def _is_https(request: Request) -> bool:
+    """https behind a reverse proxy: x-forwarded-proto wins over the url scheme."""
+    forwarded = request.headers.get("x-forwarded-proto")
+    scheme = forwarded.split(",")[0].strip() if forwarded else request.url.scheme
+    return scheme.lower() == "https"
+
+
 @pnp.get("/", summary="Returns {'Hello': 'World'}")
 async def read_root():
     return {"Hello": "World"}
@@ -98,16 +105,10 @@ async def post_work_request(
         raw_xml = xmltodict.parse(xml_str)
         pnp_request = PnpWorkRequest.model_validate(raw_xml)
         pnp_request.ip_address = _set_ip_address(request)
-        pnp_request.is_https = request.url.scheme == "https"
+        pnp_request.is_https = _is_https(request)
     except ValidationError as e:
         logger.debug(e)
         raise WrongValueError(f"{e}")
-
-    print(
-        request.headers.get("x-forwarded-proto", "nix"),
-        "<<<<<>>>>>",
-        request.url.scheme,
-    )
 
     device = await exists_device(db, pnp_request.udi, verbose=False)
     if device:
@@ -132,7 +133,11 @@ async def post_work_request(
         flow = await set_device_flow(db, device, FM.FlowName.DAY0, commit=False)
         flow.start_next()
         await touch_device(
-            ctx.db, ctx.device, pnp_request.ip_address, pnp_request.correlator
+            ctx.db,
+            ctx.device,
+            pnp_request.ip_address,
+            pnp_request.correlator,
+            pnp_request.is_https,
         )
         return await render_work(ctx)
 
@@ -155,7 +160,13 @@ async def post_work_request(
         # Flow-Schritt starten (RUNNING = WORKING); ohne Schritt bleibt das Gerät bei BYE
         if step and flow:
             flow.start_next()
-        await touch_device(db, device, pnp_request.ip_address, pnp_request.correlator)
+        await touch_device(
+            db,
+            device,
+            pnp_request.ip_address,
+            pnp_request.correlator,
+            pnp_request.is_https,
+        )
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         return await render_work(ctx)
 
@@ -165,7 +176,7 @@ async def post_work_request(
         flow.reset_running()
     # touch_device aktualisiert auch last_seen und ip_address
     # bye doesn't need acorreclator ("")
-    await touch_device(db, device, pnp_request.ip_address, "")
+    await touch_device(db, device, pnp_request.ip_address, "", pnp_request.is_https)
     # render_bye would create a type problem in VScode, becasue it is only for Pnp Work Response
     return await render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
     # return await render_bye(ctx)
@@ -252,7 +263,13 @@ async def post_work_response(
             flow.fail_current()  # Rest wird CANCELLED
 
     # Everything is finished. The device can take new work (next step of its flow)
-    await touch_device(db, device, pnp_response.ip_address, pnp_response.correlator)
+    await touch_device(
+        db,
+        device,
+        pnp_response.ip_address,
+        pnp_response.correlator,
+        _is_https(request),
+    )
 
     # aktualisiert u.a. hostname wenn urn:device_info zurückkam
     await update_device(

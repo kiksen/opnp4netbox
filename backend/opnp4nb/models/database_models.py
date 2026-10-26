@@ -77,6 +77,8 @@ class Device(Base):
     )
     # deviceId/authRequired from the work-request
     auth_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # last request/response of the device came in over https (x-forwarded-proto aware)
+    is_https: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     # should change between different request and responses
     correlator: Mapped[str] = mapped_column(String(250), nullable=True, unique=False)

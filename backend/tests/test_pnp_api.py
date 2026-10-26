@@ -458,3 +458,54 @@ async def test_known_device_over_http_gets_day0_without_flow(
     await _send_work_request(create_client)
     assert flow_device.flow_run.name == "DAY0"
     assert flow_device.work == C.PnpWork.DEVICEINFO
+
+
+@pytest.mark.parametrize(
+    "headers, expected",
+    [
+        ({}, False),
+        ({"x-forwarded-proto": "https"}, True),
+        ({"x-forwarded-proto": "https, http"}, True),
+        ({"x-forwarded-proto": "http"}, False),
+    ],
+)
+def test_is_https_prefers_forwarded_proto(headers: dict[str, str], expected: bool) -> None:
+    request = SimpleNamespace(
+        headers=headers, url=SimpleNamespace(scheme="http")
+    )
+    assert pnp_router._is_https(request) is expected  # type: ignore[arg-type]
+
+
+async def test_device_stores_is_https(
+    create_client: AsyncClient, db_session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    new_udi = "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_38"
+
+    async def no_netbox_scope(ctx: Any) -> None:
+        pass
+
+    monkeypatch.setattr(pnp_router, "determine_netbox_scope", no_netbox_scope)
+
+    xml = (EXAMPLE_DATA / "work-request.xml").read_text().replace(FLOW_UDI, new_udi)
+    response = await create_client.post(
+        "/pnp/WORK-REQUEST", content=xml, headers={"x-forwarded-proto": "https"}
+    )
+    assert response.status_code == 200
+
+    device = (
+        await db_session.execute(select(D.Device).where(D.Device.udi == new_udi))
+    ).scalar_one()
+    try:
+        assert device.is_https is True
+
+        response_xml = (
+            (EXAMPLE_DATA / "response-certificate-install-success.xml")
+            .read_text()
+            .replace(RESPONSE_UDI, new_udi)
+        )
+        await create_client.post("/pnp/WORK-RESPONSE", content=response_xml)
+        await db_session.refresh(device)
+        assert device.is_https is False
+    finally:
+        await db_session.delete(device)
+        await db_session.commit()

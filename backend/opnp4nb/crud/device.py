@@ -217,6 +217,7 @@ async def touch_device(
     device: D.Device,
     ip_address: str,
     correlator: str,
+    is_https: bool | None = None,
 ) -> None:
     """
     Used by pnp code when a request or response of the device arrived:
@@ -226,6 +227,8 @@ async def touch_device(
     device.last_seen = datetime.now(timezone.utc)
     device.ip_address = ip_address
     device.correlator = correlator
+    if is_https is not None:
+        device.is_https = is_https
     await db.commit()
 
 
