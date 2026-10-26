@@ -351,6 +351,16 @@ class Settings(BaseSettings):
     DEFAULT_PNP_PROFILES: list[str] = ["pnp-zero-touch"]
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
 
+    @computed_field
+    @property
+    def DEFAULT_DEVICE_NAMES_LOWER(self) -> list[str]:
+        return [r.lower() for r in self.DEFAULT_DEVICE_NAMES]
+
+    @computed_field
+    @property
+    def DEFAULT_PNP_PROFILES_LOWER(self) -> list[str]:
+        return [r.lower() for r in self.DEFAULT_PNP_PROFILES]
+
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 
     @field_validator("IMAGE_SERVER", mode="after")

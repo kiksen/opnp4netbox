@@ -117,6 +117,7 @@ class PnpWorkRequest(BaseModelConfig):
             "udi": self.udi,
             "sid": self.sid,
             "auth_required": self.auth_required,
+            "is_https": self.is_https,
             "via_proxy": self.via_proxy,
             "is_encrypted": self.is_encrypted,
         }

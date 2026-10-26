@@ -49,9 +49,10 @@ async def render_jinja_template(
         C.PnpWork.CERT_REMOVE: "certificate_install.xml",
     }
     # usr / pwd for the <pnp> element, only if the device asked for it (authRequired)
+    # and the connection is https - never send credentials in clear text
     credentials = (
         {"pnp_user": config.PNP_USER, "pnp_password": config.PNP_PASSWORD}
-        if jinja_data.get("auth_required")
+        if jinja_data.get("auth_required") and jinja_data.get("is_https")
         else {}
     )
     rendered_xml_str: str = jinja_templates.get_template(mapping[work]).render(

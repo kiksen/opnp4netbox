@@ -71,7 +71,7 @@ const DeviceList = () => {
 
   useEffect(() => {
     // wenn sich die Device-Liste (data) verändert hat, dann das selectierte Objekt neu setzen, dann ist der Lasst_seen timer aktuell
-    if (!deviceObj) return;
+    if (!deviceObj || !data) return;
 
     const found = data.find((device) => device.id == deviceObj.id);
     if (found) {
@@ -89,7 +89,8 @@ const DeviceList = () => {
     );
 
   if (isError && error) {
-    let errorMessage = error.status + " " + JSON.stringify(error.data.detail);
+    let errorMessage =
+      error.status + " " + JSON.stringify(error.data?.detail ?? error.error);
     return <div>{errorMessage}</div>;
   }
 

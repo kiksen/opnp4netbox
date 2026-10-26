@@ -216,11 +216,12 @@ def test_get_reconnect_http_for_uninstall() -> None:
 async def test_render_pnp_credentials(
     monkeypatch: pytest.MonkeyPatch, work: C.PnpWork
 ) -> None:
-    async def render(auth_required: bool) -> dict[str, Any]:
+    async def render(auth_required: bool, is_https: bool = True) -> dict[str, Any]:
         jinja_data = {
             "udi": "PID:C9200,VID:V01,SN:ABC",
             "correlator": "corr-3",
             "auth_required": auth_required,
+            "is_https": is_https,
         }
         response = await render_jinja_template(work, jinja_data)
         return xmltodict.parse(response.body)["pnp"]
@@ -232,6 +233,10 @@ async def test_render_pnp_credentials(
 
     # device didn't ask for authentication -> no credentials
     pnp = await render(auth_required=False)
+    assert "@usr" not in pnp and "@pwd" not in pnp
+
+    # plain http -> never send credentials
+    pnp = await render(auth_required=True, is_https=False)
     assert "@usr" not in pnp and "@pwd" not in pnp
 
     monkeypatch.setattr(config, "PNP_USER", None)
@@ -255,6 +260,14 @@ def test_work_request_pnp_info_contains_auth_required() -> None:
     data["pnp"]["info"]["deviceId"]["authRequired"] = "true"
 
     assert PnpWorkRequest.model_validate(data).get_pnp_info["auth_required"] is True
+
+
+def test_work_request_pnp_info_contains_is_https() -> None:
+    data = xmltodict.parse((EXAMPLE_DATA / "work-request.xml").read_text())
+    request = PnpWorkRequest.model_validate(data)
+    assert request.get_pnp_info["is_https"] is False
+    request.is_https = True
+    assert request.get_pnp_info["is_https"] is True
 
 
 # --------------------------------------------------------------------------- #

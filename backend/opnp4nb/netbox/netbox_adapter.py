@@ -127,6 +127,7 @@ class NetBoxAdapter(InventoryPort):
                 device_create_args=device_create_args,
                 create_vc=create_vc,
                 default_device_names=default_device_names,
+                compare_lowercase=True,
             )
         except NetboxCustomNotFoundError as e:
             raise NotFoundError(str(e)) from e

@@ -139,8 +139,8 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     if (
         config.DEFAULT_SEND_DEFAULT_CONFIG
         # and isinstance(ctx.data, PnpDeviceInfoResponse)
-        and ctx.data.hostname in config.DEFAULT_DEVICE_NAMES
-        and ctx.data.pnp_profile_name in config.DEFAULT_PNP_PROFILES
+        and ctx.data.hostname.lower() in config.DEFAULT_DEVICE_NAMES_LOWER
+        and ctx.data.pnp_profile_name.lower() in config.DEFAULT_PNP_PROFILES_LOWER
     ):
         default_config = await CF.get_default_config_db(ctx.db)
 
@@ -183,13 +183,14 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
     elif config.DEFAULT_SEND_DEFAULT_CONFIG:
         message = "Default config not send: "
         message += (
-            f"hostname ({ctx.data.hostname}) doesn't match {config.DEFAULT_DEVICE_NAMES}"
-            if ctx.data.hostname not in config.DEFAULT_DEVICE_NAMES
+            f"hostname ({ctx.data.hostname.lower()}) doesn't match {config.DEFAULT_DEVICE_NAMES_LOWER}"
+            if ctx.data.hostname.lower() not in config.DEFAULT_DEVICE_NAMES_LOWER
             else ""
         )
         message += (
-            f"\npnp-profile name ({ctx.data.pnp_profile_name}) doesn't match {config.DEFAULT_PNP_PROFILES}"
-            if ctx.data.pnp_profile_name not in config.DEFAULT_PNP_PROFILES
+            f"\npnp-profile name ({ctx.data.pnp_profile_name.lower()}) doesn't match {config.DEFAULT_PNP_PROFILES_LOWER}"
+            if ctx.data.pnp_profile_name.lower()
+            not in config.DEFAULT_PNP_PROFILES_LOWER
             else ""
         )
         await devlog.add_log_device_id(
