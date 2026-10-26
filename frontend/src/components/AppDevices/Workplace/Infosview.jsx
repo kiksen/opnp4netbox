@@ -4,6 +4,10 @@ import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { useSelector } from "react-redux";
 
+import ProfileInfoBox from "./ProfileInfoBox";
+import StackInfoBox from "./StackInfoBox";
+import TlsBox from "./TlsBox";
+
 // import { decrement, increment, incrementByAmount } from './store/slices/appSlice.jsx'
 //import { setSiteObj } from './../../store/slices/appSlice.jsx'
 
@@ -12,6 +16,8 @@ const Infosview = () => {
 
   //const [hover, setHover] = useState(false);
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
+
+  console.log(deviceObj);
 
   return (
     <>
@@ -72,6 +78,14 @@ const Infosview = () => {
         <Paper elevation={3} sx={{ p: 1 }}>
           {deviceObj.last_seen}
         </Paper>
+
+        {deviceObj.deviceinfo && (
+          <>
+            <TlsBox deviceinfo={deviceObj.deviceinfo} />
+            <ProfileInfoBox deviceinfo={deviceObj.deviceinfo} />
+            <StackInfoBox deviceinfo={deviceObj.deviceinfo} />
+          </>
+        )}
       </Box>
     </>
   );

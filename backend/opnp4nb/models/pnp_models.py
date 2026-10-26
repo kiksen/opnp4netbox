@@ -218,6 +218,30 @@ class PnpProfile(BaseModel):
     profile_name: str = Field(alias="@profile-name")
     discover_created: bool = Field(alias="@discovery-created", default=False)
     created_by: str = Field(alias="@created-by", default="")
+    protocol: str = Field(
+        validation_alias=AliasPath("primary-server", "protocol"), default=""
+    )
+    server_address: str = Field(
+        validation_alias=AliasChoices(
+            AliasPath("primary-server", "server-address", "ipv4"),
+            AliasPath("primary-server", "server-address", "ipv6"),
+            AliasPath("primary-server", "server-address", "host"),
+            AliasPath("primary-server", "server-address", "fqdn"),
+        ),
+        default="",
+    )
+    port: int | None = Field(
+        validation_alias=AliasPath("primary-server", "server-address", "port"),
+        default=None,
+    )
+
+    @field_validator("port", mode="before")
+    @classmethod
+    def parse_port(cls, value: Any) -> int | None:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
 
     @field_validator("discover_created", mode="before")
     @classmethod
