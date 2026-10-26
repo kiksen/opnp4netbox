@@ -138,6 +138,7 @@ FLOWS: dict[FlowName, FlowDef] = {
             C.PnpWork.CERT_INSTALL,
             C.PnpWork.DEVICE_AUTH,
             C.PnpWork.DEVICEINFO,
+            C.PnpWork.SHOW_STARTUP,
         ),
         needs_netbox=False,
         min_role=None,

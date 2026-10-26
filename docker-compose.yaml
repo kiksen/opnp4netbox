@@ -52,7 +52,6 @@ services:
 
       # ── PnP / Zero-Touch Provisioning ─────────────────────────────────────────
       DEFAULT_SEND_DEFAULT_CONFIG: "false"
-      DEFAULT_PNP_PROFILES: '["pnp-zero-touch"]'
       DEFAULT_DEVICE_NAMES: '["router", "switch"]'
       DEFAULT_CONFIG_FILE: default.txt
 

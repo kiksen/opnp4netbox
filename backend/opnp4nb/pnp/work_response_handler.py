@@ -7,7 +7,6 @@ from ..crud import config_file as CF
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..crud.exec_result import add_exec_result
-from ..crud.flow import set_device_flow
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..helper.trustpoints import parse_trustpoints
 from ..messages import MSG
@@ -132,76 +131,6 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
             preferred_username=C.PNP_SERVICE_USER,
         )
 
-    # check if we need to send default config:
-    # DEFAULT_SEND_DEFAULT_CONFIG needs to be true
-    # current work needs to URN.DEVICEINFO
-    # hostname and pnp profile needs to be both in the default list
-    if (
-        config.DEFAULT_SEND_DEFAULT_CONFIG
-        # and isinstance(ctx.data, PnpDeviceInfoResponse)
-        and ctx.data.hostname.lower() in config.DEFAULT_DEVICE_NAMES_LOWER
-        and ctx.data.pnp_profile_name.lower() in config.DEFAULT_PNP_PROFILES_LOWER
-    ):
-        default_config = await CF.get_default_config_db(ctx.db)
-
-        if default_config is None:
-            await devlog.add_log_device_id(
-                ctx.db,
-                ctx.device.id,
-                MSG.PNP.NO_DEFAULT_CONFIG_CONFIGURED,
-            )
-        else:
-            await devlog.add_log_device_id(
-                ctx.db,
-                ctx.device.id,
-                MSG.PNP.DEFAULT_CONFIG,
-            )
-
-            default_params = WP.WorkDefaultConfigParameter(
-                config_id=default_config.id,
-                apply_to="running",
-                reload=False,
-                abort_on_syntax_fault=True,
-            )
-            run = ctx.device.flow_run
-            if run is None:
-                await set_device_flow(
-                    ctx.db,
-                    ctx.device,
-                    FM.FlowName.DEFAULT_CONFIG,
-                    {C.PnpWork.DEFAULT_CONFIG: default_params},
-                )
-            else:
-                # append the steps of the DEFAULT_CONFIG flow the running flow does not have yet
-                present = {e.work for e in run.entries}
-                for work in FM.FLOWS[FM.FlowName.DEFAULT_CONFIG].steps:
-                    if work == C.PnpWork.DEFAULT_CONFIG:
-                        run.append(work, default_params.model_dump(mode="json"))
-                    elif work not in present:
-                        run.append(work)
-                await ctx.db.commit()
-    elif config.DEFAULT_SEND_DEFAULT_CONFIG:
-        message = "Default config not send: "
-        message += (
-            f"hostname ({ctx.data.hostname.lower()}) doesn't match {config.DEFAULT_DEVICE_NAMES_LOWER}"
-            if ctx.data.hostname.lower() not in config.DEFAULT_DEVICE_NAMES_LOWER
-            else ""
-        )
-        message += (
-            f"\npnp-profile name ({ctx.data.pnp_profile_name.lower()}) doesn't match {config.DEFAULT_PNP_PROFILES_LOWER}"
-            if ctx.data.pnp_profile_name.lower()
-            not in config.DEFAULT_PNP_PROFILES_LOWER
-            else ""
-        )
-        await devlog.add_log_device_id(
-            ctx.db,
-            ctx.device.id,
-            message=message,
-        )
-    else:
-        # Nothing do to. DEFAULT_SEND_DEFAULT_CONFIG == False
-        pass
-
 
 async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
     """
@@ -221,6 +150,45 @@ async def handle_config(ctx: WorkContext[PnpConfigResponse]) -> None:
         message=ctx.data.response_result,
         preferred_username=C.PNP_SERVICE_USER,
     )
+
+
+async def queue_default_config(ctx: WorkContext[PnpExecResponse]) -> None:
+    """
+    Append the DEFAULT_CONFIG steps to the running DAY0 flow.
+
+    Called after SHOW_STARTUP found no startup-config. The default config is only
+    sent if DEFAULT_SEND_DEFAULT_CONFIG is true.
+    """
+    if not config.DEFAULT_SEND_DEFAULT_CONFIG:
+        return
+
+    run = ctx.device.flow_run
+    if run is None or run.name != FM.FlowName.DAY0:
+        return
+
+    default_config = await CF.get_default_config_db(ctx.db)
+    if default_config is None:
+        await devlog.add_log_device_id(
+            ctx.db, ctx.device.id, MSG.PNP.NO_DEFAULT_CONFIG_CONFIGURED
+        )
+        return
+
+    await devlog.add_log_device_id(ctx.db, ctx.device.id, MSG.PNP.DEFAULT_CONFIG)
+
+    default_params = WP.WorkDefaultConfigParameter(
+        config_id=default_config.id,
+        apply_to="running",
+        reload=False,
+        abort_on_syntax_fault=True,
+    )
+    # append the steps of the DEFAULT_CONFIG flow the running flow does not have yet
+    present = {e.work for e in run.entries}
+    for work in FM.FLOWS[FM.FlowName.DEFAULT_CONFIG].steps:
+        if work == C.PnpWork.DEFAULT_CONFIG:
+            run.append(work, default_params.model_dump(mode="json"))
+        elif work not in present:
+            run.append(work)
+    await ctx.db.commit()
 
 
 async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
@@ -266,6 +234,8 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
                 f"({len(ctx.data.received_text.splitlines())} lines)"
             )
         await add_exec_result(ctx.db, ctx.device, ctx.data)
+        if "startup-config is not present" in ctx.data.received_text:
+            await queue_default_config(ctx)
     else:
         message = f"Device delivered exec content ({ctx.device.work}): {ctx.data.received_text} (Command: {ctx.data.exec_send})"
 

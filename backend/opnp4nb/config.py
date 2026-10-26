@@ -346,20 +346,10 @@ class Settings(BaseSettings):
 
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true
-    # if default_pnp_profile is found default config is send
+    # the default config is send to new devices (DAY0) without a startup-config
+    # DEFAULT_DEVICE_NAMES: names of factory default devices, they get renamed in netbox
     DEFAULT_SEND_DEFAULT_CONFIG: bool = False
-    DEFAULT_PNP_PROFILES: list[str] = ["pnp-zero-touch"]
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
-
-    @computed_field
-    @property
-    def DEFAULT_DEVICE_NAMES_LOWER(self) -> list[str]:
-        return [r.lower() for r in self.DEFAULT_DEVICE_NAMES]
-
-    @computed_field
-    @property
-    def DEFAULT_PNP_PROFILES_LOWER(self) -> list[str]:
-        return [r.lower() for r in self.DEFAULT_PNP_PROFILES]
 
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 
