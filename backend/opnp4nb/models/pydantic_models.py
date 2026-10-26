@@ -108,6 +108,7 @@ class Device(BaseModelConfig):
     last_work_response_str: str | None
 
     topology: list[dict[str, Any]] | None
+    deviceinfo: dict[str, Any] | None = None
 
 
 class Role(BaseModelConfig):

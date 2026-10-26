@@ -105,6 +105,11 @@ class Device(Base):
         JSON, nullable=False, default=list
     )
 
+    # berechnet aus device-info response: this_profile, profile_info, stack_info
+    deviceinfo: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True, default=None
+    )
+
     # Beziehung zu den Logs
     logs: Mapped[list["DeviceLog"]] = relationship(
         back_populates="device",

@@ -135,6 +135,8 @@ async def update_device(
         device.last_work_response_urn = pnpResponse.response_urn
 
     if isinstance(pnpResponse, PnpDeviceInfoResponse):
+        device.deviceinfo = pnpResponse.device_info
+
         if pnpResponse.hostname:
             device.hostname = pnpResponse.hostname
 

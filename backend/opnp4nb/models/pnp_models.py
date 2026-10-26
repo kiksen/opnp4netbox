@@ -371,6 +371,15 @@ class PnpDeviceInfoResponse(PnpResponse):
             )
         return value
 
+    @computed_field
+    @property
+    def device_info(self) -> dict[str, Any]:
+        return {
+            "this_profile": self.pnp_profile_name,
+            "profile_info": [p.model_dump(mode="json") for p in self.profile_list],
+            "stack_info": self.stack_info.model_dump(mode="json"),
+        }
+
 
 class PnpTopologyResponse(PnpResponse):
     response_urn_discriminator: Literal[C.URN.TOPOLOGY] = C.URN.TOPOLOGY
