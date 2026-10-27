@@ -2,7 +2,6 @@ import asyncio
 
 from rich import print as print
 
-from opnp4nb import constants as C
 from opnp4nb.crud import base as B
 from opnp4nb.crud import device as device_crud
 from opnp4nb.crud import site as site_crud
@@ -76,8 +75,6 @@ async def create_devices_for_site(
             hostname=hostname,
             ip_address=f"{ip_prefix}{i}",
             site=site,
-            work=C.PnpWork.BACKOFF,
-            work_status=C.PnpWorkStatus.WAITING,
         )
         added = await device_crud.create_device_if_needed(db, device)
         print(

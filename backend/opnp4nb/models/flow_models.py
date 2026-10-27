@@ -243,7 +243,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         needs_netbox=True,
     ),
     FlowName.DEFAULT_CONFIG: FlowDef(
-        label="Load default configuration",
+        label="Load configuration",
         description="Load the default configuration",
         steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.DEFAULT_CONFIG),
         min_role=C.UserRoles.DefaultConfig,
@@ -252,7 +252,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         needs_netbox=False,
     ),
     FlowName.WRITE_MEM: FlowDef(
-        label="Write running config!",
+        label="Save running config!",
         description="Your device will pick up a job to save its running configuration to memory (write memory).",
         steps=(C.PnpWork.WRITE_MEM,),
         min_role=C.UserRoles.Reloader,

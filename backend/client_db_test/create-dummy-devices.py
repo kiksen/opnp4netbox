@@ -1,6 +1,5 @@
 import asyncio
 
-from opnp4nb import constants as C
 from opnp4nb.crud import device as crud
 from opnp4nb.database import get_db_cli
 from opnp4nb.models import database_models as D
@@ -16,8 +15,6 @@ async def main():
                 model_type="C9300-48P",
                 hostname=f"dummy-switch-{i:05d}",
                 ip_address=f"10.99.{i // 256}.{i % 256}",
-                work=C.PnpWork.BACKOFF,
-                work_status=C.PnpWorkStatus.WAITING,
             )
             added = await crud.create_device_if_needed(db, device)
             print(f"[{i:02d}/50] OK: {added.udi}")

@@ -37,13 +37,6 @@ def _parse_role(role: str) -> C.UserRoles:
     return match
 
 
-def _parse_work(work: str) -> C.PnpWork:
-    match = next((w for w in C.PnpWork if w.value.lower() == work.lower()), None)
-    if match is None:
-        raise KeyError(work)
-    return match
-
-
 async def _get_device_by_serial(db, serial: str) -> D.Device:
     """Load the device with this serial number or exit with an error message."""
     result = await db.execute(select(D.Device).where(D.Device.serial_number == serial))
@@ -178,35 +171,8 @@ async def role(email: str, role: str):
 
 
 @app.async_command()
-async def work(serial: str, work: str):
-    """Set the next work of a device (any PnpWork, no permission checks).
-    e.g. manager work REMOVED_SECRET_26 TOKEN_AUTH
-         manager work REMOVED_SECRET_26 device_auth
-    """
-
-    try:
-        work_enum = _parse_work(work)
-    except KeyError:
-        typer.echo(f"Unknown work '{work}'. Available: {[w.value for w in C.PnpWork]}")
-        raise typer.Exit(code=1)
-
-    async with get_db_cli() as db:
-        device = await _get_device_by_serial(db, serial)
-        before = f"{device.work}/{device.work_status.value}"
-        if device.work_status == C.PnpWorkStatus.WORKING:
-            typer.echo(f"Warning: device is still working on '{device.work}'")
-
-        device.work = work_enum
-        device.work_parameters = None
-        device.work_status = C.PnpWorkStatus.WAITING
-        await db.commit()
-
-        typer.echo(f"{serial}: {before} -> {device.work}/{device.work_status.value}")
-
-
-@app.async_command()
 async def flow(serial: str, flow: str):
-    """Create a flow for a device (replaces its current flow, work stays untouched).
+    """Create a flow for a device (replaces its current flow).
     Step parameters come from DEFAULT_FLOW_PARAMS in opnp4nb/crud/flow.py.
     e.g. manager flow REMOVED_SECRET_26 DAY0
          manager flow REMOVED_SECRET_26 netbox_config

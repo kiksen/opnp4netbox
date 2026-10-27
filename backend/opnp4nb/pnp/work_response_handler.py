@@ -389,18 +389,6 @@ async def handle_image(ctx: WorkContext[PnpImageResponse]) -> None:
             preferred_username=C.PNP_SERVICE_USER,
         )
 
-    # render device_info after successfull image installation
-    # if isinstance(pnp_response, PnpImageResponse) and pnp_response.success:
-    #     await update_device_work_status(
-    #         db,
-    #         device,
-    #         C.PnpWork.DEVICEINFO,
-    #         C.PnpWorkStatus.WAITING,
-    #         pnp_response.ip_address,
-    #         "",
-    #     )
-    #     return await render_bye(ctx)
-
 
 # :Mapping[str, WorkResponseHandler]
 URN_WORK_RESPONSE_HANDLERS: dict[str, Any] = {
