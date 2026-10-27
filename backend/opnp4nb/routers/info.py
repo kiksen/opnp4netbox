@@ -41,6 +41,10 @@ async def get_information(
         f"{config.LOCAL_TOKEN.SECRET[0]}*******************"
     )
 
+    result["PNP_PASSWORD"] = (
+        f"{'*' * 20}" if config.PNP_PASSWORD is not None else "None"
+    )
+
     # Remove  secrets from URLs
     result["DATABASE_URL"] = config.DATABASE_URL.render_as_string(hide_password=True)
 
