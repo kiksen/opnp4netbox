@@ -15,29 +15,29 @@ from ..models import work_parameter_models as WP
 # Parameter, die jedem Flow-Schritt standardmäßig mitgegeben werden. Hier anpassen.
 # Works ohne Eintrag (z. B. DEVICE_AUTH, TOKEN_AUTH) bekommen parameters=None.
 DEFAULT_FLOW_PARAMS: dict[C.PnpWork, BaseModel] = {
-    C.PnpWork.DEVICEINFO: WP.WorkDeviceInfoParameter(),
-    C.PnpWork.IMAGE: WP.WorkImageParameter(),
+    # C.PnpWork.DEVICEINFO: WP.WorkDeviceInfoParameter(),
+    # C.PnpWork.IMAGE: WP.WorkImageParameter(),
     C.PnpWork.NETBOX_CONFIG: WP.WorkNetboxConfigParameter(
         apply_to="running", reload=True, abort_on_syntax_fault=True
     ),
     C.PnpWork.DEFAULT_CONFIG: WP.WorkDefaultConfigParameter(
         config_id=1, apply_to="running", reload=True, abort_on_syntax_fault=True
     ),
-    C.PnpWork.BACKOFF: WP.WorkBackoffParameter(),
-    C.PnpWork.BYE: WP.WorkByeParameter(),
-    C.PnpWork.EXEC: WP.WorkExecParameter(),
+    # C.PnpWork.BACKOFF: WP.WorkBackoffParameter(),
+    # C.PnpWork.BYE: WP.WorkByeParameter(),
+    # C.PnpWork.EXEC: WP.WorkExecParameter(),
     C.PnpWork.RELOAD: WP.WorkReloadParameter(save_config=False),
-    C.PnpWork.TERMINATE: WP.WorkTerminateParameter(),
-    C.PnpWork.FILETRANSFER: WP.WorkFileTransferParameter(),
-    C.PnpWork.TOPOLOGY: WP.WorkTopologyParameter(),
-    C.PnpWork.WRITE_MEM: WP.WorkWriteMemParameter(),
-    C.PnpWork.WRITE_ERASE: WP.WorkWriteEraseParameter(),
-    C.PnpWork.GET_RUNNING: WP.WorkGetRunningParameter(),
-    C.PnpWork.SH_STACK: WP.WorkShStackParameter(),
-    C.PnpWork.SH_TRUSTPOINTS: WP.WorkShTrustpointsParameter(),
-    C.PnpWork.SHOW_STARTUP: WP.WorkShowStartupParameter(),
-    C.PnpWork.CERT_INSTALL: WP.WorkCertInstallParameter(),
-    C.PnpWork.CERT_REMOVE: WP.WorkCertRemoveParameter(),
+    # C.PnpWork.TERMINATE: WP.WorkTerminateParameter(),
+    # C.PnpWork.FILETRANSFER: WP.WorkFileTransferParameter(),
+    # C.PnpWork.TOPOLOGY: WP.WorkTopologyParameter(),
+    # C.PnpWork.WRITE_MEM: WP.WorkWriteMemParameter(),
+    # C.PnpWork.WRITE_ERASE: WP.WorkWriteEraseParameter(),
+    # C.PnpWork.GET_RUNNING: WP.WorkGetRunningParameter(),
+    # C.PnpWork.SH_STACK: WP.WorkShStackParameter(),
+    # C.PnpWork.SH_TRUSTPOINTS: WP.WorkShTrustpointsParameter(),
+    # C.PnpWork.SHOW_STARTUP: WP.WorkShowStartupParameter(),
+    # C.PnpWork.CERT_INSTALL: WP.WorkCertInstallParameter(),
+    # C.PnpWork.CERT_REMOVE: WP.WorkCertRemoveParameter(),
 }
 
 
