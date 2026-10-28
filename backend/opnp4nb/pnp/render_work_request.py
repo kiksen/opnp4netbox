@@ -1,4 +1,5 @@
 import ipaddress
+import secrets
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
@@ -184,7 +185,8 @@ async def render_token_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
 async def render_device_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-    jinja_data["challange"] = "TestMessage"
+    # fresh random challenge per request (64 hex chars)
+    jinja_data["challange"] = secrets.token_hex(32)
     return await render_jinja_template(C.PnpWork.DEVICE_AUTH, jinja_data)
 
 
