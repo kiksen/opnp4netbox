@@ -62,23 +62,3 @@ async def get_ca_pem():
         )
 
     return _download_response(pem, config.CA_PEM_DOWNLOAD_FILENAME)
-
-
-@ca.get(
-    "/trustpool",
-    summary="Download the ca trustpool (PKCS#7 bundle). Only used by a device!",
-    description="Only used by device! Delivers the p7b file configured in CA_TRUSTPOOL_FILE.",
-)
-async def get_ca_trustpool():
-    p7b = await _read_file(config.CA_TRUSTPOOL_FILE, "/ca/trustpool")
-    if p7b is None:
-        return _not_found("CA trustpool not found")
-
-    # accept DER and PEM armored PKCS#7, delivered unchanged
-    if not p7b or (p7b[0] != DER_SEQUENCE_TAG and PKCS7_PEM_MARKER not in p7b):
-        logger.warning(
-            f"/ca/trustpool: {config.CA_TRUSTPOOL_FILE} is not a PKCS#7 file"
-        )
-        return _not_found("CA trustpool not found")
-
-    return _download_response(p7b, config.CA_TRUSTPOOL_DOWNLOAD_FILENAME)

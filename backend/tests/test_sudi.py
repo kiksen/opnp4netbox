@@ -128,3 +128,49 @@ def test_rejected_inputs(pki, kw):
 
 def test_garbage_base64(pki):
     assert "decoded" in _verify(pki, "!!!", "!!!")
+
+
+class _Flow:
+    def __init__(self):
+        self.failed = False
+        self.running = object()
+
+    def fail_current(self):
+        self.failed = True
+
+
+@pytest.mark.parametrize("valid", [True, False])
+@pytest.mark.asyncio(loop_scope="session")
+async def test_handle_device_auth(monkeypatch, pki, valid):
+    from types import SimpleNamespace
+
+    from opnp4nb.pnp import work_response_handler as H
+
+    logged: list[str] = []
+
+    async def fake_log(db, device_id, message, **kwargs):
+        logged.append(message)
+
+    monkeypatch.setattr(H.devlog, "add_log_device_id", fake_log)
+    monkeypatch.setattr(H, "read_ca_bundle", lambda _p: _pem(pki["ca"]))
+    cert_b64, resp_b64 = _answer(pki, challenge=CHALLENGE if valid else "ff" * 32)
+    flow = _Flow()
+    ctx = SimpleNamespace(
+        db=None,
+        device=SimpleNamespace(
+            id=1, udi=UDI, work_parameters={"challenge": CHALLENGE}, flow_run=flow
+        ),
+        data=SimpleNamespace(
+            success=True,
+            response_result="",
+            sudi_cert=cert_b64,
+            challenge_response=resp_b64,
+            encryption_method="RSA",
+            hashing_method="SHA256",
+        ),
+    )
+
+    await H.handle_device_auth(ctx)
+
+    assert len(logged) == 1
+    assert flow.failed is (not valid)

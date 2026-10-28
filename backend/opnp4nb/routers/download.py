@@ -19,25 +19,6 @@ from ..ports.inventory_port import InventoryPort
 download = APIRouter(prefix="/download")
 
 
-# @download.get(
-#     "/super/{filename}",
-#     summary="test",
-#     description="only used during pnp process",
-# )
-# async def download_test(
-#     filename: str,
-# ):
-
-#     config_text = "hostname pnpyear" + "\n" + "end"
-
-
-#     return Response(
-#         config_text,
-#         media_type="text/plain",
-#         headers={"Content-Disposition": f"filename={filename}"},
-#     )
-
-
 @download.get(
     "/default/{uuid_str}",
     summary="Download endpoint for a pnp deivce. Only used by a device!",
