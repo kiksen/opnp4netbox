@@ -111,9 +111,7 @@ async def update_device(
 
     If data contains urn:cisco:pnp:device-info information the following is updated:
         * hostname
-        * sofware_version
-        * pnp-profile name
-        *
+        * deviceinfo (incl. software_version and this_profile)
     Used by authenticate
     """
 
@@ -124,27 +122,11 @@ async def update_device(
     # if data.correlator:
     # device.correlator = pnpResponse.correlator
 
-    # maximum length 255 chars
-    device.last_work_response_str = (
-        pnpResponse.response_result[:255]
-        if len(pnpResponse.response_result) > 255
-        else pnpResponse.response_result
-    )
-
-    if pnpResponse.response_urn:
-        device.last_work_response_urn = pnpResponse.response_urn
-
     if isinstance(pnpResponse, PnpDeviceInfoResponse):
         device.deviceinfo = pnpResponse.device_info
 
         if pnpResponse.hostname:
             device.hostname = pnpResponse.hostname
-
-        if pnpResponse.software_version:
-            device.software_version = pnpResponse.software_version
-
-        if pnpResponse.pnp_profile_name:
-            device.pnp_profile_name = pnpResponse.pnp_profile_name
 
     if verbose:
         print(MSG.DEVICE.UPDATE_DEVICE.format(message=message, device=device))

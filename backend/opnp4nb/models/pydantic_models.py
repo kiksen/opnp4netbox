@@ -105,8 +105,6 @@ class Device(BaseModelConfig):
     work_parameters: dict[str, Any] | None = None
     flow_run_id: int | None = None
     flow_run: FlowRun | None = None
-    last_work_response_urn: str | None
-    last_work_response_str: str | None
 
     topology: list[dict[str, Any]] | None
     deviceinfo: dict[str, Any] | None = None

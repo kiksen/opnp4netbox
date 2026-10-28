@@ -68,13 +68,6 @@ class Device(Base):
         default=lambda: datetime.now(timezone.utc),
     )
 
-    # found in device-info responses
-    software_version: Mapped[str] = mapped_column(
-        String(25), nullable=True, default=None
-    )
-    pnp_profile_name: Mapped[str] = mapped_column(
-        String(25), nullable=True, default=None
-    )
     # deviceId/authRequired from the work-request
     auth_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # last request/response of the device came in over https (x-forwarded-proto aware)
@@ -92,13 +85,6 @@ class Device(Base):
     # den alten samt Einträgen. single_parent ist dafür bei many-to-one Pflicht.
     flow_run: Mapped["FlowRun | None"] = relationship(
         cascade="all, delete-orphan", single_parent=True, lazy="joined"
-    )
-
-    last_work_response_urn: Mapped[str] = mapped_column(
-        String(255), nullable=True, default=None
-    )
-    last_work_response_str: Mapped[str] = mapped_column(
-        String(512), nullable=True, default=None
     )
 
     # war mal:         JSON, nullable=False, default=lambda: []
@@ -154,8 +140,18 @@ class Device(Base):
             return C.PnpWorkStatus.WORKING
         return C.PnpWorkStatus.WAITING
 
+    @property
+    def software_version(self) -> str | None:
+        """Aus der device-info Antwort (deviceinfo) berechnet."""
+        return (self.deviceinfo or {}).get("software_version") or None
+
+    @property
+    def pnp_profile_name(self) -> str | None:
+        """Aus der device-info Antwort (deviceinfo) berechnet."""
+        return (self.deviceinfo or {}).get("this_profile") or None
+
     def __repr__(self) -> str:
-        return f"Device(Hostname={self.hostname}, site={self.site}, ip={self.ip_address} - {self.work}|{self.work_status} [{self.last_work_response_str}])"
+        return f"Device(Hostname={self.hostname}, site={self.site}, ip={self.ip_address} - {self.work}|{self.work_status})"
 
     def as_pydantic(self) -> P.Device:
         return P.Device.model_validate(self)

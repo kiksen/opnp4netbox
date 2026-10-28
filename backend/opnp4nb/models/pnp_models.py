@@ -400,6 +400,7 @@ class PnpDeviceInfoResponse(PnpResponse):
     @property
     def device_info(self) -> dict[str, Any]:
         return {
+            "software_version": self.software_version,
             "this_profile": self.pnp_profile_name,
             "profile_info": [p.model_dump(mode="json") for p in self.profile_list],
             "stack_info": self.stack_info.model_dump(mode="json"),
