@@ -3,8 +3,8 @@
 <request correlator="{{ correlator }}" xmlns="urn:cisco:pnp:device-auth">
     <deviceAuth>
         <challenge-request>{{ challange }}</challenge-request>
-        <encryption-method>RSA</encryption-method>
-        <hash-method>SHA256</hash-method>
+        <encryption-method>{{ encryption_method }}</encryption-method>
+        <hash-method>{{ hash_method }}</hash-method>
     </deviceAuth>
 </request>
 </pnp>

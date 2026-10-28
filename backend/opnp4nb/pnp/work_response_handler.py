@@ -8,7 +8,9 @@ from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
+from ..helper.sudi import read_ca_bundle, verify_device_auth
 from ..helper.trustpoints import parse_trustpoints
+from ..helper.udi_parser import parse_udi_or_none
 from ..messages import MSG
 from ..models import flow_models as FM
 from ..models import work_parameter_models as WP
@@ -292,7 +294,25 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
     if not ctx.data.success:
         message = f"Device auth failed: '{ctx.data.response_result}'"
     else:
-        message = "Device answered device auth challenge"
+        params = ctx.device.work_parameters or {}
+        reason = verify_device_auth(
+            challenge=params.get("challenge") or "",
+            sudi_cert_b64=ctx.data.sudi_cert,
+            challenge_response_b64=ctx.data.challenge_response,
+            encryption_method=ctx.data.encryption_method,
+            hashing_method=ctx.data.hashing_method,
+            udi=ctx.device.udi,
+            ca_pem=read_ca_bundle(config.SUDI_CA_PEM_FILE),
+        )
+        if reason is None:
+            message = MSG.AUTH.DEVICE_AUTH_OK.format(
+                serial=parse_udi_or_none(ctx.device.udi, "serial_number")
+            )
+        else:
+            message = MSG.AUTH.DEVICE_AUTH_FAILED.format(reason=reason)
+            # the router only finishes a still running step: the failed step cancels the rest
+            if ctx.device.flow_run is not None and ctx.device.flow_run.running:
+                ctx.device.flow_run.fail_current()
 
     await devlog.add_log_device_id(
         ctx.db,

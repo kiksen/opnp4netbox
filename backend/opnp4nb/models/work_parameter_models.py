@@ -24,6 +24,15 @@ class WorkDeviceInfoParameter(BaseModelConfig):
     work: Literal[C.PnpWork.DEVICEINFO] = C.PnpWork.DEVICEINFO
 
 
+class WorkDeviceAuthParameter(BaseModelConfig):
+    """
+    Parameters needed for device-auth work (challenge is set when the request is rendered)
+    """
+
+    work: Literal[C.PnpWork.DEVICE_AUTH] = C.PnpWork.DEVICE_AUTH
+    challenge: str | None = None
+
+
 class WorkImageParameter(BaseModelConfig):
     """
     Parameters needed for image-install work
@@ -184,6 +193,7 @@ class WorkCertRemoveParameter(BaseModelConfig):
 
 WorkParameters = Annotated[
     WorkDeviceInfoParameter
+    | WorkDeviceAuthParameter
     | WorkImageParameter
     | WorkNetboxConfigParameter
     | WorkDefaultConfigParameter

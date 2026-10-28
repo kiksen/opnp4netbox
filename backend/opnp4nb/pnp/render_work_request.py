@@ -12,6 +12,8 @@ from .. import constants as C
 from ..config import config
 from ..helper.files import dump_xml_to_file
 from ..helper.print import print as print
+from ..helper.sudi import DEVICE_AUTH_ENCRYPTION, DEVICE_AUTH_HASH
+from ..models import work_parameter_models as WP
 from ..models.pnp_models import PnpResponseT, PnpWorkRequest
 from ..models.work_pnp_context import WorkContext
 
@@ -186,7 +188,19 @@ async def render_token_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
 async def render_device_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     # fresh random challenge per request (64 hex chars)
-    jinja_data["challange"] = secrets.token_hex(32)
+    challenge = secrets.token_hex(32)
+    jinja_data["challange"] = challenge
+    jinja_data["encryption_method"] = DEVICE_AUTH_ENCRYPTION
+    jinja_data["hash_method"] = DEVICE_AUTH_HASH
+
+    # remember the challenge for the work-response (new dict -> JSON change is detected).
+    # touch_device committed already, the response comes in a new session -> commit here.
+    step = ctx.device.current_step
+    if step is not None:
+        step.parameters = WP.WorkDeviceAuthParameter(challenge=challenge).model_dump(
+            mode="json"
+        )
+        await ctx.db.commit()
     return await render_jinja_template(C.PnpWork.DEVICE_AUTH, jinja_data)
 
 
