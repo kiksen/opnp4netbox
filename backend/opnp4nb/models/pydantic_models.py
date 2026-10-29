@@ -240,6 +240,31 @@ class UpdateConfigFile(BaseModel):
     is_default: bool = False
 
 
+class TrustedCa(BaseModelConfig):
+    """
+    Read model of a trusted SUDI CA certificate (table "trusted_ca").
+    """
+
+    id: int
+    name: str
+    pem: str
+    fingerprint_sha256: str
+    subject: str
+    issuer: str
+    not_after: datetime
+    created: datetime
+
+
+class NewTrustedCa(BaseModel):
+    """
+    Body of POST /trusted-cas - one PEM certificate or a whole PEM bundle.
+    name is only used for a single certificate, bundle entries are named after their subject.
+    """
+
+    pem: Annotated[str, StringConstraints(min_length=1, max_length=1_000_000)]
+    name: Annotated[str, StringConstraints(max_length=255, strip_whitespace=True)] | None = None
+
+
 class ConfigJson(BaseModel):
     """
     Docstring for ConfigJson:

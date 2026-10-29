@@ -29,6 +29,7 @@ from .routers.login import login
 from .routers.pnp import pnp
 from .routers.roles import roles
 from .routers.site import site
+from .routers.trusted_ca import trusted_ca
 from .routers.user import user
 
 # first path segments served by the backend, never by the SPA fallback
@@ -176,6 +177,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(download)
     api_v1.include_router(info)
     api_v1.include_router(config_file)
+    api_v1.include_router(trusted_ca)
     application.include_router(api_v1)
 
     # mount /pnp xml endpoint

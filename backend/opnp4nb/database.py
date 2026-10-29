@@ -16,6 +16,7 @@ from .config import config
 from .crud import base as B
 from .crud import device as dev
 from .crud import site as S
+from .crud import trusted_ca as TC
 from .crud import user as U
 from .crud.role import create_or_update_role
 from .exceptions import AlreadyExistsError, ChangeError
@@ -141,6 +142,8 @@ async def seed_defaults(db: AsyncSession, verbose: bool = False):
 
     for role in all_roles:
         await create_or_update_role(db, role=role, verbose=verbose)
+
+    await TC.seed_trusted_cas(db)
 
     await db.close()
 

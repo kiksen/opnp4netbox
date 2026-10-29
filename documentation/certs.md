@@ -6,7 +6,7 @@ Dieses Dokument beschreibt, welche Zertifikatsdateien opnp4netbox benötigt, wof
 |---|---|---|
 | `ca.pem` | `CA_PEM_FILE` | Root-CA des Reverse Proxys, wird an das Gerät ausgeliefert |
 | `ca.p7b` | `CA_TRUSTPOOL_FILE` | Optionaler Trustpool (PKCS#7), wird an das Gerät ausgeliefert |
-| `sudi_ca.pem` | `SUDI_CA_PEM_FILE` | Cisco-CAs zur Prüfung des Geräte-SUDI-Zertifikats |
+| `sudi_ca.pem` | `SUDI_CA_PEM_FILE` | Seed für die vertrauten Cisco-SUDI-CAs (Tabelle `trusted_ca`) |
 
 ## 1. Root-CA des Reverse Proxys (`ca.pem`)
 
@@ -21,11 +21,11 @@ Die PnP-Verbindung läuft über HTTPS durch einen Reverse Proxy (siehe `caddy-ci
 
 `GET /ca/trustpool` liefert ein PKCS#7-Bundle (DER oder PEM) unverändert aus. Der Download-Name ist `CA_TRUSTPOOL_DOWNLOAD_FILENAME`.
 
-## 2. Cisco SUDI-CAs (`sudi_ca.pem`)
+## 2. Cisco SUDI-CAs (Tabelle `trusted_ca`)
 
 Bei `DEVICE_AUTH` sendet der Server eine Challenge. Das Gerät signiert sie mit dem Schlüssel seines SUDI-Zertifikats (Secure Unique Device Identifier) und schickt Zertifikat und Signatur zurück. Der Server prüft:
 
-1. Das Gerätezertifikat ist gültig und von einer CA aus `sudi_ca.pem` signiert.
+1. Das Gerätezertifikat ist gültig und von einer vertrauten CA aus der Tabelle `trusted_ca` signiert.
 2. Die Seriennummer im Zertifikat (`SN:`) passt zur UDI des Geräts.
 3. Die Signatur über die Challenge stimmt (RSA, SHA256).
 
@@ -38,7 +38,15 @@ Bei einem Fehler wird der Flow abgebrochen (Schritt FAILED, Rest CANCELLED).
 | `CN=Cisco Root CA 2099, O=Cisco` | selbst signiert | 2099-08-09 |
 | `CN=High Assurance SUDI CA, O=Cisco` | Cisco Root CA 2099 | 2099-08-09 |
 
-Die Zertifikate bezieht man von Cisco (PKI-Downloads). Fehlt die Datei, schlägt jede Prüfung fehl.
+Die Zertifikate bezieht man von Cisco (PKI-Downloads). Ist die Tabelle leer, schlägt jede Prüfung fehl.
+
+### Verwaltung der vertrauten CAs
+
+Alles in der Tabelle wird zur Prüfung verwendet; Löschen entzieht das Vertrauen.
+
+- **Seed:** Ist die Tabelle beim Start leer, wird `sudi_ca.pem` (`SUDI_CA_PEM_FILE`) importiert.
+- **Verzeichnis:** Ist `SUDI_CA_DIR` gesetzt, wird jede `*.pem` darin bei jedem Start importiert (bekannte Zertifikate werden über den SHA256-Fingerprint übersprungen).
+- **API** (Rolle Admin): `GET /api/v1/trusted-cas`, `POST /api/v1/trusted-cas` (Body `{"pem": "...", "name": "..."}`, ein Zertifikat oder ein Bundle; `name` gilt nur bei einem einzelnen Zertifikat), `DELETE /api/v1/trusted-cas/{id}`. Nur CA-Zertifikate (BasicConstraints) und nicht abgelaufene werden akzeptiert.
 
 ### Zertifikate auf dem Gerät
 

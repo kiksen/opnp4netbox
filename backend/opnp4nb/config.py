@@ -340,9 +340,11 @@ class Settings(BaseSettings):
     CA_PEM_DOWNLOAD_FILENAME: str = "gvCertFile-0000001-last-6026045916853653527.pem"
     # trustpoint label used by the CERT_INSTALL work to install /ca/pem
     CA_TRUSTPOINT_LABEL: str = "opnp"
-    # Cisco SUDI CA certificates (PEM bundle, e.g. High Assurance SUDI CA + root) used to
-    # verify the sudi-cert of a device-auth response
+    # The trusted SUDI CAs live in the database (table trusted_ca, managed via /api/v1/trusted-cas).
+    # SUDI_CA_PEM_FILE (Cisco CA bundle) seeds the table once, while it is empty.
     SUDI_CA_PEM_FILE: Path = GLOBAL_BASE_DIR / "static" / "sudi_ca.pem"
+    # optional: every *.pem in this directory is imported at each start (existing ones are skipped)
+    SUDI_CA_DIR: Path | None = None
 
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true

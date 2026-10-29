@@ -152,7 +152,11 @@ async def test_handle_device_auth(monkeypatch, pki, valid):
         logged.append(message)
 
     monkeypatch.setattr(H.devlog, "add_log_device_id", fake_log)
-    monkeypatch.setattr(H, "read_ca_bundle", lambda _p: _pem(pki["ca"]))
+
+    async def fake_bundle(db):
+        return _pem(pki["ca"])
+
+    monkeypatch.setattr(H.TC, "get_ca_bundle", fake_bundle)
     cert_b64, resp_b64 = _answer(pki, challenge=CHALLENGE if valid else "ff" * 32)
     flow = _Flow()
     ctx = SimpleNamespace(

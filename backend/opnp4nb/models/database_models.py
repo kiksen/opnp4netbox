@@ -677,3 +677,44 @@ class ConfigFile(Base):
             result["content"] = self.content
 
         return result
+
+
+class TrustedCa(Base):
+    """
+    CA certificate trusted to verify the SUDI of a device (device-auth).
+    Everything in this table is used, removing a row withdraws the trust.
+    subject / issuer / not_after are read from the certificate, for display only -
+    the verification itself is cryptographic (helper/sudi.py).
+    """
+
+    __tablename__ = "trusted_ca"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    pem: Mapped[str] = mapped_column(Text, nullable=False)
+    fingerprint_sha256: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True
+    )
+    subject: Mapped[str] = mapped_column(String(512), nullable=False)
+    issuer: Mapped[str] = mapped_column(String(512), nullable=False)
+    not_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    created: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    def __repr__(self) -> str:
+        return f"TrustedCa(id={self.id}, name={self.name}, subject={self.subject})"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "fingerprint_sha256": self.fingerprint_sha256,
+            "subject": self.subject,
+            "issuer": self.issuer,
+            "not_after": self.not_after.isoformat() if self.not_after else None,
+        }

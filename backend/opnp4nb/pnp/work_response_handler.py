@@ -6,9 +6,10 @@ from ..config import config
 from ..crud import config_file as CF
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
+from ..crud import trusted_ca as TC
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
-from ..helper.sudi import read_ca_bundle, verify_device_auth
+from ..helper.sudi import verify_device_auth
 from ..helper.trustpoints import parse_trustpoints
 from ..helper.udi_parser import parse_udi_or_none
 from ..messages import MSG
@@ -302,7 +303,7 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
             encryption_method=ctx.data.encryption_method,
             hashing_method=ctx.data.hashing_method,
             udi=ctx.device.udi,
-            ca_pem=read_ca_bundle(config.SUDI_CA_PEM_FILE),
+            ca_pem=await TC.get_ca_bundle(ctx.db),
         )
         if reason is None:
             message = MSG.AUTH.DEVICE_AUTH_OK.format(

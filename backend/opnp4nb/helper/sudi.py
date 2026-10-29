@@ -1,12 +1,12 @@
 import base64
 import binascii
 import re
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
 
@@ -130,9 +130,36 @@ def verify_device_auth(
     return "signature of the challenge is invalid"
 
 
-def read_ca_bundle(path: Path) -> bytes:
-    """Empty bytes if the file does not exist - verify_device_auth then fails closed."""
-    try:
-        return path.read_bytes()
-    except OSError:
-        return b""
+@dataclass(frozen=True)
+class CaInfo:
+    pem: str
+    fingerprint_sha256: str
+    subject: str
+    issuer: str
+    not_after: datetime
+    is_ca: bool
+    cn: str
+
+
+def parse_ca_bundle(pem: bytes) -> list[CaInfo]:
+    """All certificates of a PEM bundle; empty if there is none or it is not parseable."""
+    result = []
+    for cert in _load_ca_bundle(pem):
+        try:
+            ca = cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+        except x509.ExtensionNotFound:
+            ca = False
+        cns = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
+        subject = cert.subject.rfc4514_string()
+        result.append(
+            CaInfo(
+                pem=cert.public_bytes(serialization.Encoding.PEM).decode(),
+                fingerprint_sha256=cert.fingerprint(hashes.SHA256()).hex(),
+                subject=subject,
+                issuer=cert.issuer.rfc4514_string(),
+                not_after=cert.not_valid_after_utc,
+                is_ca=ca,
+                cn=str(cns[0].value) if cns else subject,
+            )
+        )
+    return result

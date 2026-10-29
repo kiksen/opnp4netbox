@@ -140,6 +140,18 @@ class MSG:
         # routers/download.py
         NO_CONFIG_ASSIGNED = "No config assigned to this work!"
 
+    class TRUSTED_CA:
+        # crud/trusted_ca.py
+        NOT_FOUND_BY_ID = "Trusted CA with ID {id} not found!"
+        NO_CERTIFICATE = "No valid PEM certificate found!"
+        NOT_A_CA = "Certificate '{subject}' is not a CA certificate!"
+        EXPIRED = "Certificate '{subject}' is expired!"
+        ALREADY_EXISTS = "The certificate(s) are already trusted!"
+        DELETED = "Trusted CA '{name}' was deleted!"
+        # routers/trusted_ca.py - system log
+        LOG_CREATED = "added trusted CA '{name}'"
+        LOG_DELETED = "deleted trusted CA '{name}'"
+
     class BASE:
         GET_SITES = "get_sites [{detail}]: {site}"
         GET_USER = "get_user [{detail}]: {user}"
