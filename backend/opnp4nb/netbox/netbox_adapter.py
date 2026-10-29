@@ -3,7 +3,6 @@ from typing import Any
 from netboxcustom.exceptions import (
     NetboxCustomConnectionError,
     NetboxCustomCreateDeviceError,
-    NetboxCustomFieldMissing,
     NetboxCustomLookupError,
     NetboxCustomNotFoundError,
     NetboxScopeTypeNotFound,
@@ -16,7 +15,6 @@ from ..exceptions import (
     MissingValueError,
     NotFoundError,
     UnreachbleError,
-    WrongValueError,
 )
 from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
@@ -140,34 +138,21 @@ class NetBoxAdapter(InventoryPort):
             raise UnreachbleError(str(e))
 
     # ------------------------------------------------------------------
-    # Firmware lookup
-    # ------------------------------------------------------------------
-
-    async def find_firmware_for_model(
-        self, model_type: str, firmware_field: str = "firmware_filename"
-    ) -> DeviceType:
-        try:
-            return await self._nb.lookup_firmware_by_model_type(
-                model_type, firmware_field
-            )
-        except NetboxCustomNotFoundError as e:
-            raise NotFoundError(str(e)) from e
-        except NetboxCustomFieldMissing as e:
-            raise WrongValueError(str(e)) from e
-        except NetboxCustomLookupError as e:
-            raise NotFoundError(str(e)) from e
-        except NetboxCustomConnectionError as e:
-            raise UnreachbleError(str(e))
-
-    # ------------------------------------------------------------------
     # Model type bulk lookup (by slug)
     # ------------------------------------------------------------------
 
     async def get_device_types(
-        self, device_types: list[str], cf_firmware_field: str = "firmware_filename"
+        self,
+        device_types: list[str],
+        cf_firmware_field: str = "firmware_filename",
+        cf_version_field: str | None = None,
     ) -> list[DeviceType]:
-
-        return await self._nb.lookup_firmware_list(device_types, cf_firmware_field)
+        try:
+            return await self._nb.lookup_firmware_list(
+                device_types, cf_firmware_field, cf_version_field
+            )
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e)) from e
 
     async def load_rendered_config(
         self, hostname: str, serial_number: str

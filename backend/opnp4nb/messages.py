@@ -140,6 +140,14 @@ class MSG:
         # routers/download.py
         NO_CONFIG_ASSIGNED = "No config assigned to this work!"
 
+    class MODEL_TYPE:
+        # crud/model_type.py
+        NOT_FOUND = "Model type '{name}' not found! Run the device type sync."
+        NO_FIRMWARE = (
+            "No firmware file known for model type '{name}'! Run the device type sync."
+        )
+        LOG_SYNCED = "synchronized {count} device types with netbox"
+
     class TRUSTED_CA:
         # crud/trusted_ca.py
         NOT_FOUND_BY_ID = "Trusted CA with ID {id} not found!"

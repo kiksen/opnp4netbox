@@ -96,6 +96,8 @@ class Device(BaseModelConfig):
     last_seen: datetime
 
     software_version: str | None
+    target_version: str | None = None
+    version_status: Literal["ok", "outdated", "unknown"] = "unknown"
     pnp_profile_name: str | None
     auth_required: bool = False
     is_https: bool = False
@@ -289,8 +291,12 @@ class DeviceType(BaseModelConfig):
     # netbox custom field to find the firmeware_filename -> on a netbox modeltype
     firmware_custom_field: str
     firmware_filename: str | None = ""
+    # target software version (netbox custom field)
+    firmware_version: str | None = ""
     # ios or ios-xe
     platform: str | None = ""
     flash: str | None = ""
     error: str | None = ""
     image_server: str | None = ""
+    in_netbox: bool = False
+    synced_at: datetime | None = None

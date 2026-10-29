@@ -83,6 +83,13 @@ async def add_device(
     Adds an pnp/device device
     """
     db.add(device)
+    if device.model_type:
+        # so the next device type sync picks the model up (see crud/model_type.py)
+        known = await db.scalar(
+            select(D.ModelType.id).where(D.ModelType.name == device.model_type)
+        )
+        if known is None:
+            db.add(D.ModelType(name=device.model_type))
     await db.commit()
 
     if verbose:

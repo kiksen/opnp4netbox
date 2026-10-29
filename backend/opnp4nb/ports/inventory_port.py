@@ -82,27 +82,18 @@ class InventoryPort(abc.ABC):
         """
 
     @abc.abstractmethod
-    async def find_firmware_for_model(
-        self, model_type: str, firmware_field: str = "firmware_filename"
-    ) -> Any:
-        """
-        Return the device-type dict for the given model.
-
-        The firmware filename is expected in custom_fields[firmware_field].
-
-        Raises:
-            NotFoundError: Model not found.
-            WrongValueError: Firmware field missing from device-type.
-        """
-
-    @abc.abstractmethod
     async def get_device_types(
-        self, device_types: list[str], cf_firmware_field: str = "firmware_filename"
+        self,
+        device_types: list[str],
+        cf_firmware_field: str = "firmware_filename",
+        cf_version_field: str | None = None,
     ) -> list[Any]:
         """
-        Return a list of device-type dict for the given model_type.
+        Return a list of device-type objects for the given model_types.
 
-        The firmware filename is expected in custom_fields[firmware_field].
+        The firmware filename is expected in custom_fields[cf_firmware_field],
+        the optional target version in custom_fields[cf_version_field].
+        A model_type which can not be resolved is returned with its error set.
 
         Raises:
             NotFoundError: Model not found.

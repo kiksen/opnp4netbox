@@ -101,6 +101,7 @@ export const pnpApi = createApi({
     "Config",
     "Flows",
     "TrustedCas",
+    "DeviceTypes",
   ],
 
   endpoints: (build) => ({
@@ -187,9 +188,20 @@ export const pnpApi = createApi({
     }),
     getDeviceTypes: build.query({
       query: () => `/devicetype`,
+      providesTags: ["DeviceTypes"],
     }),
     getDeviceType: build.query({
       query: (deviceType) => `/devicetype/${deviceType}`,
+      providesTags: ["DeviceTypes"],
+    }),
+    // reads firmware file / target version from netbox, the target version
+    // also changes version_status of the devices
+    syncDeviceTypes: build.mutation({
+      query: () => ({
+        url: `/devicetype/sync`,
+        method: "PUT",
+      }),
+      invalidatesTags: ["DeviceTypes", "Devices"],
     }),
     getNetboxConfig: build.query({
       query: (id) => `/download/config/${id}`,
@@ -330,6 +342,7 @@ export const {
   useGetExecResultsQuery,
   useGetDeviceTypesQuery,
   useGetDeviceTypeQuery,
+  useSyncDeviceTypesMutation,
   useGetNetboxConfigQuery,
   useGetInfoConfigQuery,
   useGetUsersQuery,

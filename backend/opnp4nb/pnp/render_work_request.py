@@ -6,10 +6,10 @@ from urllib.parse import urlparse
 
 from fastapi import Response
 from fastapi.templating import Jinja2Templates
-from netboxcustom.models import DeviceType
 
 from .. import constants as C
 from ..config import config
+from ..crud import model_type as MT
 from ..helper.files import dump_xml_to_file
 from ..helper.print import print as print
 from ..helper.sudi import DEVICE_AUTH_ENCRYPTION, DEVICE_AUTH_HASH
@@ -89,9 +89,7 @@ async def render_backoff(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
 
 async def render_image(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    infos: DeviceType = await ctx.nb.find_firmware_for_model(
-        ctx.device.model_type, config.NETBOX.CF_FIRMWARE_FILENAME
-    )
+    infos = await MT.get_firmware_for_model(ctx.db, ctx.device.model_type)
     print(infos)
     sourceFilename: str = config.IMAGE_SERVER + infos.firmware_filename
     destFilename: str = f"{infos.flash}{infos.firmware_filename}"

@@ -273,6 +273,8 @@ class Netbox(BaseModel):
 
     # netbox custom fields attached to model_types!
     CF_FIRMWARE_FILENAME: str = "firmware_filename"
+    # target software version of the model_type (optional field)
+    CF_FIRMWARE_VERSION: str = "firmware_version"
 
     # Site Assignment parameters!
     # used to determin the prefix of the device and later of the site!

@@ -10,6 +10,7 @@ from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
 from . import database
 from .config import check_config_or_exit, config, create_directories
+from .crud.model_type import sync_model_types
 from .crud.site import sync_sites_with_netbox
 from .database import create_initial_admin, seed_defaults
 from .exceptions import ServiceError
@@ -18,6 +19,7 @@ from .helper.logging_config import logger, setup_logging
 # from netboxcustom.netboxcustom import NetboxCustomBase
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from .helper.print import print as print
+from .netbox.netbox_adapter import NetBoxAdapter
 from .routers.ca import ca
 from .routers.config_file import config_file
 from .routers.device import device
@@ -59,6 +61,11 @@ async def lifespan(app: FastAPI):
 
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
+        try:
+            async with database.asyncLocalSession() as db:
+                await sync_model_types(db, NetBoxAdapter(nb))
+        except Exception as e:
+            logger.info(f"Could not synchronize device types from netbox: {e}")
         yield
 
 

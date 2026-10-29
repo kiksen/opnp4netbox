@@ -20,6 +20,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .. import constants as C
 from ..helper.print import print as print
+from ..helper.version import compare_versions
 from . import flow_models as FM
 from . import pydantic_models as P
 
@@ -53,6 +54,15 @@ class Device(Base):
     # site: Mapped["Site"] = relationship("site")
     # site is loaded together with devices in one sql join
     site: Mapped["Site"] = relationship(lazy="joined")
+
+    # model_type is a plain string (no FK - the device is created before the
+    # model_type is synced), joined by name to the model_type table
+    model_type_info: Mapped["ModelType | None"] = relationship(
+        "ModelType",
+        primaryjoin="foreign(Device.model_type) == ModelType.name",
+        viewonly=True,
+        lazy="joined",
+    )
 
     exists_in_netbox: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
@@ -144,6 +154,17 @@ class Device(Base):
     def software_version(self) -> str | None:
         """Aus der device-info Antwort (deviceinfo) berechnet."""
         return (self.deviceinfo or {}).get("software_version") or None
+
+    @property
+    def target_version(self) -> str | None:
+        """Soll-Version aus der Tabelle model_type (None wenn unbekannt)."""
+        info = self.model_type_info
+        return (info.firmware_version if info else None) or None
+
+    @property
+    def version_status(self) -> str:
+        """ok / outdated / unknown - siehe helper/version.py"""
+        return compare_versions(self.software_version, self.target_version)
 
     @property
     def pnp_profile_name(self) -> str | None:
@@ -718,3 +739,37 @@ class TrustedCa(Base):
             "issuer": self.issuer,
             "not_after": self.not_after.isoformat() if self.not_after else None,
         }
+
+
+class ModelType(Base):
+    """
+    Firmware data of a device model (Device.model_type), synced from the netbox
+    device-type custom fields. render_image and the version check read only
+    this table, netbox is only asked by the sync.
+    A failed lookup keeps the last known values, in_netbox / error tell why.
+    """
+
+    __tablename__ = "model_type"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    firmware_filename: Mapped[str] = mapped_column(
+        String(255), nullable=False, default=""
+    )
+    # target software version
+    firmware_version: Mapped[str] = mapped_column(
+        String(50), nullable=False, default=""
+    )
+    # IOS / IOS-XE
+    platform: Mapped[str] = mapped_column(String(25), nullable=False, default="")
+    flash: Mapped[str] = mapped_column(String(25), nullable=False, default="")
+
+    in_netbox: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    error: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    synced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+
+    def __repr__(self) -> str:
+        return f"ModelType(id={self.id}, name={self.name})"

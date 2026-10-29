@@ -14,6 +14,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
 import LongMenu from "./Menu.jsx";
+import VersionStatus from "./VersionStatus.jsx";
 
 // used for the sx property to not show some columns of the device liste only on xl screens
 export const onlyXL = {
@@ -153,7 +154,7 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
         </TableCell>
 
         <TableCell className="devices_column" sx={onlyXL}>
-          {device.software_version ? device.software_version : "0.0"}
+          <VersionStatus device={device} />
         </TableCell>
         <TableCell>
           {device.exists_in_netbox ? (

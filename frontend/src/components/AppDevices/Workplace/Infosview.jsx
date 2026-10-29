@@ -4,6 +4,7 @@ import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { useSelector } from "react-redux";
 
+import VersionStatus from "../Devices/VersionStatus.jsx";
 import ProfileInfoBox from "./ProfileInfoBox";
 import StackInfoBox from "./StackInfoBox";
 import TlsBox from "./TlsBox";
@@ -63,7 +64,7 @@ const Infosview = () => {
           Software Version:
         </Typography>
         <Paper elevation={3} sx={{ p: 1 }}>
-          {deviceObj.software_version}
+          <VersionStatus device={deviceObj} />
         </Paper>
 
         <Typography variant="h6" sx={{ pt: 2 }}>
