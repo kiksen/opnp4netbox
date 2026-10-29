@@ -6,6 +6,7 @@ import DeviceTypes from "./DeviceTypes.jsx";
 import FindButton from "./FindButton.jsx";
 import FullConfig from "./FullConfig.jsx";
 import SyncButton from "./SyncButton.jsx";
+import TrustedCas from "./TrustedCas.jsx";
 
 function AppSettings() {
   const { error, isError } = useGetInfoConfigQuery();
@@ -23,6 +24,8 @@ function AppSettings() {
       <FullConfig />
 
       <DeviceTypes />
+
+      <TrustedCas />
     </Box>
   );
 }

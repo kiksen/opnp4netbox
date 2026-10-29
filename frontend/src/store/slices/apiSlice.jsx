@@ -100,6 +100,7 @@ export const pnpApi = createApi({
     "Configs",
     "Config",
     "Flows",
+    "TrustedCas",
   ],
 
   endpoints: (build) => ({
@@ -306,6 +307,11 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Configs", "Config"],
     }),
+
+    getTrustedCas: build.query({
+      query: () => `/trusted-cas`,
+      providesTags: ["TrustedCas"],
+    }),
   }), // endpoints
 }); // createApi
 
@@ -344,4 +350,5 @@ export const {
   useCreateConfigMutation,
   useUpdateConfigMutation,
   useDeleteConfigMutation,
+  useGetTrustedCasQuery,
 } = pnpApi;
