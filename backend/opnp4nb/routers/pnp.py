@@ -14,7 +14,7 @@ from ..crud.device import (
     update_device,
 )
 from ..crud.flow import set_device_flow
-from ..dependencies import get_db, get_inventory_adapter
+from ..dependencies import get_db, get_inventory_adapter, require_allowed_ip
 from ..exceptions import WrongValueError
 from ..helper.files import dump_xml_to_file
 from ..helper.logging_config import logger
@@ -39,7 +39,7 @@ from ..pnp.render_work_request import (
 from ..pnp.work_response_handler import get_work_response_handler
 from ..ports.inventory_port import InventoryPort
 
-pnp = APIRouter(prefix="/pnp")
+pnp = APIRouter(prefix="/pnp", dependencies=[Depends(require_allowed_ip)])
 
 
 def _device_ready_for_work(device: Device) -> bool:

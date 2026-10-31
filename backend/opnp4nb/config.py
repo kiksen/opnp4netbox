@@ -177,6 +177,14 @@ def validate_config(settings: Settings) -> list[str]:
             errors.append("LOG__SYSLOG_SERVER is empty while LOG__SYSLOG_ENABLE is on.")
         errors += _check_port("LOG__SYSLOG_PORT", settings.LOG.syslog_port)
 
+    if settings.PNP_IP_FILTER_ENABLE:
+        includes = [f for f in settings.PNP_PREFIX_FILTER if not f.get("exclude")]
+        if not includes:
+            errors.append(
+                "PNP_PREFIX_FILTER needs at least one include filter "
+                "while PNP_IP_FILTER_ENABLE is on."
+            )
+
     if settings.SENTRY_DSN:
         errors += _check_internet_url(
             "SENTRY_DSN", settings.SENTRY_DSN, ("http", "https")
@@ -354,6 +362,13 @@ class Settings(BaseSettings):
     # DEFAULT_DEVICE_NAMES: names of factory default devices, they get renamed in netbox
     DEFAULT_SEND_DEFAULT_CONFIG: bool = False
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
+
+    # IP filter on /pnp/: only sender IPs inside the netbox prefixes are served (403 otherwise).
+    # PNP_PREFIX_FILTER is a list of netbox prefix api filters, loaded once at startup.
+    # The result is the union of all filters, an entry with "exclude": true is subtracted.
+    # e.g. [{"role": "network-management"}, {"tenant": "lab", "exclude": true}]
+    PNP_IP_FILTER_ENABLE: bool = False
+    PNP_PREFIX_FILTER: list[dict[str, Any]] = []
 
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 

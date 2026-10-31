@@ -69,6 +69,14 @@ class NetBoxAdapter(InventoryPort):
         except NetboxCustomConnectionError as e:
             raise UnreachbleError(str(e))
 
+    async def get_prefixes(self, api_filter: dict[str, Any]) -> list[str]:
+        try:
+            # netboxcustom has no public prefix list call yet
+            prefix_list = await self._nb._fetch_all("ipam/prefixes/", api_filter)
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
+        return [p["prefix"] for p in prefix_list]
+
     # ------------------------------------------------------------------
     # Device existence
     # ------------------------------------------------------------------

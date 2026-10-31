@@ -20,6 +20,7 @@ from .helper.logging_config import logger, setup_logging
 # from netboxcustom.netboxcustom_async import NetboxAsyncClient
 from .helper.print import print as print
 from .netbox.netbox_adapter import NetBoxAdapter
+from .pnp.ip_filter import IpFilter
 from .routers.ca import ca
 from .routers.config_file import config_file
 from .routers.device import device
@@ -61,6 +62,14 @@ async def lifespan(app: FastAPI):
 
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
+        app.state.ip_filter = IpFilter()
+        if config.PNP_IP_FILTER_ENABLE:
+            try:
+                await app.state.ip_filter.load(
+                    NetBoxAdapter(nb), config.PNP_PREFIX_FILTER
+                )
+            except Exception as e:
+                logger.warning(f"Could not load the pnp ip filter from netbox: {e}")
         try:
             async with database.asyncLocalSession() as db:
                 await sync_model_types(db, NetBoxAdapter(nb))

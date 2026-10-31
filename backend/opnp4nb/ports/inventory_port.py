@@ -40,6 +40,15 @@ class InventoryPort(abc.ABC):
         """
 
     @abc.abstractmethod
+    async def get_prefixes(self, api_filter: dict[str, Any]) -> list[str]:
+        """
+        Return all prefixes (CIDR strings) matching the inventory api filter.
+
+        Raises:
+            UnreachbleError: Inventory not reachable.
+        """
+
+    @abc.abstractmethod
     async def device_exists(
         self, serial: str, device_type: str | None = None
     ) -> dict[str, Any]:
