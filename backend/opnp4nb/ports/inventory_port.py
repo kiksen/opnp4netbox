@@ -40,9 +40,10 @@ class InventoryPort(abc.ABC):
         """
 
     @abc.abstractmethod
-    async def get_prefixes(self, api_filter: dict[str, Any]) -> list[str]:
+    async def get_prefixes(self, api_filter: dict[str, Any]) -> list[dict[str, Any]]:
         """
-        Return all prefixes (CIDR strings) matching the inventory api filter.
+        Return all prefixes matching the inventory api filter, as the inventory
+        returns them (key "prefix" = CIDR, plus role, vlan, description, ...).
 
         Raises:
             UnreachbleError: Inventory not reachable.

@@ -1,10 +1,69 @@
 import ipaddress
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any
 
 from ..helper.logging_config import logger
+from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+@dataclass
+class FilterEntry:
+    """One prefix of the filter, with the netbox data it was built from."""
+
+    network: Network
+    description: str = ""
+    role: str | None = None
+    vlan_vid: int | None = None
+    vlan_name: str | None = None
+    status: str | None = None
+    tenant: str | None = None
+    site: str | None = None
+    source_filter: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_netbox(
+        cls, prefix: dict[str, Any], network: Network, source_filter: dict[str, Any]
+    ) -> "FilterEntry":
+        # netbox sends null for unset relations, so every nested access is guarded
+        role = prefix.get("role") or {}
+        vlan = prefix.get("vlan") or {}
+        status = prefix.get("status") or {}
+        tenant = prefix.get("tenant") or {}
+        # the scope can be a site, a region, a location, ... - only a site is shown
+        scope = prefix.get("scope")
+        site = (
+            scope.get("slug")
+            if prefix.get("scope_type") == "dcim.site" and isinstance(scope, dict)
+            else None
+        )
+        return cls(
+            network=network,
+            description=prefix.get("description") or "",
+            role=role.get("slug"),
+            vlan_vid=vlan.get("vid"),
+            vlan_name=vlan.get("name"),
+            status=status.get("value"),
+            tenant=tenant.get("slug"),
+            site=site,
+            source_filter=source_filter,
+        )
+
+    def to_model(self) -> P.PnpIpFilterNetwork:
+        return P.PnpIpFilterNetwork(
+            prefix=str(self.network),
+            description=self.description,
+            role=self.role,
+            vlan_vid=self.vlan_vid,
+            vlan_name=self.vlan_name,
+            status=self.status,
+            tenant=self.tenant,
+            site=self.site,
+            source_filter=self.source_filter,
+        )
 
 
 class IpFilter:
@@ -16,8 +75,13 @@ class IpFilter:
     """
 
     def __init__(self) -> None:
-        self.include: list[Network] = []
-        self.exclude: list[Network] = []
+        self.include: list[FilterEntry] = []
+        self.exclude: list[FilterEntry] = []
+        self.loaded_at: datetime | None = None
+
+    @property
+    def loaded(self) -> bool:
+        return bool(self.include)
 
     async def load(self, nb: InventoryPort, filters: list[dict[str, Any]]) -> None:
         """
@@ -26,8 +90,8 @@ class IpFilter:
         A failing filter is logged and skipped, an include filter that fails
         therefore only narrows the allowed networks.
         """
-        include: list[Network] = []
-        exclude: list[Network] = []
+        include: list[FilterEntry] = []
+        exclude: list[FilterEntry] = []
 
         for entry in filters:
             api_filter = {k: v for k, v in entry.items() if k != "exclude"}
@@ -39,12 +103,15 @@ class IpFilter:
                 continue
             for prefix in prefixes:
                 try:
-                    target.append(ipaddress.ip_network(prefix, strict=False))
-                except ValueError:
+                    network = ipaddress.ip_network(prefix["prefix"], strict=False)
+                except (KeyError, ValueError):
                     logger.warning(f"IP filter: ignoring invalid prefix {prefix!r}")
+                    continue
+                target.append(FilterEntry.from_netbox(prefix, network, api_filter))
 
         self.include = include
         self.exclude = exclude
+        self.loaded_at = datetime.now(timezone.utc)
         logger.info(
             f"IP filter loaded {len(include)} include and {len(exclude)} exclude prefixes"
         )
@@ -56,6 +123,15 @@ class IpFilter:
             addr = ipaddress.ip_address(ip)
         except ValueError:
             return False
-        if any(addr in net for net in self.exclude):
+        if any(addr in e.network for e in self.exclude):
             return False
-        return any(addr in net for net in self.include)
+        return any(addr in e.network for e in self.include)
+
+    def to_model(self, enabled: bool) -> P.PnpIpFilter:
+        return P.PnpIpFilter(
+            filter_enabled=enabled,
+            loaded=self.loaded,
+            loaded_at=self.loaded_at,
+            include=[e.to_model() for e in self.include],
+            exclude=[e.to_model() for e in self.exclude],
+        )

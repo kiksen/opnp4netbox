@@ -242,6 +242,32 @@ class UpdateConfigFile(BaseModel):
     is_default: bool = False
 
 
+class PnpIpFilterNetwork(BaseModelConfig):
+    """One prefix of the /pnp/ ip filter with the netbox data it came from."""
+
+    prefix: str
+    description: str = ""
+    role: str | None = None
+    vlan_vid: int | None = None
+    vlan_name: str | None = None
+    status: str | None = None
+    tenant: str | None = None
+    site: str | None = None  # site slug, only if the netbox scope is a dcim.site
+    source_filter: dict[str, Any] = {}
+
+
+class PnpIpFilter(BaseModelConfig):
+    """
+    State of the /pnp/ ip filter. enabled and not loaded means: every ip is denied.
+    """
+
+    filter_enabled: bool
+    loaded: bool
+    loaded_at: datetime | None = None
+    include: list[PnpIpFilterNetwork] = []
+    exclude: list[PnpIpFilterNetwork] = []
+
+
 class TrustedCa(BaseModelConfig):
     """
     Read model of a trusted SUDI CA certificate (table "trusted_ca").

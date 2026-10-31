@@ -30,6 +30,7 @@ from .routers.flow import flows
 from .routers.info import info
 from .routers.login import login
 from .routers.pnp import pnp
+from .routers.pnp_ip_filter import pnp_ip_filter
 from .routers.roles import roles
 from .routers.site import site
 from .routers.trusted_ca import trusted_ca
@@ -194,6 +195,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(info)
     api_v1.include_router(config_file)
     api_v1.include_router(trusted_ca)
+    api_v1.include_router(pnp_ip_filter)
     application.include_router(api_v1)
 
     # mount /pnp xml endpoint
