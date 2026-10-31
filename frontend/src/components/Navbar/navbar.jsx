@@ -73,6 +73,13 @@ const Navbar = () => {
           icon={<RouterIcon />}
         />
         <BottomNavigationAction
+          label="Configs"
+          value="/configs"
+          component={Link}
+          to="/configs"
+          icon={<ArticleIcon />}
+        />
+        <BottomNavigationAction
           label="Logs"
           value="/logs"
           component={Link}
@@ -87,14 +94,7 @@ const Navbar = () => {
           icon={<PeopleIcon />}
         />
         <BottomNavigationAction
-          label="Configs"
-          value="/configs"
-          component={Link}
-          to="/configs"
-          icon={<ArticleIcon />}
-        />
-        <BottomNavigationAction
-          label="settings"
+          label="Settings"
           value="/settings"
           component={Link}
           to="/settings"

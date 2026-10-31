@@ -102,6 +102,7 @@ export const pnpApi = createApi({
     "Flows",
     "TrustedCas",
     "DeviceTypes",
+    "PnpIpFilter",
   ],
 
   endpoints: (build) => ({
@@ -324,6 +325,11 @@ export const pnpApi = createApi({
       query: () => `/trusted-cas`,
       providesTags: ["TrustedCas"],
     }),
+
+    getPnpIpFilter: build.query({
+      query: () => `/pnp-ip-filter`,
+      providesTags: ["PnpIpFilter"],
+    }),
   }), // endpoints
 }); // createApi
 
@@ -364,4 +370,5 @@ export const {
   useUpdateConfigMutation,
   useDeleteConfigMutation,
   useGetTrustedCasQuery,
+  useGetPnpIpFilterQuery,
 } = pnpApi;

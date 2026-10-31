@@ -20,7 +20,7 @@ function FullConfig() {
         p: 2,
       })}
     >
-      <Typography variant="h6">Full configuraiton</Typography>
+      <Typography variant="h6">Full configuration</Typography>
       <Paper elevation={3} sx={{ p: 2 }}>
         <Typography component="pre" sx={{ whiteSpace: "pre-wrap" }}>
           {isSuccess ? JSON.stringify(data, null, 4) : "no data found!"}
