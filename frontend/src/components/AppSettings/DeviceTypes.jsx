@@ -51,7 +51,7 @@ function DeviceTypes() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Model</TableCell>
+              <TableCell>Model Name</TableCell>
               <TableCell>Platform</TableCell>
               <TableCell>Firmware File</TableCell>
               <TableCell>Target Version</TableCell>
