@@ -326,6 +326,12 @@ export const pnpApi = createApi({
       providesTags: ["TrustedCas"],
     }),
 
+    createTrustedCas: build.mutation({
+      // body: { pem, name? }
+      query: (body) => ({ url: `/trusted-cas`, method: "POST", body }),
+      invalidatesTags: ["TrustedCas"],
+    }),
+
     getPnpIpFilter: build.query({
       query: () => `/pnp-ip-filter`,
       providesTags: ["PnpIpFilter"],
@@ -370,5 +376,6 @@ export const {
   useUpdateConfigMutation,
   useDeleteConfigMutation,
   useGetTrustedCasQuery,
+  useCreateTrustedCasMutation,
   useGetPnpIpFilterQuery,
 } = pnpApi;
