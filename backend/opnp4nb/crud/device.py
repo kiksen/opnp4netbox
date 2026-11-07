@@ -3,7 +3,7 @@ from typing import Sequence
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import distinct, select
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -384,7 +384,7 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
 
 async def get_all_model_types(db: AsyncSession) -> list[str]:
     query = (
-        select(distinct(D.Device.model_type))
+        select(D.Device.model_type).distinct()
         .where(D.Device.model_type.isnot(None))
         .order_by(D.Device.model_type)
     )
