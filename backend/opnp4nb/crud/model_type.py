@@ -65,7 +65,7 @@ async def sync_model_types(
     known = {mt.name: mt for mt in await get_all_model_types(db)}
     names = set(known) | set(await dev.get_all_model_types(db))
 
-    results = await nb.get_device_types(
+    results = await nb.get_device_types_by_names(
         sorted(names),
         config.NETBOX.CF_FIRMWARE_FILENAME,
         config.NETBOX.CF_FIRMWARE_VERSION,

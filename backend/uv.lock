@@ -868,12 +868,11 @@ wheels = [
 
 [[package]]
 name = "netboxcustom"
-version = "0.3.3"
-source = { git = "https://github.com/kiksen/netboxcustom.git#56bbdb345d32f2b9b18fadba7596c5fc1e030440" }
+version = "0.5.0"
+source = { git = "https://github.com/kiksen/netboxcustom.git#576ad120cb95e8939f2cc99e9bec92be2823b6da" }
 dependencies = [
     { name = "httpx2" },
     { name = "jmespath" },
-    { name = "pynetbox" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "rich" },

@@ -20,7 +20,7 @@ class FakeNb:
         self.result = result or []
         self.error = error
 
-    async def get_device_types(self, names, cf_file, cf_version):
+    async def get_device_types_by_names(self, names, cf_file, cf_version):
         if self.error:
             raise self.error
         return [r for r in self.result if r.device_type in names]

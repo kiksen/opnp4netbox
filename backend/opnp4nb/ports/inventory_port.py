@@ -92,7 +92,7 @@ class InventoryPort(abc.ABC):
         """
 
     @abc.abstractmethod
-    async def get_device_types(
+    async def get_device_types_by_names(
         self,
         device_types: list[str],
         cf_firmware_field: str = "firmware_filename",

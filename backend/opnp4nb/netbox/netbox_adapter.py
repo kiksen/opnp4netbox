@@ -151,14 +151,14 @@ class NetBoxAdapter(InventoryPort):
     # Model type bulk lookup (by slug)
     # ------------------------------------------------------------------
 
-    async def get_device_types(
+    async def get_device_types_by_names(
         self,
         device_types: list[str],
         cf_firmware_field: str = "firmware_filename",
         cf_version_field: str | None = None,
     ) -> list[DeviceType]:
         try:
-            return await self._nb.lookup_firmware_list(
+            return await self._nb.get_device_types_by_names(
                 device_types, cf_firmware_field, cf_version_field
             )
         except NetboxCustomConnectionError as e:
