@@ -13,6 +13,19 @@ import ErrorMessage from "../Message/ErrorMessage.jsx";
 
 const EMPTY = "–";
 
+const yamlValue = (v) =>
+  typeof v === "string" && /^[\w./-]+$/.test(v) ? v : JSON.stringify(v);
+
+// NetBox filters are flat (key: scalar or list), so a tiny renderer is enough
+const toYaml = (filters) =>
+  filters
+    .map((f) =>
+      Object.entries(f)
+        .map(([k, v], i) => `${i === 0 ? "- " : "  "}${k}: ${yamlValue(v)}`)
+        .join("\n"),
+    )
+    .join("\n");
+
 function IpFilter() {
   const { data, error, isError, isLoading } = useGetPnpIpFilterQuery();
 
@@ -53,6 +66,27 @@ function IpFilter() {
           IP filter active, loaded at{" "}
           {data.loaded_at ? new Date(data.loaded_at).toLocaleString() : EMPTY}
         </Alert>
+      )}
+
+      {data?.filters?.length > 0 && (
+        <>
+          <Typography variant="subtitle2" sx={{ mt: 2 }}>
+            Configured filters
+          </Typography>
+          <Box
+            component="pre"
+            sx={{
+              fontFamily: "monospace",
+              bgcolor: "action.hover",
+              borderRadius: 1,
+              p: 1.5,
+              my: 1,
+              overflow: "auto",
+            }}
+          >
+            {toYaml(data.filters)}
+          </Box>
+        </>
       )}
 
       <Table size="small">

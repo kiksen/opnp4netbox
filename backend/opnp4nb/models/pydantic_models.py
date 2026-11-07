@@ -264,6 +264,7 @@ class PnpIpFilter(BaseModelConfig):
     filter_enabled: bool
     loaded: bool
     loaded_at: datetime | None = None
+    filters: list[dict[str, Any]] = []
     include: list[PnpIpFilterNetwork] = []
     exclude: list[PnpIpFilterNetwork] = []
 

@@ -160,6 +160,7 @@ async def test_endpoint(client, monkeypatch):
     assert body["filter_enabled"] is True and body["loaded"] is True
     assert [n["prefix"] for n in body["include"]] == ["10.0.0.0/24"]
     assert [n["prefix"] for n in body["exclude"]] == ["10.0.5.0/24"]
+    assert body["filters"] == [{"role": "a"}, {"role": "x", "exclude": True}]
 
 
 async def test_endpoint_enabled_but_not_loaded(client, monkeypatch):

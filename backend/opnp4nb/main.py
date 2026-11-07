@@ -64,6 +64,7 @@ async def lifespan(app: FastAPI):
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
         app.state.ip_filter = IpFilter()
+        app.state.ip_filter.filters = list(config.PNP_PREFIX_FILTER)
         if config.PNP_IP_FILTER_ENABLE:
             try:
                 await app.state.ip_filter.load(

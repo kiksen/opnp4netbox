@@ -78,6 +78,7 @@ class IpFilter:
         self.include: list[FilterEntry] = []
         self.exclude: list[FilterEntry] = []
         self.loaded_at: datetime | None = None
+        self.filters: list[dict[str, Any]] = []
 
     @property
     def loaded(self) -> bool:
@@ -111,6 +112,7 @@ class IpFilter:
 
         self.include = include
         self.exclude = exclude
+        self.filters = list(filters)
         self.loaded_at = datetime.now(timezone.utc)
         logger.info(
             f"IP filter loaded {len(include)} include and {len(exclude)} exclude prefixes"
@@ -132,6 +134,7 @@ class IpFilter:
             filter_enabled=enabled,
             loaded=self.loaded,
             loaded_at=self.loaded_at,
+            filters=self.filters,
             include=[e.to_model() for e in self.include],
             exclude=[e.to_model() for e in self.exclude],
         )
