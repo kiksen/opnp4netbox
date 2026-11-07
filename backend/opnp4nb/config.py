@@ -351,10 +351,9 @@ class Settings(BaseSettings):
     # trustpoint label used by the CERT_INSTALL work to install /ca/pem
     CA_TRUSTPOINT_LABEL: str = "opnp"
     # The trusted SUDI CAs live in the database (table trusted_ca, managed via /api/v1/trusted-cas).
-    # SUDI_CA_PEM_FILE (Cisco CA bundle) seeds the table once, while it is empty.
-    SUDI_CA_PEM_FILE: Path = GLOBAL_BASE_DIR / "static" / "sudi_ca.pem"
-    # optional: every *.pem in this directory is imported at each start (existing ones are skipped)
-    SUDI_CA_DIR: Path | None = None
+    # every *.pem in this directory is imported at each start (existing ones are skipped),
+    # sudi_certs/cisco_sudi_ca.pem is the Cisco CA bundle delivered with the app
+    SUDI_CA_DIR: Path = GLOBAL_BASE_DIR / "sudi_certs"
 
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true

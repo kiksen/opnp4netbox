@@ -6,7 +6,7 @@ Dieses Dokument beschreibt, welche Zertifikatsdateien opnp4netbox benötigt, wof
 |---|---|---|
 | `ca.pem` | `CA_PEM_FILE` | Root-CA des Reverse Proxys, wird an das Gerät ausgeliefert |
 | `ca.p7b` | `CA_TRUSTPOOL_FILE` | Optionaler Trustpool (PKCS#7), wird an das Gerät ausgeliefert |
-| `sudi_ca.pem` | `SUDI_CA_PEM_FILE` | Seed für die vertrauten Cisco-SUDI-CAs (Tabelle `trusted_ca`) |
+| `sudi_certs/cisco_sudi_ca.pem` | `SUDI_CA_DIR` | Cisco-SUDI-CAs, werden bei jedem Start in die Tabelle `trusted_ca` importiert |
 
 ## 1. Root-CA des Reverse Proxys (`ca.pem`)
 
@@ -31,7 +31,7 @@ Bei `DEVICE_AUTH` sendet der Server eine Challenge. Das Gerät signiert sie mit 
 
 Bei einem Fehler wird der Flow abgebrochen (Schritt FAILED, Rest CANCELLED).
 
-`sudi_ca.pem` ist ein PEM-Bundle, also mehrere `-----BEGIN CERTIFICATE-----`-Blöcke hintereinander. Es enthält:
+`cisco_sudi_ca.pem` ist ein PEM-Bundle, also mehrere `-----BEGIN CERTIFICATE-----`-Blöcke hintereinander. Es enthält:
 
 | Zertifikat | Aussteller | Gültig bis |
 |---|---|---|
@@ -44,8 +44,7 @@ Die Zertifikate bezieht man von Cisco (PKI-Downloads). Ist die Tabelle leer, sch
 
 Alles in der Tabelle wird zur Prüfung verwendet; Löschen entzieht das Vertrauen.
 
-- **Seed:** Ist die Tabelle beim Start leer, wird `sudi_ca.pem` (`SUDI_CA_PEM_FILE`) importiert.
-- **Verzeichnis:** Ist `SUDI_CA_DIR` gesetzt, wird jede `*.pem` darin bei jedem Start importiert (bekannte Zertifikate werden über den SHA256-Fingerprint übersprungen).
+- **Import:** Bei jedem Start wird jede `*.pem` in `SUDI_CA_DIR` (Default `sudi_certs/`) importiert. Bekannte Zertifikate werden per Fingerprint übersprungen, jedes Zertifikat wird auf der Konsole gemeldet (imported, already present, skipped).
 - **API** (Rolle Admin): `GET /api/v1/trusted-cas`, `POST /api/v1/trusted-cas` (Body `{"pem": "...", "name": "..."}`, ein Zertifikat oder ein Bundle; `name` gilt nur bei einem einzelnen Zertifikat), `DELETE /api/v1/trusted-cas/{id}`. Nur CA-Zertifikate (BasicConstraints) und nicht abgelaufene werden akzeptiert.
 
 ### Zertifikate auf dem Gerät
@@ -69,14 +68,14 @@ Trustpoint CISCO_IDEVID_SUDI0:
     Certificate configured.
 ```
 
-| Trustpoint | Zertifikat | Entspricht in `sudi_ca.pem` |
+| Trustpoint | Zertifikat | Entspricht in `cisco_sudi_ca.pem` |
 |---|---|---|
 | `CISCO_IDEVID_SUDI` | High Assurance SUDI CA | Zwischen-CA |
 | `CISCO_IDEVID_SUDI0` | Cisco Root CA 2099 | Root |
 
-Das sind dieselben CAs wie in `sudi_ca.pem`.
+Das sind dieselben CAs wie in `cisco_sudi_ca.pem`.
 
 ## Hinweise
 
-- Das Gerätezertifikat im Beispiel (`example_data/response-devi-auth-C9200CX.xml`) ist von der High Assurance SUDI CA signiert und dadurch mit `sudi_ca.pem` prüfbar.
+- Das Gerätezertifikat im Beispiel (`example_data/response-devi-auth-C9200CX.xml`) ist von der High Assurance SUDI CA signiert und dadurch mit `cisco_sudi_ca.pem` prüfbar.
 - Ob die Challenge als UTF-8-String mit PKCS1v15 signiert wird, ist mit einem echten Gerät noch zu bestätigen.

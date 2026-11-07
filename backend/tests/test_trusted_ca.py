@@ -87,25 +87,16 @@ async def test_empty_bundle(db_session: AsyncSession):
 
 
 async def test_seed(db_session: AsyncSession, tmp_path, monkeypatch):
-    seed = tmp_path / "seed.pem"
-    seed.write_text(_pem("Seed"))
     cadir = tmp_path / "cas"
     cadir.mkdir()
     (cadir / "x.pem").write_text(_pem("Dir"))
-    monkeypatch.setattr(config, "SUDI_CA_PEM_FILE", seed)
+    (cadir / "y.pem").write_text(_pem("Dir2"))
     monkeypatch.setattr(config, "SUDI_CA_DIR", cadir)
 
     await TC.seed_trusted_cas(db_session)
     await TC.seed_trusted_cas(db_session)  # idempotent
     names = sorted(c.name for c in await TC.get_all_trusted_cas(db_session))
-    assert names == ["Dir", "Seed"]
-
-    # befüllte Tabelle: Seed-Datei wird nicht erneut importiert
-    await db_session.execute(delete(D.TrustedCa).where(D.TrustedCa.name == "Seed"))
-    await db_session.commit()
-    await TC.seed_trusted_cas(db_session)
-    names = [c.name for c in await TC.get_all_trusted_cas(db_session)]
-    assert names == ["Dir"]
+    assert names == ["Dir", "Dir2"]
 
 
 async def test_api(client: AsyncClient):

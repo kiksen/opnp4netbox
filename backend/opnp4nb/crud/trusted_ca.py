@@ -113,18 +113,23 @@ async def delete_trusted_ca(
 async def _import_pem(db: AsyncSession, pem: bytes, source: str) -> None:
     """
     Seed import: unusable certificates are reported and skipped, they must not
-    keep the application from starting.
+    keep the application from starting. Every certificate is reported on the console.
     """
     known = await _known_fingerprints(db)
     added = False
 
-    for info in parse_ca_bundle(pem):
+    infos = parse_ca_bundle(pem)
+    if not infos:
+        print(f"trusted CA {source}: no certificate found")
+
+    for info in infos:
         if info.fingerprint_sha256 in known:
+            print(f"trusted CA {source}: '{info.cn}' already present")
             continue
         try:
             _check_ca(info)
         except WrongValueError as e:
-            print(f"trusted CA from {source} skipped: {e}")
+            print(f"trusted CA {source}: skipped: {e}")
             continue
         known.add(info.fingerprint_sha256)
         db.add(
@@ -137,6 +142,7 @@ async def _import_pem(db: AsyncSession, pem: bytes, source: str) -> None:
                 not_after=info.not_after,
             )
         )
+        print(f"trusted CA {source}: '{info.cn}' imported")
         added = True
 
     if added:
@@ -145,20 +151,16 @@ async def _import_pem(db: AsyncSession, pem: bytes, source: str) -> None:
 
 async def seed_trusted_cas(db: AsyncSession) -> None:
     """
-    Empty table: import SUDI_CA_PEM_FILE. SUDI_CA_DIR (optional) is read at every
-    start, already known certificates are skipped via their fingerprint.
+    Import every *.pem in SUDI_CA_DIR at each start, already known certificates
+    are skipped via their fingerprint.
     """
-    count = (await db.execute(select(func.count(D.TrustedCa.id)))).scalar_one()
+    directory = config.SUDI_CA_DIR
+    if directory is None or not directory.is_dir():
+        print(f"trusted CA directory {directory} not found, nothing imported")
+        return
 
-    if count == 0:
+    for path in sorted(directory.glob("*.pem")):
         try:
-            await _import_pem(db, config.SUDI_CA_PEM_FILE.read_bytes(), "SUDI_CA_PEM_FILE")
-        except OSError:
-            pass
-
-    if config.SUDI_CA_DIR is not None and config.SUDI_CA_DIR.is_dir():
-        for path in sorted(config.SUDI_CA_DIR.glob("*.pem")):
-            try:
-                await _import_pem(db, path.read_bytes(), str(path))
-            except OSError as e:
-                print(f"trusted CA file {path} not readable: {e}")
+            await _import_pem(db, path.read_bytes(), path.name)
+        except OSError as e:
+            print(f"trusted CA file {path} not readable: {e}")
