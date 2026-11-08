@@ -172,10 +172,12 @@ def validate_config(settings: Settings) -> list[str]:
                 "ENTRA__TENANT_ID is still the placeholder while ENTRA_LOGIN is on."
             )
 
-    if settings.LOG.syslog_enable:
-        if not settings.LOG.syslog_server:
-            errors.append("LOG__SYSLOG_SERVER is empty while LOG__SYSLOG_ENABLE is on.")
-        errors += _check_port("LOG__SYSLOG_PORT", settings.LOG.syslog_port)
+    if settings.LOG.gen_size <= 0 or settings.LOG.pnp_size <= 0:
+        errors.append("LOG__gen_size and LOG__pnp_size must be greater than 0.")
+    if settings.LOG.gen_backup_count < 1 or settings.LOG.pnp_backup_count < 1:
+        errors.append(
+            "LOG__gen_backup_count and LOG__pnp_backup_count must be at least 1."
+        )
 
     if settings.PNP_IP_FILTER_ENABLE:
         includes = [f for f in settings.PNP_PREFIX_FILTER if not f.get("exclude")]
@@ -222,23 +224,26 @@ class Logging(BaseModel):
     FILEPATH: Path = GLOBAL_BASE_DIR / "logs"
 
     gen_filename: str = "app.log"
-    gen_full_path: Path = GLOBAL_BASE_DIR / FILEPATH / gen_filename
+
+    @computed_field
+    @property
+    def gen_full_path(self) -> Path:
+        return self.FILEPATH / self.gen_filename
 
     gen_level: int = logging.DEBUG
     gen_backup_count: int = 5
     gen_size: int = 1024 * 1024
 
     pnp_filename: str = "pnp.log"
-    pnp_full_path: Path = GLOBAL_BASE_DIR / FILEPATH / pnp_filename
+
+    @computed_field
+    @property
+    def pnp_full_path(self) -> Path:
+        return self.FILEPATH / self.pnp_filename
 
     pnp_level: int = logging.DEBUG
     pnp_backup_count: int = 5
     pnp_size: int = 1024 * 1024
-
-    syslog_enable: bool = False
-    syslog_server: str = "10.1.1.1"
-    syslog_port: int = 514
-    syslog_level: int = logging.DEBUG
 
 
 class EntraTokenSettings(BaseModel):

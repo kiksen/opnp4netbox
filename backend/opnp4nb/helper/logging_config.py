@@ -3,8 +3,6 @@ import sys
 from logging import LogRecord, StreamHandler
 from logging.handlers import RotatingFileHandler
 
-from rfc5424logging import Rfc5424SysLogHandler
-
 from ..config import config
 
 logger = logging.getLogger("opnp4nb")
@@ -29,6 +27,12 @@ def setup_logging():
     to_file=True -> zusätzlich in Datei 'app.log' schreiben (mit Rotation)
     """
 
+    # idempotent: drop handlers of earlier calls (reload, repeated app starts),
+    # otherwise several RotatingFileHandlers fight over the same file
+    for old in list(logger.handlers):
+        logger.removeHandler(old)
+        old.close()
+
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
 
@@ -41,14 +45,6 @@ def setup_logging():
     handler_console.setFormatter(generic_formatter)
     handler_console.setLevel(config.LOG.console_level)
     logger.handlers.append(handler_console)
-
-    if config.LOG.syslog_enable:
-        # https://rfc5424-logging-handler.readthedocs.io/en/latest/basics.html
-        handler_syslog = Rfc5424SysLogHandler(
-            address=(config.LOG.syslog_server, config.LOG.syslog_port)
-        )
-        handler_syslog.setLevel(config.LOG.syslog_level)
-        logger.handlers.append(handler_syslog)
 
     if config.LOG.to_file:
         # general LOG

@@ -25,7 +25,6 @@ dependencies = [
     "pydantic-settings>=2.13.1",
     "pyjwt[crypto]>=2.12.1",
     "pynetbox>=7.6.1",
-    "rfc5424-logging-handler>=1.4.3",
     "rich>=14.3.3",
     "sentry-sdk>=2.57.0",
     "sqlalchemy[asyncio]>=2.0.48",
