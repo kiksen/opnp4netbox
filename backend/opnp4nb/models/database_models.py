@@ -157,7 +157,9 @@ class Device(Base):
 
     @property
     def is_stack(self) -> bool:
-        """Aus der device-info Antwort (deviceinfo) berechnet: ist das Gerät ein echter Stack."""
+        """Aus der device-info Antwort (deviceinfo) berechnet: ist das Gerät ein echter Stack.
+        Man könnte aus pnp_models.py PnpStackInfo verwenden was zu einem Zirkelimport führen würde, daher hier direkt aus dem Dict lesen.
+        """
         stack_info = (self.deviceinfo or {}).get("stack_info") or {}
         return bool(stack_info.get("stackable")) and (
             stack_info.get("stacked_count", 0) > 1
