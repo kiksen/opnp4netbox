@@ -173,6 +173,14 @@ class WorkShowStartupParameter(BaseModelConfig):
     work: Literal[C.PnpWork.SHOW_STARTUP] = C.PnpWork.SHOW_STARTUP
 
 
+class WorkShowLogParameter(BaseModelConfig):
+    """
+    Parameters needed for show logging work
+    """
+
+    work: Literal[C.PnpWork.SHOW_LOG] = C.PnpWork.SHOW_LOG
+
+
 class WorkCertInstallParameter(BaseModelConfig):
     """
     Parameters needed for certificate install work (label/uri come from config)
@@ -210,6 +218,7 @@ WorkParameters = Annotated[
     | WorkShStackParameter
     | WorkShTrustpointsParameter
     | WorkShowStartupParameter
+    | WorkShowLogParameter
     | WorkCertInstallParameter
     | WorkCertRemoveParameter,
     Field(discriminator="work"),

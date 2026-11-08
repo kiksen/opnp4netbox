@@ -41,6 +41,8 @@ const WORK_LABELS = {
   CERT_REMOVE: "remove certificate",
   SH_STACK: "show stack info",
   SH_TRUSTPOINTS: "show trustpoints",
+  SHOW_STARTUP: "show startup-config",
+  SHOW_LOG: "show log",
 };
 
 const WORK_COLORS = {
@@ -48,6 +50,7 @@ const WORK_COLORS = {
   TOPOLOGY: "success",
   SH_STACK: "success",
   SH_TRUSTPOINTS: "success",
+  SHOW_LOG: "success",
   IMAGE: "warning",
   DEFAULT_CONFIG: "primary",
   NETBOX_CONFIG: "primary",

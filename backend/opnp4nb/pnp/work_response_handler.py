@@ -228,6 +228,12 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
             f"({len(ctx.data.received_text.splitlines())} lines)"
         )
         await add_exec_result(ctx.db, ctx.device, ctx.data)
+    elif ctx.device.work == C.PnpWork.SHOW_LOG:
+        message = (
+            f"Device delivered '{ctx.data.exec_send}' output "
+            f"({len(ctx.data.received_text.splitlines())} lines)"
+        )
+        await add_exec_result(ctx.db, ctx.device, ctx.data)
     elif ctx.device.work == C.PnpWork.SHOW_STARTUP:
         if "startup-config is not present" in ctx.data.received_text:
             message = "Device has no startup-config (startup-config is not present)"

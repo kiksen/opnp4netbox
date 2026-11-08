@@ -25,6 +25,7 @@ class FlowName(StrEnum):
     SH_STACK = "SH_STACK"
     SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
     SHOW_STARTUP = "SHOW_STARTUP"
+    SHOW_LOG = "SHOW_LOG"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
 
@@ -231,6 +232,15 @@ FLOWS: dict[FlowName, FlowDef] = {
         min_role=C.UserRoles.DefaultConfig,
         group=FlowGroup.FACTS,
         order=3,
+    ),
+    FlowName.SHOW_LOG: FlowDef(
+        label="Show log",
+        description="Your device will pick up a job to send the output of 'show logging last 75'.",
+        steps=(C.PnpWork.SHOW_LOG,),
+        min_role=C.UserRoles.Reloader,
+        group=FlowGroup.FACTS,
+        order=4,
+        needs_netbox=False,
     ),
     # --- CONFIG ---
     FlowName.NETBOX_CONFIG: FlowDef(
