@@ -173,6 +173,16 @@ class WorkShowStartupParameter(BaseModelConfig):
     work: Literal[C.PnpWork.SHOW_STARTUP] = C.PnpWork.SHOW_STARTUP
 
 
+class WorkSetStackPrioParameter(BaseModelConfig):
+    """
+    Parameters needed for the set stack priority work
+    """
+
+    work: Literal[C.PnpWork.SET_STACK_PRIO] = C.PnpWork.SET_STACK_PRIO
+    switch: int
+    priority: int
+
+
 class WorkShowLogParameter(BaseModelConfig):
     """
     Parameters needed for show logging work
@@ -219,6 +229,7 @@ WorkParameters = Annotated[
     | WorkShTrustpointsParameter
     | WorkShowStartupParameter
     | WorkShowLogParameter
+    | WorkSetStackPrioParameter
     | WorkCertInstallParameter
     | WorkCertRemoveParameter,
     Field(discriminator="work"),

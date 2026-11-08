@@ -156,6 +156,15 @@ class Device(Base):
         return (self.deviceinfo or {}).get("software_version") or None
 
     @property
+    def is_stack(self) -> bool:
+        """Aus der device-info Antwort (deviceinfo) berechnet: ist das Gerät ein echter Stack."""
+        stack_info = (self.deviceinfo or {}).get("stack_info") or {}
+        return bool(stack_info.get("stackable")) and (
+            stack_info.get("stacked_count", 0) > 1
+            or len(stack_info.get("stack") or []) > 1
+        )
+
+    @property
     def target_version(self) -> str | None:
         """Soll-Version aus der Tabelle model_type (None wenn unbekannt)."""
         info = self.model_type_info

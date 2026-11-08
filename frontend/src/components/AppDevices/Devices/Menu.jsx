@@ -153,7 +153,11 @@ export function LongMenu() {
     }
   };
 
-  const menu_options = [...flows, DELETE_OPTION];
+  // flows that only make sense for a stack are hidden for all other devices
+  const menu_options = [
+    ...flows.filter((flow) => !flow.needs_stack || deviceObj?.is_stack),
+    DELETE_OPTION,
+  ];
   const clicked_flow = menu_options.find((o) => o.name === clicked_option);
 
   return (

@@ -42,7 +42,8 @@ const WORK_LABELS = {
   SH_STACK: "show stack info",
   SH_TRUSTPOINTS: "show trustpoints",
   SHOW_STARTUP: "show startup-config",
-  SHOW_LOG: "show log",
+  SHOW_LOG: "show loging last 75",
+  SET_STACK_PRIO: "set stack priority",
 };
 
 const WORK_COLORS = {

@@ -36,6 +36,7 @@ async def get_flows(
             group=flow.group,
             steps=list(flow.steps),
             needs_netbox=flow.needs_netbox,
+            needs_stack=flow.needs_stack,
         )
         for name, flow in allowed
     ]

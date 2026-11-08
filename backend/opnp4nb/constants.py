@@ -80,6 +80,7 @@ class PnpWork(StrEnum):
     SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
     SHOW_STARTUP = "SHOW_STARTUP"
     SHOW_LOG = "SHOW_LOG"
+    SET_STACK_PRIO = "SET_STACK_PRIO"
 
 
 class FlowStatus(StrEnum):

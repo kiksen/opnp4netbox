@@ -9,6 +9,7 @@ from ..crud import system_log as system_log
 from ..crud import trusted_ca as TC
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
+from ..helper.stack_prio import plan_stack_prio
 from ..helper.sudi import verify_device_auth
 from ..helper.trustpoints import parse_trustpoints
 from ..helper.udi_parser import parse_udi_or_none
@@ -30,6 +31,52 @@ from ..models.pnp_models import (
     PnpTopologyResponse,
 )
 from ..models.work_pnp_context import WorkContext
+
+
+async def queue_stack_prio(ctx: WorkContext[PnpDeviceInfoResponse], nb_id: int) -> None:
+    """
+    Flow STACK_PRIO: compare the stack of the device with the virtual chassis in netbox
+    and append a SET_STACK_PRIO step for every switch whose priority differs.
+    """
+    run = ctx.device.flow_run
+    if run is None:
+        return
+
+    if not ctx.data.stack_info.is_stack:
+        await devlog.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            "Stack priority: device is not a stack, nothing to do",
+            preferred_username=C.PNP_SERVICE_USER,
+        )
+        return
+
+    try:
+        vc = await ctx.nb.get_vc_members(nb_id)
+    except (NotFoundError, UnreachbleError) as e:
+        await devlog.add_log_device_id(
+            ctx.db,
+            ctx.device.id,
+            f"Stack priority: could not load virtual chassis from netbox: {e}",
+            preferred_username=C.PNP_SERVICE_USER,
+        )
+        return
+
+    plan = plan_stack_prio(ctx.data.stack_info.stack, vc)
+    if plan.problem:
+        message = f"Stack priority: nothing changed. {plan.problem}"
+    elif not plan.changes:
+        message = "Stack priority: stack already matches netbox, nothing to do"
+    else:
+        for switch, priority in plan.changes:
+            params = WP.WorkSetStackPrioParameter(switch=switch, priority=priority)
+            run.append(C.PnpWork.SET_STACK_PRIO, params.model_dump(mode="json"))
+        message = "Stack priority: setting " + ", ".join(
+            f"switch {s} priority {p}" for s, p in plan.changes
+        )
+    await devlog.add_log_device_id(
+        ctx.db, ctx.device.id, message, preferred_username=C.PNP_SERVICE_USER
+    )
 
 
 async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
@@ -66,6 +113,9 @@ async def handle_deviceinfo(ctx: WorkContext[PnpDeviceInfoResponse]) -> None:
 
     # if device exists in netbox. Nothign to do! return
     if device:
+        run = ctx.device.flow_run
+        if run is not None and run.name == FM.FlowName.STACK_PRIO:
+            await queue_stack_prio(ctx, device["id"])
         return
 
     # create device in netbox
@@ -228,6 +278,8 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
             f"({len(ctx.data.received_text.splitlines())} lines)"
         )
         await add_exec_result(ctx.db, ctx.device, ctx.data)
+    elif ctx.device.work == C.PnpWork.SET_STACK_PRIO:
+        message = f"Device executed '{ctx.data.exec_send}'"
     elif ctx.device.work == C.PnpWork.SHOW_LOG:
         message = (
             f"Device delivered '{ctx.data.exec_send}' output "

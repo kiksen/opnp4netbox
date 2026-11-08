@@ -48,6 +48,7 @@ async def render_jinja_template(
         C.PnpWork.SH_TRUSTPOINTS: "exec.xml",
         C.PnpWork.SHOW_STARTUP: "exec.xml",
         C.PnpWork.SHOW_LOG: "exec.xml",
+        C.PnpWork.SET_STACK_PRIO: "exec.xml",
         C.PnpWork.TOKEN_AUTH: "token_auth.xml",
         C.PnpWork.DEVICE_AUTH: "device_auth.xml",
         C.PnpWork.CERT_INSTALL: "certificate_install.xml",
@@ -287,6 +288,13 @@ async def render_show_log(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.SHOW_LOG, jinja_data)
 
 
+async def render_set_stack_prio(ctx: WorkContext[PnpWorkRequest]) -> Response:
+    params = WP.WorkSetStackPrioParameter.model_validate(ctx.device.work_parameters)
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data["command"] = f"switch {params.switch} priority {params.priority}"
+    return await render_jinja_template(C.PnpWork.SET_STACK_PRIO, jinja_data)
+
+
 async def render_cert_install(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
@@ -336,6 +344,7 @@ async def render_work(
         C.PnpWork.SH_TRUSTPOINTS: render_sh_trustpoints,
         C.PnpWork.SHOW_STARTUP: render_show_startup,
         C.PnpWork.SHOW_LOG: render_show_log,
+        C.PnpWork.SET_STACK_PRIO: render_set_stack_prio,
         C.PnpWork.TOKEN_AUTH: render_token_auth,
         C.PnpWork.DEVICE_AUTH: render_device_auth,
         C.PnpWork.CERT_INSTALL: render_cert_install,

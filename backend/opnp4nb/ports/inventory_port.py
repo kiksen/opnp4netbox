@@ -1,6 +1,8 @@
 import abc
 from typing import Any
 
+from netboxcustom.models import VirtualChassis
+
 
 class InventoryPort(abc.ABC):
     """
@@ -59,6 +61,17 @@ class InventoryPort(abc.ABC):
         Raises:
             NotFoundError: Device not found.
             NotFoundError: Multiple devices match the serial.
+        """
+
+    @abc.abstractmethod
+    async def get_vc_members(self, device_id: int) -> VirtualChassis:
+        """
+        Return the virtual chassis (master and members with position and priority)
+        of the device with the given inventory id.
+
+        Raises:
+            NotFoundError: Device not found or not part of a virtual chassis.
+            UnreachbleError: Inventory not reachable.
         """
 
     @abc.abstractmethod

@@ -277,6 +277,11 @@ class PnpStackInfo(BaseModelConfig):
     stacked_count: int = Field(alias="stackedCount", default=0)
     stack: list[PnpStackMember] = Field(default_factory=list[PnpStackMember])
 
+    @property
+    def is_stack(self) -> bool:
+        """True only for a real stack. `stackable` alone just means "can stack"."""
+        return self.stackable and (self.stacked_count > 1 or len(self.stack) > 1)
+
     @field_validator("stack", mode="before")
     @classmethod
     def ensure_list(cls, value: Any) -> list[PnpStackMember]:

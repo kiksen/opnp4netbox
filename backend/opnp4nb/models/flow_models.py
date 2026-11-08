@@ -26,6 +26,7 @@ class FlowName(StrEnum):
     SH_TRUSTPOINTS = "SH_TRUSTPOINTS"
     SHOW_STARTUP = "SHOW_STARTUP"
     SHOW_LOG = "SHOW_LOG"
+    STACK_PRIO = "STACK_PRIO"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
 
@@ -58,6 +59,7 @@ class FlowInfo(BaseModelConfig):
     group: FlowGroup
     steps: list[C.PnpWork]
     needs_netbox: bool  # False if the flow also runs for devices not in netbox
+    needs_stack: bool = False  # True -> the menu hides the flow for non-stack devices
 
 
 class FlowBulkRequest(BaseModelConfig):
@@ -114,6 +116,8 @@ class FlowDef:
     needs_netbox:       False -> the flow also runs for devices that do not exist in
                         netbox (yet). True -> the device must exist in netbox, the
                         menu disables the flow otherwise.
+    needs_stack:        True -> the flow only makes sense for a stack, the menu hides
+                        it for devices that are no stack.
     group / order:      menu only. Groups are separated by a divider (order of
                         the FlowGroup members), order sorts within a group.
     """
@@ -125,6 +129,7 @@ class FlowDef:
     group: FlowGroup = FlowGroup.DEVICE
     order: int = 0
     needs_netbox: bool = True
+    needs_stack: bool = False
 
 
 FLOWS: dict[FlowName, FlowDef] = {
@@ -269,6 +274,17 @@ FLOWS: dict[FlowName, FlowDef] = {
         group=FlowGroup.CONFIG,
         order=3,
         needs_netbox=False,
+    ),
+    # DEVICEINFO first: its response handler compares the stack with the virtual chassis
+    # in netbox and appends the needed SET_STACK_PRIO steps
+    FlowName.STACK_PRIO: FlowDef(
+        label="Set stack priority",
+        description="Set the stack priorities of your device to the values of the virtual chassis in netbox.",
+        steps=(C.PnpWork.DEVICEINFO,),
+        min_role=C.UserRoles.DefaultConfig,
+        group=FlowGroup.CONFIG,
+        order=4,
+        needs_stack=True,
     ),
     # --- DEVICE ---
     FlowName.RELOAD: FlowDef(

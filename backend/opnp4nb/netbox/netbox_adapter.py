@@ -7,7 +7,7 @@ from netboxcustom.exceptions import (
     NetboxCustomNotFoundError,
     NetboxScopeTypeNotFound,
 )
-from netboxcustom.models import DeviceType
+from netboxcustom.models import DeviceType, VirtualChassis
 from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 
 from ..exceptions import (
@@ -91,6 +91,14 @@ class NetBoxAdapter(InventoryPort):
         except NetboxCustomNotFoundError as e:
             raise NotFoundError(str(e)) from e
         except NetboxCustomLookupError as e:
+            raise NotFoundError(str(e)) from e
+        except NetboxCustomConnectionError as e:
+            raise UnreachbleError(str(e))
+
+    async def get_vc_members(self, device_id: int) -> VirtualChassis:
+        try:
+            return await self._nb.get_vc_members_by_device_id(device_id)
+        except (NetboxCustomNotFoundError, NetboxCustomLookupError) as e:
             raise NotFoundError(str(e)) from e
         except NetboxCustomConnectionError as e:
             raise UnreachbleError(str(e))

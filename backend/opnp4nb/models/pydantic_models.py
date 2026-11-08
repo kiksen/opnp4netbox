@@ -96,6 +96,7 @@ class Device(BaseModelConfig):
     last_seen: datetime
 
     software_version: str | None
+    is_stack: bool = False
     target_version: str | None = None
     version_status: Literal["ok", "outdated", "unknown"] = "unknown"
     pnp_profile_name: str | None
