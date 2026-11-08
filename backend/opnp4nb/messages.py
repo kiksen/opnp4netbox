@@ -92,6 +92,8 @@ class MSG:
         RESET_BY_USER = "Flow removed by {username}, device resets to idle"
         STEP_NOT_IN_FLOW = "Parameters for {work} given, but flow {flow} has no such step. Steps: {steps}"
         CLEARED = "Flow removed from device {serial}"
+        NOT_A_STACK = "Device {serial} is not a stack"
+        NO_NETBOX_DEVICE = "Device {serial} is not in netbox"
 
     class SITE:
         CREATE = "Create Site "

@@ -62,6 +62,23 @@ class FlowInfo(BaseModelConfig):
     needs_stack: bool = False  # True -> the menu hides the flow for non-stack devices
 
 
+class StackPrioChangeInfo(BaseModelConfig):
+    switch: int
+    current: int  # priority on the stack (as last reported by the device)
+    target: int  # priority in the virtual chassis in netbox
+    command: str  # cli command that will be sent
+
+
+class StackPrioPreview(BaseModelConfig):
+    """
+    Expected result of the flow STACK_PRIO (GET /device/{id}/flow/STACK_PRIO/preview).
+    Based on the last device information, the real plan is made when the flow runs.
+    """
+
+    changes: list[StackPrioChangeInfo]
+    problem: str = ""  # set -> the flow would change nothing
+
+
 class FlowBulkRequest(BaseModelConfig):
     """
     Body of PATCH /device/bulk/flow: start one flow on several devices.

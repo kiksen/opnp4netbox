@@ -144,6 +144,11 @@ export const pnpApi = createApi({
       query: () => `/flows`,
       providesTags: ["Flows"],
     }),
+    // what the flow STACK_PRIO would do (current / target priority, commands)
+    getStackPrioPreview: build.query({
+      query: (id) => `/device/${id}/flow/STACK_PRIO/preview`,
+      providesTags: ["Devices"],
+    }),
     // parameters: optional list of step parameters, e.g. [{ work: "IMAGE", ... }]
     setDeviceFlow: build.mutation({
       query: ({ id, flow, parameters }) => ({
@@ -346,6 +351,7 @@ export const {
   useDeleteDeviceMutation,
   useDeleteDevicesMutation,
   useGetFlowsQuery,
+  useGetStackPrioPreviewQuery,
   useSetDeviceFlowMutation,
   useSetDevicesFlowMutation,
   useResetDeviceFlowMutation,

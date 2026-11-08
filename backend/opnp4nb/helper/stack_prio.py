@@ -5,10 +5,26 @@ from netboxcustom.models import VirtualChassis
 from ..models.pnp_models import PnpStackMember
 
 
+def stack_prio_command(switch: int, priority: int) -> str:
+    """The cli command that sets the priority of a switch in a stack."""
+    return f"switch {switch} priority {priority}"
+
+
+@dataclass
+class StackPrioChange:
+    switch: int
+    current: int  # priority on the real stack
+    target: int  # priority in netbox
+
+    @property
+    def command(self) -> str:
+        return stack_prio_command(self.switch, self.target)
+
+
 @dataclass
 class StackPrioPlan:
-    # (switch number, priority) to set on the real stack
-    changes: list[tuple[int, int]] = field(default_factory=list[tuple[int, int]])
+    # priorities to set on the real stack
+    changes: list[StackPrioChange] = field(default_factory=list[StackPrioChange])
     # a problem means: the stack does not match netbox, nothing must be changed
     problem: str = ""
 
@@ -22,7 +38,7 @@ def plan_stack_prio(stack: list[PnpStackMember], vc: VirtualChassis) -> StackPri
     the priority follows the serial. Does the numbering not fit at all (e.g. the real
     stack has switch 1 and 2, netbox has 3), nothing is changed and `problem` is set.
 
-    Returns the (switch, priority) pairs whose priority differs from netbox.
+    Returns the switches whose priority differs from netbox (current -> target).
     """
     nb_by_serial = {
         str(m.device.get("serial", "")).lower(): m for m in vc.members if m.device
@@ -50,5 +66,7 @@ def plan_stack_prio(stack: list[PnpStackMember], vc: VirtualChassis) -> StackPri
                 problem=f"Serial {member.serial} has no vc priority in netbox"
             )
         if nb_member.vc_priority != member.priority:
-            plan.changes.append((member.slot, nb_member.vc_priority))
+            plan.changes.append(
+                StackPrioChange(member.slot, member.priority, nb_member.vc_priority)
+            )
     return plan

@@ -12,6 +12,7 @@ from ..config import config
 from ..crud import model_type as MT
 from ..helper.files import dump_xml_to_file
 from ..helper.print import print as print
+from ..helper.stack_prio import stack_prio_command
 from ..helper.sudi import DEVICE_AUTH_ENCRYPTION, DEVICE_AUTH_HASH
 from ..models import work_parameter_models as WP
 from ..models.pnp_models import PnpResponseT, PnpWorkRequest
@@ -291,7 +292,7 @@ async def render_show_log(ctx: WorkContext[PnpWorkRequest]) -> Response:
 async def render_set_stack_prio(ctx: WorkContext[PnpWorkRequest]) -> Response:
     params = WP.WorkSetStackPrioParameter.model_validate(ctx.device.work_parameters)
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-    jinja_data["command"] = f"switch {params.switch} priority {params.priority}"
+    jinja_data["command"] = stack_prio_command(params.switch, params.priority)
     return await render_jinja_template(C.PnpWork.SET_STACK_PRIO, jinja_data)
 
 

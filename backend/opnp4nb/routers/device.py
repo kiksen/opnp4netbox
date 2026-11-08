@@ -10,14 +10,15 @@ from ..crud import device as dev
 from ..crud import device_log as devlog
 from ..crud import exec_result as execres
 from ..crud import system_log as syslog
-from ..dependencies import get_db
+from ..dependencies import get_db, get_inventory_adapter
 from ..helper.logging_config import logger
 from ..helper.print import print as print
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
 from ..models import work_parameter_models as WP
-from ..models.flow_models import FlowBulkRequest, FlowName
+from ..models.flow_models import FlowBulkRequest, FlowName, StackPrioPreview
+from ..ports.inventory_port import InventoryPort
 
 device = APIRouter(prefix="/device")
 
@@ -227,6 +228,28 @@ async def put_device_flow(
     B.require_flow(flow, user)
 
     return await dev.start_flow_by_user(db, device, user, flow, parameters)
+
+
+@device.get(
+    "/{id}/flow/STACK_PRIO/preview",
+    summary="Preview of the flow STACK_PRIO",
+    description="Current and target priority and the commands the flow would send. Based on the last device information.",
+)
+async def get_stack_prio_preview(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    nb: Annotated[InventoryPort, Depends(get_inventory_adapter)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    id: int,
+) -> StackPrioPreview:
+    B.required_minimum_role(
+        db, user, C.UserRoles.Reloader, "You need to be at least RELOADER!"
+    )
+
+    device = await B.get_device(db, id)
+    B.require_site(device.site, user)
+    B.require_flow(FlowName.STACK_PRIO, user)
+
+    return await dev.preview_stack_prio(device, nb)
 
 
 @device.delete("/{id}/flow", summary="Remove the flow of a device.")

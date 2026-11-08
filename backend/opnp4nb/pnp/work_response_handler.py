@@ -68,11 +68,13 @@ async def queue_stack_prio(ctx: WorkContext[PnpDeviceInfoResponse], nb_id: int) 
     elif not plan.changes:
         message = "Stack priority: stack already matches netbox, nothing to do"
     else:
-        for switch, priority in plan.changes:
-            params = WP.WorkSetStackPrioParameter(switch=switch, priority=priority)
+        for change in plan.changes:
+            params = WP.WorkSetStackPrioParameter(
+                switch=change.switch, priority=change.target
+            )
             run.append(C.PnpWork.SET_STACK_PRIO, params.model_dump(mode="json"))
         message = "Stack priority: setting " + ", ".join(
-            f"switch {s} priority {p}" for s, p in plan.changes
+            c.command for c in plan.changes
         )
     await devlog.add_log_device_id(
         ctx.db, ctx.device.id, message, preferred_username=C.PNP_SERVICE_USER

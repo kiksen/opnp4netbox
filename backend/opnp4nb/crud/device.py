@@ -16,6 +16,7 @@ from ..crud import flow as crud_flow
 from ..exceptions import ChangeError, NotFoundError, WrongValueError
 from ..helper.logging_config import logger
 from ..helper.print import print as print
+from ..helper.stack_prio import plan_stack_prio
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import flow_models as FM
@@ -24,7 +25,9 @@ from ..models import work_parameter_models as WP
 from ..models.pnp_models import (
     PnpDeviceInfoResponse,
     PnpResponseT,
+    PnpStackInfo,
 )
+from ..ports.inventory_port import InventoryPort
 
 
 async def exists_device(
@@ -384,9 +387,42 @@ async def fix_lost_devices(db: AsyncSession) -> P.DetailReturn:
 
 async def get_all_model_types(db: AsyncSession) -> list[str]:
     query = (
-        select(D.Device.model_type).distinct()
+        select(D.Device.model_type)
+        .distinct()
         .where(D.Device.model_type.isnot(None))
         .order_by(D.Device.model_type)
     )
     result = await db.execute(query)
     return list(result.scalars().all())
+
+
+async def preview_stack_prio(
+    device: D.Device, nb: InventoryPort
+) -> FM.StackPrioPreview:
+    """
+    Show what the flow STACK_PRIO would do, without starting it: compare the stack of the
+    last device information with the virtual chassis in netbox (same plan as the flow).
+    """
+    if not device.is_stack:
+        raise WrongValueError(MSG.FLOW.NOT_A_STACK.format(serial=device.serial_number))
+
+    nb_device = await nb.device_exists(device.serial_number)
+    if nb_device is None:
+        raise NotFoundError(
+            MSG.FLOW.NO_NETBOX_DEVICE.format(serial=device.serial_number)
+        )
+    vc = await nb.get_vc_members(nb_device["id"])
+
+    stack_info = PnpStackInfo.model_validate(
+        (device.deviceinfo or {}).get("stack_info") or {}
+    )
+    plan = plan_stack_prio(stack_info.stack, vc)
+    return FM.StackPrioPreview(
+        changes=[
+            FM.StackPrioChangeInfo(
+                switch=c.switch, current=c.current, target=c.target, command=c.command
+            )
+            for c in plan.changes
+        ],
+        problem=plan.problem,
+    )

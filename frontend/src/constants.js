@@ -4,5 +4,6 @@ export const DEFAULT_CONFIG = "DEFAULT_CONFIG";
 export const DEVICEINFO = "DEVICEINFO";
 export const IMAGE = "IMAGE";
 export const TOPOLOGY = "TOPOLOGY";
+export const STACK_PRIO = "STACK_PRIO";
 // Not a flow: delete the device from the database
 export const DELETE = "DELETE";

@@ -10,6 +10,7 @@ import {
   DELETE,
   IMAGE,
   NETBOX_CONFIG,
+  STACK_PRIO,
 } from "../../../constants.js";
 import {
   useDeleteDeviceMutation,
@@ -21,6 +22,7 @@ import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar.jsx";
 import DefaultConfigDialog from "./dialog_config.jsx";
 import ImageUpgradeDialog from "./dialog_image.jsx";
 import OtherDialog from "./dialog_other.jsx";
+import StackPrioDialog from "./dialog_stack_prio.jsx";
 
 // Not a flow: removes the device from the database (always shown)
 const DELETE_OPTION = {
@@ -57,6 +59,7 @@ export function LongMenu() {
   const [open_config_dialog, setOpenConfigDialog] = useState(false);
   const [open_other_dialog, setOpenOtherDialog] = useState(false);
   const [open_image_dialog, setOpenImageDialog] = useState(false);
+  const [open_stack_prio_dialog, setOpenStackPrioDialog] = useState(false);
 
   useEffect(() => {
     //console.log("RENDER deviceObj:", deviceObj);
@@ -109,12 +112,14 @@ export function LongMenu() {
     setOpenConfigDialog(false);
     setOpenOtherDialog(false);
     setOpenImageDialog(false);
+    setOpenStackPrioDialog(false);
   };
 
   const handleCloseModal = () => {
     setOpenConfigDialog(false);
     setOpenOtherDialog(false);
     setOpenImageDialog(false);
+    setOpenStackPrioDialog(false);
   };
 
   const handleOpenMenu = (event) => {
@@ -141,6 +146,8 @@ export function LongMenu() {
       setOpenConfigDialog(true);
     } else if (option === IMAGE) {
       setOpenImageDialog(true);
+    } else if (option === STACK_PRIO) {
+      setOpenStackPrioDialog(true);
     } else if (option) {
       // all other flows (and DELETE): generic confirmation dialog
       setOpenOtherDialog(true);
@@ -149,6 +156,7 @@ export function LongMenu() {
       setOpenConfigDialog(false);
       setOpenOtherDialog(false);
       setOpenImageDialog(false);
+      setOpenStackPrioDialog(false);
       setClickedOption(null);
     }
   };
@@ -171,6 +179,14 @@ export function LongMenu() {
       Config" ausgewählt wird */}
       <ImageUpgradeDialog
         open={open_image_dialog}
+        onYes={handleYes}
+        onCancel={handleCloseModal}
+        clicked_option={clicked_option}
+        device_obj={deviceObj}
+      />
+
+      <StackPrioDialog
+        open={open_stack_prio_dialog}
         onYes={handleYes}
         onCancel={handleCloseModal}
         clicked_option={clicked_option}
