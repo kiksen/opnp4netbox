@@ -868,8 +868,8 @@ wheels = [
 
 [[package]]
 name = "netboxcustom"
-version = "0.6.0"
-source = { git = "https://github.com/kiksen/netboxcustom.git#08b3ef1a5f3399b39ca5c7b19ed648f068f3ea76" }
+version = "0.6.1"
+source = { git = "https://github.com/kiksen/netboxcustom.git#2a783a2dfc8986ba83ebfc3901b85c1bd7e5e23c" }
 dependencies = [
     { name = "httpx2" },
     { name = "jmespath" },
