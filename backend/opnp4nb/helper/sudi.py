@@ -74,13 +74,14 @@ def verify_device_auth(
     hashing_method: str,
     udi: str,
     ca_pem: bytes,
+    check_certificate_validity: bool = True,
 ) -> str | None:
     """
     Verifies the answer of a device to a device-auth challenge.
 
     Returns None if everything is fine, otherwise a short reason why the check failed.
 
-    Checks: method, SUDI certificate (validity, issued by a CA of the bundle, serial
+    Checks: method, SUDI certificate (optionally validity, issued by a CA of the bundle, serial
     number == serial number of the udi) and the signature of the challenge.
     """
     if not challenge:
@@ -102,9 +103,10 @@ def verify_device_auth(
     except (binascii.Error, ValueError):
         return "sudi-cert or challenge-response could not be decoded"
 
-    now = datetime.now(timezone.utc)
-    if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
-        return "sudi certificate is not valid (expired or not yet valid)"
+    if check_certificate_validity:
+        now = datetime.now(timezone.utc)
+        if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
+            return "sudi certificate is not valid (expired or not yet valid)"
 
     anchors = _load_ca_bundle(ca_pem)
     if not anchors:

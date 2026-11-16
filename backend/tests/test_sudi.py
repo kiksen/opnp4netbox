@@ -115,8 +115,45 @@ def test_expired(pki):
         pki,
         base64.b64encode(_pem(dev)).decode(),
         base64.b64encode(sig).decode(),
+        check_certificate_validity=True,
     )
     assert "valid" in r
+
+
+def test_expired_certificate_allowed_when_time_check_disabled(pki):
+    dev = _cert(
+        _name("C9200CX", "PID:C9200CX-8P-2X2G SN:REMOVED_SECRET_20"),
+        pki["ca"].subject,
+        pki["dev_key"],
+        pki["ca_key"],
+        days=-5,
+    )
+    sig = pki["dev_key"].sign(CHALLENGE.encode(), padding.PKCS1v15(), hashes.SHA256())
+    result = _verify(
+        pki,
+        base64.b64encode(_pem(dev)).decode(),
+        base64.b64encode(sig).decode(),
+        check_certificate_validity=False,
+    )
+    assert result is None
+
+
+def test_expired_certificate_still_checks_signature_when_time_check_disabled(pki):
+    dev = _cert(
+        _name("C9200CX", "PID:C9200CX-8P-2X2G SN:REMOVED_SECRET_20"),
+        pki["ca"].subject,
+        pki["dev_key"],
+        pki["ca_key"],
+        days=-5,
+    )
+    wrong_sig = base64.b64encode(b"not a valid signature").decode()
+    result = _verify(
+        pki,
+        base64.b64encode(_pem(dev)).decode(),
+        wrong_sig,
+        check_certificate_validity=False,
+    )
+    assert "signature" in result
 
 
 @pytest.mark.parametrize(

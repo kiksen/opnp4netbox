@@ -31,6 +31,14 @@ Bei `DEVICE_AUTH` sendet der Server eine Challenge. Das Gerät signiert sie mit 
 
 Bei einem Fehler wird der Flow abgebrochen (Schritt FAILED, Rest CANCELLED).
 
+Die zeitliche Gültigkeitsprüfung des **Geräte-SUDI-Zertifikats** wird mit
+`SUDI_CERT_VALIDITY_CHECK` gesteuert und ist standardmäßig deaktiviert, um mit
+bekanntermaßen abgelaufenen Cisco-Gerätezertifikaten umgehen zu können. Bei
+`true` werden `not_valid_before` und `not_valid_after` geprüft. Die Prüfung der
+vertrauenswürdigen CA, der UDI-Seriennummer und der Challenge-Signatur bleibt
+in beiden Einstellungen aktiv. Diese Einstellung ändert nicht die
+Gültigkeitsprüfung beim Import vertrauter CA-Zertifikate.
+
 `cisco_sudi_ca.pem` ist ein PEM-Bundle, also mehrere `-----BEGIN CERTIFICATE-----`-Blöcke hintereinander. Es enthält:
 
 | Zertifikat | Aussteller | Gültig bis |

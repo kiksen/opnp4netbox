@@ -359,6 +359,9 @@ class Settings(BaseSettings):
     # every *.pem in this directory is imported at each start (existing ones are skipped),
     # sudi_certs/cisco_sudi_ca.pem is the Cisco CA bundle delivered with the app
     SUDI_CA_DIR: Path = GLOBAL_BASE_DIR / "sudi_certs"
+    # Some Cisco SUDI device certificates are expired; CA trust and signature
+    # verification remain enabled when this time check is disabled.
+    SUDI_CERT_VALIDITY_CHECK: bool = False
 
     # Do you want to send a default configuration? Something you need just to log on?
     # set enable to true

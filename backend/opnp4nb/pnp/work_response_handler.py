@@ -364,6 +364,7 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
             hashing_method=ctx.data.hashing_method,
             udi=ctx.device.udi,
             ca_pem=await TC.get_ca_bundle(ctx.db),
+            check_certificate_validity=config.SUDI_CERT_VALIDITY_CHECK,
         )
         if reason is None:
             message = MSG.AUTH.DEVICE_AUTH_OK.format(
