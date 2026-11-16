@@ -3,20 +3,24 @@ from pathlib import Path
 
 import typer
 from async_typer import AsyncTyper
+from netboxcustom.netboxcustom_async import AsyncNetboxCustom
 from rich.console import Console
 from rich.table import Table
 from sqlalchemy import select
 
 from opnp4nb import constants as C
 from opnp4nb import database
+from opnp4nb.config import config
 from opnp4nb.crud import base as B
 from opnp4nb.crud import flow as FL
+from opnp4nb.crud import model_type as MT
 from opnp4nb.crud import user as U
 from opnp4nb.database import get_db_cli
 from opnp4nb.exceptions import AlreadyExistsError, ChangeError, NotFoundError
 from opnp4nb.helper.password import PasswordHash
 from opnp4nb.models import database_models as D
 from opnp4nb.models import pydantic_models as P
+from opnp4nb.netbox.netbox_adapter import NetBoxAdapter
 
 app = AsyncTyper(no_args_is_help=True)
 user_app = AsyncTyper(no_args_is_help=True)
@@ -118,6 +122,46 @@ async def roles():
 
     for r in C.UserRoles:
         table.add_row(r.value)
+
+    console.print(table)
+
+
+@app.async_command()
+async def syncdt():
+    """Run the device type sync against NetBox and show its local results."""
+    from opnp4nb.exceptions import UnreachbleError
+
+    try:
+        async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
+            async with get_db_cli() as db:
+                model_types = await MT.sync_model_types(
+                    db, NetBoxAdapter(nb), verbose=True
+                )
+    except UnreachbleError as e:
+        typer.echo(f"Device type sync failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+
+    table = Table(title="Device types after NetBox sync")
+    table.add_column("Device type", style="cyan")
+    table.add_column("NetBox")
+    table.add_column("Firmware filename")
+    table.add_column("Firmware version")
+    table.add_column("Platform")
+    table.add_column("Flash")
+    table.add_column("Error", style="red")
+    table.add_column("Synced at")
+
+    for model_type in model_types:
+        table.add_row(
+            model_type.name,
+            "yes" if model_type.in_netbox else "no",
+            model_type.firmware_filename or "-",
+            model_type.firmware_version or "-",
+            model_type.platform or "-",
+            model_type.flash or "-",
+            model_type.error or "-",
+            model_type.synced_at.isoformat() if model_type.synced_at else "-",
+        )
 
     console.print(table)
 
