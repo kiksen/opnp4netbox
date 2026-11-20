@@ -1,2 +1,9 @@
+# Backend: ruff auf gestagte Python-Dateien
+files=$(git diff --cached --name-only --diff-filter=ACMR -- 'backend/*.py' | sed 's|^backend/||')
+if [ -n "$files" ]; then
+  (cd backend && echo "$files" | xargs uv run ruff check --fix && echo "$files" | xargs uv run ruff format) || exit 1
+  (cd backend && echo "$files" | xargs git add)
+fi
+
 cd frontend
 npx lint-staged

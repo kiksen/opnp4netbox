@@ -374,7 +374,7 @@ class Settings(BaseSettings):
     # PNP_PREFIX_FILTER is a list of netbox prefix api filters, loaded once at startup.
     # The result is the union of all filters, an entry with "exclude": true is subtracted.
     # e.g. [{"role": "network-management"}, {"tenant": "lab", "exclude": true}]
-    PNP_IP_FILTER_ENABLE: bool = True
+    PNP_IP_FILTER_ENABLE: bool = False
     PNP_PREFIX_FILTER: list[dict[str, Any]] = [
         {"role": "network-management", "exclude": False},
         {"role": "access"},
