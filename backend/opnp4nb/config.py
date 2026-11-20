@@ -250,6 +250,8 @@ class EntraTokenSettings(BaseModel):
     APP_ID: str = "app-id"
     TENANT_ID: str = "tenant-id"
     ALG: str = "RS256"
+    SECRET: str = ""
+    GROUPS: list[str] = []
 
     @computed_field
     @property
@@ -260,6 +262,13 @@ class EntraTokenSettings(BaseModel):
     @property
     def KEY_URL(self) -> str:
         return f"https://login.microsoftonline.com/{self.TENANT_ID}/discovery/v2.0/keys?appid={self.APP_ID}"
+
+    @computed_field
+    @property
+    def TOKEN_URL(self) -> str:
+        return f"https://login.microsoftonline.com/{self.TENANT_ID}/oauth2/v2.0/token"
+
+    GRAPH_URL: str = "https://graph.microsoft.com/v1.0"
 
     @computed_field
     @property
@@ -301,11 +310,6 @@ class Netbox(BaseModel):
     DEVICE_CREATION_DEFAULTS: dict[str, Any] = {"config_template_id": 6}
 
     DEVICE_ROLE_SLUG: str = "access"
-
-
-class Cache(BaseModel):
-    USER_TTL: int = 120
-    USER_SIZE: int = 100
 
 
 class Settings(BaseSettings):
@@ -405,7 +409,6 @@ class Settings(BaseSettings):
     LOCAL_TOKEN: LocalTokenSettings = LocalTokenSettings()
     NETBOX: Netbox = Netbox()
     LOG: Logging = Logging()
-    CACHE: Cache = Cache()
 
     XML_DUMP: bool = False
     XML_PATH: Path = GLOBAL_BASE_DIR / "example_xml"

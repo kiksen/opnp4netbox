@@ -73,9 +73,5 @@ services:
       LOG__console_level: "20"   # 10=DEBUG 20=INFO 30=WARNING 40=ERROR
       LOG__to_file: "false"      # true → schreibt app.log und pnp.log
 
-      # ── In-Memory Cache ───────────────────────────────────────────────────────
-      CACHE__USER_TTL: "120"
-      CACHE__USER_SIZE: "100"
-
 volumes:
   opnp4nb-db:

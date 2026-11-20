@@ -319,7 +319,29 @@ NETBOX__DEFAULT_SITE_SLUG=dahn
 
 ### Entra ID app registration
 
-_To be documented._
+```
+ENTRA__APP_ID=<application (client) id of the app registration>
+ENTRA__TENANT_ID=<directory (tenant) id>
+ENTRA__SECRET=<client secret of the app registration>
+ENTRA__GROUPS=["opnp-admins","opnp-users"]
+```
+
+- `ENTRA__APP_ID` and `ENTRA__TENANT_ID` are used to validate the Entra login tokens.
+- `ENTRA__SECRET` is a client secret of the app registration (Certificates & secrets). It is only used to read the members of the Entra groups via Microsoft Graph.
+- `ENTRA__GROUPS` is a JSON list of Entra group display names (not object ids). Members of these groups can be selected as users for opnp4nb.
+
+The app registration needs these Microsoft Graph permissions of the type Application (not Delegated), with admin consent granted:
+
+| Permission             | Used for                                    |
+| ---------------------- | ------------------------------------------- |
+| `Group.Read.All`       | Resolve the group display name to the group |
+| `GroupMember.Read.All` | Read the members of the group               |
+
+API endpoints (role Admin):
+
+- `GET /api/v1/user/entra/groups` lists the configured groups.
+- `GET /api/v1/user/entra/users` lists the members of all configured groups. Use `?group=<name>` to limit it to one group. `already_added` shows if the user already exists in opnp4nb.
+- `POST /api/v1/user/entra/{oid}` adds the Entra user with this object id with the role `NoPermission`. Name and username are read from Graph, and the user must be a member of one of the configured groups.
 
 ### Deployment variants
 

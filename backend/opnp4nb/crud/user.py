@@ -37,6 +37,14 @@ async def get_all_users(db: AsyncSession, verbose: bool = False) -> list[P.User]
     return [P.User.model_validate(user) for user in all_users]
 
 
+async def get_existing_oids(db: AsyncSession) -> set[UUID]:
+    """
+    All oids of users that already exist in opnp4nb.
+    """
+    result = await db.execute(select(D.User.oid))
+    return set(result.scalars().all())
+
+
 async def get_me(db: AsyncSession, user_oid: UUID, verbose: bool = False) -> P.User:
     """
     Get loged on user.

@@ -122,6 +122,15 @@ class MSG:
         # routers/login.py
         LOGGED_IN = "{username} logged in!"
 
+    class ENTRA:
+        # helper/entra_graph.py
+        NO_SECRET = "ENTRA__SECRET is not set!"
+        TOKEN_FAILED = "Could not get a Graph token from Entra: {error}"
+        GRAPH_FAILED = "Graph request failed: {error}. Check the Graph permissions and the admin consent."
+        GROUP_NOT_FOUND = "Entra group '{group}' not found!"
+        USER_NOT_IN_GROUPS = "User {oid} is not a member of a group in ENTRA__GROUPS!"
+        GROUP_NOT_CONFIGURED = "Group '{group}' is not in ENTRA__GROUPS!"
+
     class CONFIG:
         # crud/config_file.py
         NOT_FOUND_BY_ID = "Config with ID {id} not found!"

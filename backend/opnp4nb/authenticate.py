@@ -1,5 +1,4 @@
 import jwt
-from cachetools import TTLCache
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKClient
@@ -20,7 +19,6 @@ from .models import database_models as D
 from .models.jwt_model import JWTTokenBase
 
 entra_jwks_client = PyJWKClient(config.ENTRA.KEY_URL, cache_keys=True)
-user_cache = TTLCache(maxsize=config.CACHE.USER_SIZE, ttl=config.CACHE.USER_TTL)
 http_bearer = HTTPBearer()
 
 

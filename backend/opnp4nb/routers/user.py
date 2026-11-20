@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +10,8 @@ from ..crud import base as B
 from ..crud import system_log as system_log
 from ..crud import user as U
 from ..dependencies import get_db
+from ..exceptions import AlreadyExistsError
+from ..helper import entra_graph
 from ..messages import MSG
 from ..models import database_models as D
 from ..models import pydantic_models as P
@@ -69,6 +72,86 @@ async def create_user(
     )
 
     return P.return_message(f"User {db_new_user.preferred_username} created!")
+
+
+@user.get("/entra/groups")
+async def read_entra_groups(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+) -> list[P.EntraGroup]:
+
+    B.required_minimum_role(
+        db,
+        user,
+        C.UserRoles.Admin,
+        detailed_message="read_entra_groups",
+    )
+
+    return await entra_graph.list_entra_groups()
+
+
+@user.get("/entra/users")
+async def read_entra_users(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    group: str | None = None,
+) -> list[P.EntraUser]:
+
+    B.required_minimum_role(
+        db,
+        user,
+        C.UserRoles.Admin,
+        detailed_message="read_entra_users",
+    )
+
+    existing_oids = await U.get_existing_oids(db)
+
+    return await entra_graph.list_entra_users(existing_oids, group)
+
+
+@user.post("/entra/{oid}")
+async def create_entra_user(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    oid: UUID,
+) -> P.DetailReturn:
+    """
+    Add an Entra user with the role NoPermission. Name and username come from Graph,
+    not from the client, and the user must be in one of the groups of ENTRA__GROUPS.
+    """
+
+    B.required_minimum_role(
+        db,
+        user,
+        C.UserRoles.Admin,
+        detailed_message="create_entra_user",
+    )
+
+    entra_user = await entra_graph.get_entra_user(oid)
+
+    if await B.get_user_or_none(db, oid, B.GetUserType.oid):
+        raise AlreadyExistsError(
+            MSG.USER.ALREADY_EXISTS.format(username=entra_user.preferred_username)
+        )
+
+    db_new_user = await U.create_entra_user(
+        db,
+        D.User(
+            oid=entra_user.oid,
+            name=entra_user.name,
+            preferred_username=entra_user.preferred_username,
+            user_type=C.UserType.entra,
+        ),
+    )
+
+    await system_log.add_user_log(
+        db,
+        user,
+        f"added entra user {db_new_user.preferred_username}",
+        data=db_new_user.as_dict(),
+    )
+
+    return P.return_message(f"User {db_new_user.preferred_username} added!")
 
 
 @user.get("/{id}")

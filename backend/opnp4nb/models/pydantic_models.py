@@ -159,6 +159,20 @@ class UserFull(User):
     password_hash: str | None
 
 
+class EntraGroup(BaseModel):
+    id: UUID
+    name: str
+
+
+class EntraUser(BaseModel):
+    oid: UUID
+    name: str
+    preferred_username: str
+    mail: str | None = None
+    groups: list[str]
+    already_added: bool
+
+
 class LoginToken(BaseModel):
     token: str
 
@@ -292,7 +306,9 @@ class NewTrustedCa(BaseModel):
     """
 
     pem: Annotated[str, StringConstraints(min_length=1, max_length=1_000_000)]
-    name: Annotated[str, StringConstraints(max_length=255, strip_whitespace=True)] | None = None
+    name: (
+        Annotated[str, StringConstraints(max_length=255, strip_whitespace=True)] | None
+    ) = None
 
 
 class ConfigJson(BaseModel):
