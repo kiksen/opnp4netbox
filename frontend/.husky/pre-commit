@@ -14,6 +14,7 @@ gitleaks git --staged -c gitleaks.toml --enable-rule sudi-cert --no-banner --red
 # Backend: ruff on staged Python files
 files=$(git diff --cached --name-only --diff-filter=ACMR -- 'backend/*.py' | sed 's|^backend/||')
 if [ -n "$files" ]; then
+  echo "ruff: running on $(echo "$files" | wc -l) staged Python file(s)"
   (cd backend && echo "$files" | xargs uv run ruff check --fix && echo "$files" | xargs uv run ruff format) || exit 1
   (cd backend && echo "$files" | xargs git add)
 fi
