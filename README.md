@@ -1,112 +1,247 @@
-# opnp4netbox - open Plug & Play for [Netbox](https://github.com/netbox-community/netbox)!
+# opnp4netbox - open Plug & Play for [NetBox](https://github.com/netbox-community/netbox)
 
 opnp4netbox is an implementation of the [Cisco PnP protocol](https://developer.cisco.com/site/open-plug-n-play/learn/learn-open-pnp-protocol/).
-It offeres zero touch deployment of IOS/IOS-XE routers and switches.
+It offers zero touch deployment of IOS/IOS-XE routers and switches.
 
-❓ **Why netbox and opnp4netbox?**
+**Why NetBox and opnp4netbox?**
 
-If you are a netbox user and Cisco administrator you might need a way to create new devices in netbox automatically and deploy netbox rendered configurations directly from netbox to your device!
+If you are a NetBox user and Cisco administrator you need a way to create new devices in NetBox automatically and to deploy NetBox rendered configurations directly from NetBox to your devices.
 
-🌁 opnp4netbox closes this gap!
+opnp4netbox closes this gap.
 
-🚀 **Features:**
+## What can opnp4netbox do?
 
-* deploy zero touch initial configuration 
-* deploy netbox rendered configuration
-* update firmeware
-* automatically create new devices in netbox 
-* assign devices to the correct netbox site automatically
-* local and entra ID authentication
-* see topology (cdp/lldp) information in the web-ui
+### Provision new devices (day 0)
 
-For deployment you need a database (mysql or postgres) and one docker container. You could run opnp4netbox without netbox but you can only deploy the default configuration file.
+A new device that boots with a PnP profile contacts opnp4netbox and is provisioned without any manual step:
+
+- The device is **created in NetBox**. If a stack connects, all stack members are created and a virtual chassis is built.
+- The device is **assigned to the correct NetBox site**, based on its IP address (see [Site determination](#site-determination)).
+- The device is **authenticated** with its Cisco SUDI certificate before it receives any configuration.
+- The device sends its **hardware and software information**, its **topology** (CDP/LLDP neighbors) and its **startup configuration**, which opnp4netbox stores.
+- Optionally, a **default configuration** (for example just enough to log on) is sent to devices without a startup configuration.
+
+### Manage configurations
+
+- **Apply the NetBox rendered configuration** to a device. You see the configuration before the device picks it up.
+- **Apply a stored configuration** that you choose in the web UI. You decide whether it goes to the running or the startup configuration, whether the device reloads afterwards, whether the configuration is saved and whether interfaces are reset to their defaults first.
+- **Get the running configuration** from a device.
+- **Save the running configuration** to memory.
+- **Erase the startup configuration** (only for the highest roles).
+- **Set the stack priority** of a stack to the values of the virtual chassis in NetBox. Only offered for stacks.
+
+### Keep software up to date
+
+- **Upgrade the firmware** of a device with an image that you provide. The device information is refreshed afterwards.
+- The **target software version** is maintained per device model. The device list shows whether a device runs the target version, an outdated version, or whether no target version is configured.
+
+### Look at your devices
+
+- **Device information** such as hostname, software version, model, serial number and IP address, refreshed on demand.
+- **Topology** (CDP/LLDP neighbors) in the web UI.
+- **Logging** of a device (the last 75 lines of `show logging`).
+- **Reload** a device.
+
+### Users and security
+
+- Local users and Microsoft Entra ID authentication.
+- Five roles from `Reloader` to `Admin`, see [Permissions](#permissions).
+- Optional IP filter: only devices that connect from known NetBox prefixes are served.
+
+For deployment you need a database (MySQL or PostgreSQL) and one Docker container. You can run opnp4netbox without NetBox, but then you can only deploy stored configurations and no NetBox rendered configuration.
 
 # How does PnP work?
 
-PnP is a polling model. The device polls opnp4netbox regularly. 
-The device polls the pnp server (in this case opnp4netbox) regularly and asks for new work. If there is no work the server sends "bye". If there is work it will send the next task. 
+PnP is a polling model. The device asks opnp4netbox regularly for new work. If there is no work, the server answers with "bye". If there is work, the server sends the next task, the device executes it and reports the result.
 
-![pnpflow](./documentation/images/pnp_protocol_message_flow.svg)
+```mermaid
+sequenceDiagram
+    participant S as Switch (PnP agent)
+    participant P as opnp4netbox (PnP server)
+    S->>P: 1. work request
+    P->>S: 2. request (work to do)
+    S->>P: 3. work response
+    P->>S: 4. bye (no more work)
+```
 
+Every action listed above is a short list of such tasks. For example, a new device runs through these tasks one after the other:
 
-## What do I need to configure on the Cisco site?
+```mermaid
+flowchart LR
+    A[Get device information<br/>creates device in NetBox] --> B[Show trustpoints]
+    B --> C[Install certificate]
+    C --> D[Authenticate device]
+    D --> E[Get device information]
+    E --> F[Get topology]
+    F --> G[Get startup config]
+```
 
-This is archived by the pnp profile configuration on the ios/ios-xe device. 
+## What do I need to configure on the Cisco side?
+
+A new device with an empty configuration needs to learn where opnp4netbox is. There are two ways: DHCP option 43 (zero touch) or a PnP profile that you configure by hand.
+
+### DHCP option 43
+
+A device that boots without a configuration sends a DHCP request with the vendor class `ciscopnp`. The DHCP server answers with option 43, which contains the address of opnp4netbox. The device creates its PnP profile from this answer.
+
+This is the configuration of the DHCP server used for development (dnsmasq):
+
+```
+# devices that send the vendor class "ciscopnp" get the tag "pnp"
+dhcp-vendorclass=set:pnp,ciscopnp
+
+# option 43 is only sent to devices with the tag "pnp"
+dhcp-option-force=tag:pnp,43,"5A1D;B2;K4;I192.168.178.70;J80"
+```
+
+The option 43 string consists of fields separated by `;`:
+
+| Field             | Meaning                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `5A1D`            | Fixed start of the PnP string. The `D` switches on PnP debug output on the device (`N` switches it off). |
+| `B2`              | The server is given as an IPv4 address (`B1` is a host name).                                            |
+| `K4`              | Transport is HTTP (`K5` is HTTPS).                                                                       |
+| `I192.168.178.70` | Address of opnp4netbox (or the reverse proxy in front of it).                                            |
+| `J80`             | Port.                                                                                                    |
+
+Replace the address and the port with the values of your installation.
+
+### HTTP first, then HTTPS
+
+A new device does not know your certificate authority yet. It cannot verify HTTPS, so **the first contact is always plain HTTP**: option 43 uses `K4` and the HTTP port.
+
+During the day 0 provisioning, opnp4netbox installs the certificate of your reverse proxy on the device and tells it to continue with HTTPS on port 443. From then on the whole communication is encrypted. See [Certificates](#certificates).
+
+```mermaid
+sequenceDiagram
+    participant S as Switch
+    participant P as opnp4netbox / reverse proxy
+    S->>P: DHCP request (vendor class ciscopnp)
+    P-->>S: option 43 (HTTP, address, port)
+    S->>P: HTTP: work request
+    P->>S: install root certificate as trustpoint
+    S->>P: HTTP: work response
+    P->>S: reconnect with HTTPS on port 443
+    S->>P: HTTPS: all further work requests
+```
+
+If the certificate is removed again (work "Remove certificate"), opnp4netbox tells the device to go back to HTTP on port 80.
+
+### PnP profile by hand
+
+Without DHCP you configure the profile on the IOS/IOS-XE device yourself:
 
 ```
 pnp profile laptop
  transport http ipv4 <your ip> port 8000
- reconnect 30```
+ reconnect 30
+```
 
-The configuration can also be deployed via DHCP option 43. 
+## Certificates
 
+HTTPS between the device and opnp4netbox needs a reverse proxy in front of opnp4netbox (for example Caddy, see [TLS with Caddy](#tls-with-caddy-cisco-pnp)). Two different kinds of certificates are involved, and they have different jobs:
+
+| Certificate                                      | Who uses it | Job                                  |
+| ------------------------------------------------ | ----------- | ------------------------------------ |
+| Root certificate of the reverse proxy (`ca.pem`) | The device  | The device trusts the reverse proxy. |
+| Cisco SUDI certificate                           | opnp4netbox | opnp4netbox trusts the device.       |
+
+### Root certificate of the reverse proxy
+
+The reverse proxy has its own server certificate. It is signed by a root certificate authority (CA) of your organization. The public part of this root CA (named `root.crt` or `root.pem` when you created it) is the file `backend/opnp4nb/static/ca.pem` (setting `CA_PEM_FILE`).
+
+- The file must be a single PEM certificate. A chain is delivered too, but opnp4netbox writes a warning to the log.
+- The device downloads the file from `GET /ca/pem`. The download file name (`CA_PEM_DOWNLOAD_FILENAME`) imitates the name that Cisco Catalyst Center uses, because the device expects it.
+- The private key of the root CA never leaves your machine.
+- If you replace the root CA of the reverse proxy, replace `ca.pem` as well. A new server certificate signed by the same root CA does not need any change on the devices.
+
+How to create the root CA and the server certificate for Cisco devices (they only support RSA keys and old cipher suites, and they send no SNI) is described in `documentation/caddy-cisco-pnp-setup.md`.
+
+### The trustpoint name
+
+On the device the root certificate is stored in a **trustpoint**. opnp4netbox uses the name `opnp` (setting `CA_TRUSTPOINT_LABEL`). The name is not cosmetic, because opnp4netbox finds, checks and removes the certificate by this name:
+
+- **Check:** At the start of the day 0 provisioning opnp4netbox runs `show crypto pki trustpoints | inc Trustpoint` on the device. If a trustpoint with the configured name exists, the certificate is already installed and the install step is skipped.
+- **Install:** The device installs the downloaded certificate into a trustpoint with this name.
+- **Remove:** "Remove certificate" deletes the trustpoint with this name.
+
+If the name on the device and the setting differ, opnp4netbox does not find the trustpoint. It installs the certificate again, and "Remove certificate" cannot remove the old one. Do not rename the trustpoint on a device by hand, and change `CA_TRUSTPOINT_LABEL` only before devices are provisioned.
+
+### Cisco SUDI certificates
+
+Every Cisco device has a **SUDI** (Secure Unique Device Identifier), a certificate and key that Cisco puts into the hardware during manufacturing. It contains the serial number and proves that the device is genuine.
+
+opnp4netbox uses it to authenticate a device before it sends any configuration:
+
+1. opnp4netbox sends a random challenge.
+2. The device signs the challenge with the key of its SUDI certificate and returns the signature and the certificate.
+3. opnp4netbox checks that the certificate is signed by a Cisco CA that it trusts, that the serial number in the certificate matches the serial number of the device, and that the signature is correct.
+
+The Cisco CAs that opnp4netbox trusts are the PEM files in `backend/opnp4nb/sudi_certs/` (`SUDI_CA_DIR`). They are imported into the database at every start. For current devices you need `Cisco Root CA 2099` and `High Assurance SUDI CA`, which you get from Cisco's PKI downloads. Admins can also manage them with the API (`/api/v1/trusted-cas`). With an empty table every authentication fails.
+
+On the device you see the same CAs with `show crypto pki trustpoints`:
+
+| Trustpoint on the device | Certificate            |
+| ------------------------ | ---------------------- |
+| `CISCO_IDEVID_SUDI`      | High Assurance SUDI CA |
+| `CISCO_IDEVID_SUDI0`     | Cisco Root CA 2099     |
+
+`show platform sudi certificate` shows the SUDI certificate chain of the device.
+
+#### Expired SUDI certificates
+
+SUDI certificates have a limited lifetime. Cisco describes this in [Field Notice FN72105](https://www.cisco.com/c/en/us/support/docs/field-notices/721/fn72105.html): the device SUDI certificate expires **10 years after the date of manufacture, at the latest on 2029-05-14**. Older devices therefore carry a SUDI certificate that is already expired, and a device with an expired SUDI certificate still works. The field notice also lists features that can be affected by an expired certificate on IOS and IOS XE, for example the HTTPS server and zero touch enrollments that use the SUDI trustpoint.
+
+For this reason opnp4netbox does **not** check the validity period of the device certificate by default (`SUDI_CERT_VALIDITY_CHECK=false`). All other checks stay active: the trusted CA, the serial number and the signature. Set `SUDI_CERT_VALIDITY_CHECK=true` if expired device certificates should be rejected. This setting does not change the checks of the trusted CA certificates themselves.
 
 ## Docker
 
-Docker is the most easy way to test opnp4netbox
+Docker is the easiest way to test opnp4netbox.
 
-### Build the container!
+### Build the container
 
 ```bash
-
 git clone https://github.com/kiksen/opnp4netbox.git
 
 docker build -t opnp4netbox:latest .
 ```
 
-This will put together a container which includes everything you need to start! It will use sqlite as internal database.
+This builds a container which includes everything you need to start. It uses SQLite as internal database.
 
 Run the container:
 
-```
+```bash
 docker compose up
 ```
-The container will listen on 0.0.0.0 port 8000. 
 
-Open your Browser and go to http://localhost:8000
+The container listens on 0.0.0.0 port 8000.
+
+Open your browser and go to http://localhost:8000
 
 Username: admin
 Password: admin
 
-
 ## Permissions
 
-## Rollen-Hierarchie
+Every action needs a minimum role. A role includes all actions of the roles below it.
 
-(`ROLE_HIERARCHY`, höchste Privilegien zuerst — `NoPermission` ist ausgeschlossen und erfüllt nie eine Prüfung)
+| Role          | Includes                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| Admin         | everything, including user management                                                         |
+| NetboxConfig  | Apply NetBox config, Erase startup config                                                     |
+| DefaultConfig | Apply config, Get running config, Set stack priority                                          |
+| Updater       | Upgrade firmware                                                                              |
+| Reloader      | Get device information, Get device topology, Show logging, Save running config, Reload device |
 
-| Rang | Rolle |
-|---|---|
-| 1 | Admin |
-| 2 | NetboxConfig |
-| 3 | DefaultConfig |
-| 4 | Updater |
-| 5 | Reloader |
-| — | NoPermission (außerhalb der Hierarchie, immer verweigert) |
+Roles are listed from the highest to the lowest privileges. The role `NoPermission` is outside of this hierarchy and is always denied.
 
-## Rolle → PnP-Work-Permissions
-
-(seeded in `opnp4nb/database.py:120-232`, `seed_defaults()`, über die `work_role`-Join-Tabelle)
-
-| Rolle | DEFAULT_CONFIG | NETBOX_CONFIG | IMAGE | RELOAD | DEVICEINFO | EXEC | TOPOLOGY | GET_RUNNING | WRITE_MEM |
-|---|---|---|---|---|---|---|---|---|---|
-| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| NetboxConfig | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DefaultConfig | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Updater | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
-| Reloader | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
-| NoPermission | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-
-## Users ##
-
-Users can only be changed by role Admin
-
+Users can only be changed by the role Admin.
 
 ## Configuration
 
 ### Variables
 
-The complete configuration is done via environment varialbesn e.g. via .env file. Find an example .env.example in backend/opnp4nb/.
+The complete configuration is done via environment variables, e.g. via a `.env` file. You find an example `.env.example` in `backend/opnp4nb/`.
 
 #### ENDPOINT_URL and REDIRECT_URL
 
@@ -115,12 +250,11 @@ ENDPOINT_URL=http://localhost:8000
 REDIRECT_URL=http://localhost:8000
 ```
 
-ENDPOINT_URL is the URL you will type in your browser to access opnp4netbox. In this case it is http://localhost:8000, but it could be http://10.1.1.1:8000 or http://opnp.local:8000 if you set up DNS.
+ENDPOINT_URL is the URL you type in your browser to access opnp4netbox. In this case it is http://localhost:8000, but it could be http://10.1.1.1:8000 or http://opnp.local:8000 if you set up DNS.
 
-The redirect URL is only needed for entra ID authentication. Usually it is the same as the ENDPOINT_URL. Only during local development when running "npm run dev" it needs to change.
+REDIRECT_URL is only needed for Entra ID authentication. Usually it is the same as ENDPOINT_URL. It only needs to change during local development when running `npm run dev`.
 
-### Database 
-
+### Database
 
 ```
 DATABASE_DIALECT=<mysql|sqlite|postgres> (postgres is not tested yet)
@@ -130,96 +264,94 @@ DATABASE_PORT=3306
 DATABASE_USER=<username>
 DATABASE_PASSWORD=<password>
 ```
-Replace user and password with your MySql crendentials an databasename with the database you created for opnp4netbox. There are better ways to store credentials for docker, but to get a quick start we leave it like this.
 
-SqlAlchemy supports postgres as well which can be probably easily added, but for now only MySql is tested.
+Replace user and password with your MySQL credentials and the database name with the database you created for opnp4netbox. There are better ways to store credentials for Docker, but to get a quick start we leave it like this.
 
+SQLAlchemy supports PostgreSQL as well, which can probably be added easily, but for now only MySQL is tested.
 
-### Netbox
+### NetBox
 
-Netbox has different tasks when working together with opnp4netbox.
-* new devices are created automatically in netbox
-    * if a stack connects, all devices are created and a VC is created
-* a new device is assigned to the correct netbox site
+NetBox has different tasks when working together with opnp4netbox:
+
+- New devices are created automatically in NetBox.
+  - If a stack connects, all devices are created and a virtual chassis is created.
+- A new device is assigned to the correct NetBox site.
 
 Requirements:
-* prefixed need a site assigned (scope)
-* all device types need to be present in netbox
-* serial numbers need to be well-maintaned
 
-#### Connecting netbox
+- Prefixes need a site assigned (scope).
+- All device types need to be present in NetBox.
+- Serial numbers need to be well maintained.
+
+#### Connecting NetBox
+
 Create an API token which can write devices and you are good to go.
+
 ```
 NETBOX__ENDPOINT=http://localhost:9000
-NETBOX__TOKEN=REMOVED_SECRET_3```
+NETBOX__TOKEN=<your-api-token>
+```
 
 #### Site determination
 
-Each device that connects to opnp4nb uses an IP address. This IP address is looked up in netbox to determine to which site the device belongs.
+Each device that connects to opnp4nb uses an IP address. This IP address is looked up in NetBox to determine to which site the device belongs.
 
 How it works:
 
-1. opnp4nb queries netbox's prefixes for the prefix that contains the device's IP address, optionally narrowed down by `NETBOX__PREFIX_API_FILTER`.
+1. opnp4nb queries NetBox's prefixes for the prefix that contains the device's IP address, optionally narrowed down by `NETBOX__PREFIX_API_FILTER`.
 2. The matching prefix must have a **site** assigned as its scope. If it doesn't (e.g. it's scoped to a region instead), the lookup is treated as failed.
 3. If exactly one matching prefix is found, its site is used for the new device.
-4. If netbox is unreachable, no prefix matches at all, or the matching prefix has no site scope, opnp4nb falls back to `NETBOX__DEFAULT_SITE_SLUG`.
-5. If more than one prefix matches, opnp4nb does **not** raise an error — it silently uses the last prefix netbox returns. This is why the filter should be narrowed down enough to be unambiguous; don't rely on picking the "right" one out of several matches.
-6. If no site could be determined this way **and** no `NETBOX__DEFAULT_SITE_SLUG` is configured, device creation fails hard (no device is created/updated).
-7. Whichever site slug is used (looked up or default), it must already exist as a Site in opnp4netbox's own database — i.e. it must have been synced/created from netbox beforehand.
-8. For stacks: site determination only happens once per device, based on the IP address the stack connects with. All stack members are then created in that same site — there is no per-member lookup.
+4. If NetBox is unreachable, no prefix matches at all, or the matching prefix has no site scope, opnp4nb falls back to `NETBOX__DEFAULT_SITE_SLUG`.
+5. If more than one prefix matches, opnp4nb does **not** raise an error. It silently uses the last prefix NetBox returns. This is why the filter should be narrowed down enough to be unambiguous; don't rely on picking the "right" one out of several matches.
+6. If no site could be determined this way **and** no `NETBOX__DEFAULT_SITE_SLUG` is configured, device creation fails hard (no device is created or updated).
+7. Whichever site slug is used (looked up or default), it must already exist as a site in opnp4netbox's own database, i.e. it must have been synced or created from NetBox beforehand.
+8. For stacks: site determination only happens once per device, based on the IP address the stack connects with. All stack members are then created in that same site. There is no per-member lookup.
 
 ```
-NETBOX__PREFIX_API_FILTER={} 
+NETBOX__PREFIX_API_FILTER={}
 e.g. NETBOX__PREFIX_API_FILTER={"role": "network-management"}
 
 NETBOX__DEFAULT_SITE_SLUG=dahn
 ```
 
-* `NETBOX__PREFIX_API_FILTER` (default `{}`): JSON object passed as an additional filter when looking up prefixes, on top of the IP match. Use it to narrow down the result to a single, unambiguous prefix (e.g. by role, tenant, etc.).
-* `NETBOX__DEFAULT_SITE_SLUG` (default `dahn`): fallback site slug used whenever the IP lookup doesn't resolve to exactly one site-scoped prefix. Leave it empty to make an unresolved lookup a hard failure instead of falling back.
+- `NETBOX__PREFIX_API_FILTER` (default `{}`): JSON object passed as an additional filter when looking up prefixes, on top of the IP match. Use it to narrow down the result to a single, unambiguous prefix (e.g. by role, tenant, etc.).
+- `NETBOX__DEFAULT_SITE_SLUG` (default `dahn`): fallback site slug used whenever the IP lookup doesn't resolve to exactly one site-scoped prefix. Leave it empty to make an unresolved lookup a hard failure instead of falling back.
 
+### Entra ID app registration
 
+_To be documented._
 
-### Entry-ID app registration
+### Deployment variants
 
+Prebuilt Compose configurations are located in `deploy/`:
 
-
-
-
-
-
-
-### Deployment-Varianten
-
-Vorgefertigte Compose-Konfigurationen liegen unter `deploy/`:
-
-| Variante | Pfad | Beschreibung |
-|---|---|---|
-| Einfach | `deploy/simple/` | App direkt auf Port 8000, SQLite-Volume |
-| Mit Caddy | `deploy/caddy/` | App + Caddy als TLS-Reverse-Proxy (Cisco PnP) |
-| Entwicklung | `deploy/dev/` | Backend mit `--reload`, Frontend via Vite Dev Server |
+| Variant     | Path             | Description                                           |
+| ----------- | ---------------- | ----------------------------------------------------- |
+| Simple      | `deploy/simple/` | App directly on port 8000, SQLite volume              |
+| With Caddy  | `deploy/caddy/`  | App + Caddy as TLS reverse proxy (Cisco PnP)          |
+| Development | `deploy/dev/`    | Backend with `--reload`, frontend via Vite dev server |
 
 ```bash
-# Einfacher Betrieb
+# Simple setup
 docker compose -f deploy/simple/docker-compose.yml up -d
 
-# Mit Caddy (TLS) – Zertifikate vorher in deploy/caddy/certs/ ablegen
+# With Caddy (TLS) - put the certificates in deploy/caddy/certs/ first
 docker compose -f deploy/caddy/docker-compose.yml up -d
 
-# Entwicklung (Hot-Reload)
+# Development (hot reload)
 docker compose -f deploy/dev/docker-compose.yml up
 ```
 
-Die App ist im Basis-Setup unter [http://localhost:8000](http://localhost:8000) erreichbar.
-API-Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+In the basic setup the app is available at [http://localhost:8000](http://localhost:8000).
+API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 
-### Umgebungsvariablen
+### Environment variables
 
-Werden zur Laufzeit über die `.env`-Datei eingebunden (nicht im Image enthalten).
-Vorlage: `backend/opnp4nb/.env`
+They are loaded at runtime from the `.env` file (not included in the image).
+Template: `backend/opnp4nb/.env`
 
-### TLS mit Caddy (Cisco PnP)
+### TLS with Caddy (Cisco PnP)
 
-Für das Caddy-Setup Zertifikat und Key nach `deploy/caddy/certs/` kopieren
-(`server.crt` und `server.key`) und die IP/den Hostnamen in `deploy/caddy/Caddyfile`
-anpassen. Anleitung zur Zertifikatserstellung: `documentation/caddy-cisco-pnp-setup.md`.
+For the Caddy setup copy the certificate and key to `deploy/caddy/certs/`
+(`server.crt` and `server.key`) and adjust the IP or hostname in `deploy/caddy/Caddyfile`.
+Instructions for creating the certificate: `documentation/caddy-cisco-pnp-setup.md`.
