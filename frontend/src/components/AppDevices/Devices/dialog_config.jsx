@@ -322,7 +322,7 @@ function DefaultConfigDialog({
             })
           }
         >
-          Yes!
+          Apply!
         </Button>
         <Button onClick={handleCancel} autoFocus>
           Cancel

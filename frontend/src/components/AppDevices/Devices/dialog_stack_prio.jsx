@@ -98,7 +98,7 @@ function StackPrioDialog({
             onYes(clicked_option);
           }}
         >
-          Yes!
+          Apply!
         </Button>
         <Button onClick={onCancel} autoFocus>
           Cancel

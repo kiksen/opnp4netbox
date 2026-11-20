@@ -21,20 +21,21 @@ export const onlyXL = {
   display: { xs: "none", xl: "table-cell" },
 };
 
+// Work labels are used to display the chip in a device row
 const WORK_LABELS = {
-  DEVICEINFO: "Get device info!",
+  DEVICEINFO: "Get device info",
   IMAGE: "Send firmware",
-  NETBOX_CONFIG: "Send netbox config",
-  DEFAULT_CONFIG: "Send default config",
-  RELOAD: "Reload device!",
+  NETBOX_CONFIG: "Apply NetBox configuration",
+  DEFAULT_CONFIG: "Apply configuration",
+  RELOAD: "Reload device",
   BACKOFF: "BACKOFF",
-  BYE: "Bye!",
-  TERMINATE: "Terminate pnp!",
-  EXEC: "get show cdp!",
-  TOPOLOGY: "get topology!",
-  GET_RUNNING: "get running!",
-  WRITE_MEM: "write memory!",
-  WRITE_ERASE: "write erase!",
+  BYE: "Bye",
+  TERMINATE: "Terminate pnp",
+  EXEC: "get show cdp",
+  TOPOLOGY: "get topology",
+  GET_RUNNING: "get running",
+  WRITE_MEM: "write memory",
+  WRITE_ERASE: "write erase",
   TOKEN_AUTH: "token auth",
   DEVICE_AUTH: "device auth",
   CERT_INSTALL: "install certificate",
@@ -42,7 +43,7 @@ const WORK_LABELS = {
   SH_STACK: "show stack info",
   SH_TRUSTPOINTS: "show trustpoints",
   SHOW_STARTUP: "show startup-config",
-  SHOW_LOG: "show loging last 75",
+  SHOW_LOG: "show logging",
   SET_STACK_PRIO: "set stack priority",
 };
 

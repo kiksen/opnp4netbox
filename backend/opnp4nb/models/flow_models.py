@@ -256,7 +256,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         order=3,
     ),
     FlowName.SHOW_LOG: FlowDef(
-        label="Show log",
+        label="Show logging",
         description="Your device will pick up a job to send the output of 'show logging last 75'.",
         steps=(C.PnpWork.SHOW_LOG,),
         min_role=C.UserRoles.Reloader,
@@ -266,7 +266,7 @@ FLOWS: dict[FlowName, FlowDef] = {
     ),
     # --- CONFIG ---
     FlowName.NETBOX_CONFIG: FlowDef(
-        label="Load netbox configuration",
+        label="Apply NetBox config",
         description="Load the configuration rendered from netbox",
         steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.NETBOX_CONFIG),
         min_role=C.UserRoles.NetboxConfig,
@@ -275,7 +275,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         needs_netbox=True,
     ),
     FlowName.DEFAULT_CONFIG: FlowDef(
-        label="Load configuration",
+        label="Apply config…",
         description="Load the default configuration",
         steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.DEFAULT_CONFIG),
         min_role=C.UserRoles.DefaultConfig,
@@ -284,7 +284,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         needs_netbox=False,
     ),
     FlowName.WRITE_MEM: FlowDef(
-        label="Save running config!",
+        label="Save running config",
         description="Your device will pick up a job to save its running configuration to memory (write memory).",
         steps=(C.PnpWork.WRITE_MEM,),
         min_role=C.UserRoles.Reloader,
@@ -314,7 +314,7 @@ FLOWS: dict[FlowName, FlowDef] = {
         needs_netbox=False,
     ),
     FlowName.WRITE_ERASE: FlowDef(
-        label="Erase startup config!",
+        label="Erase startup config",
         description="Your device will pick up a job to erase its startup configuration (write erase). After the next reload the device starts with an empty configuration!",
         steps=(C.PnpWork.WRITE_ERASE,),
         min_role=C.UserRoles.NetboxConfig,
