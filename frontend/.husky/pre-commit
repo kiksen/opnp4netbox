@@ -1,4 +1,17 @@
-# Backend: ruff auf gestagte Python-Dateien
+# SUDI certificates: replace real content with REMOVED_CERT and re-stage
+cert_files=$(git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 grep -lIE '<sudi-cert>[[:space:]]*[A-Za-z0-9+/=]{100,}' 2>/dev/null || true)
+if [ -n "$cert_files" ]; then
+  echo "$cert_files" | while IFS= read -r f; do
+    sed -i -E 's#(<sudi-cert>)[[:space:]]*[A-Za-z0-9+/=]{100,}[[:space:]]*(</sudi-cert>)#\1REMOVED_CERT\2#g' "$f"
+    git add "$f"
+  done
+  echo "sudi-cert: replaced certificates with REMOVED_CERT"
+fi
+
+# Safety net: abort if a certificate is still staged
+gitleaks git --staged -c gitleaks.toml --enable-rule sudi-cert --no-banner --redact || exit 1
+
+# Backend: ruff on staged Python files
 files=$(git diff --cached --name-only --diff-filter=ACMR -- 'backend/*.py' | sed 's|^backend/||')
 if [ -n "$files" ]; then
   (cd backend && echo "$files" | xargs uv run ruff check --fix && echo "$files" | xargs uv run ruff format) || exit 1

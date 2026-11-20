@@ -1,0 +1,24 @@
+title = "Cisco Seriennummern"
+
+[[rules]]
+id = "cisco-serial"
+description = "Cisco Seriennummer (SN:<serial>)"
+regex = '''SN:\s*([A-Z0-9]{8,16})\b'''
+secretGroup = 1
+keywords = ["sn:"]
+tags = ["cisco", "serial"]
+
+[[rules]]
+id = "sudi-cert"
+description = "Echtes SUDI-Zertifikat in <sudi-cert> (nicht durch REMOVED_CERT ersetzt)"
+regex = '''<sudi-cert>\s*([A-Za-z0-9+/=]{100,})\s*</sudi-cert>'''
+secretGroup = 1
+keywords = ["<sudi-cert>"]
+tags = ["cisco", "cert"]
+
+[allowlist]
+paths = [
+  '''graphify-out/''',
+  '''node_modules/''',
+  '''uv\.lock$''',
+]
