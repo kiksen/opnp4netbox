@@ -14,7 +14,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "5000:5000"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./certs:/etc/caddy/ca:ro

@@ -1,65 +1,65 @@
-# Zertifikate
+# Certificates
 
-Dieses Dokument beschreibt, welche Zertifikatsdateien opnp4netbox benötigt, wofür sie dienen und wo sie liegen. Alle Dateien liegen standardmäßig in `backend/opnp4nb/static/`.
+This document describes which certificate files opnp4netbox needs, what they are used for and where they are stored. All files are stored in `backend/opnp4nb/static/` by default.
 
-| Datei | Setting | Zweck |
-|---|---|---|
-| `ca.pem` | `CA_PEM_FILE` | Root-CA des Reverse Proxys, wird an das Gerät ausgeliefert |
-| `ca.p7b` | `CA_TRUSTPOOL_FILE` | Optionaler Trustpool (PKCS#7), wird an das Gerät ausgeliefert |
-| `sudi_certs/cisco_sudi_ca.pem` | `SUDI_CA_DIR` | Cisco-SUDI-CAs, werden bei jedem Start in die Tabelle `trusted_ca` importiert |
+| File                           | Setting             | Purpose                                                             |
+| ------------------------------ | ------------------- | ------------------------------------------------------------------- |
+| `ca.pem`                       | `CA_PEM_FILE`       | Root CA of the reverse proxy, delivered to the device               |
+| `ca.p7b`                       | `CA_TRUSTPOOL_FILE` | Optional trustpool (PKCS#7), delivered to the device                |
+| `sudi_certs/cisco_sudi_ca.pem` | `SUDI_CA_DIR`       | Cisco SUDI CAs, imported into the table `trusted_ca` at every start |
 
-## 1. Root-CA des Reverse Proxys (`ca.pem`)
+## 1. Root CA of the reverse proxy (`ca.pem`)
 
-Die PnP-Verbindung läuft über HTTPS durch einen Reverse Proxy (siehe `caddy-cisco-pnp-setup.md`). Damit das Gerät dem Proxy vertraut, bekommt es die **Root-CA, die das Proxy-Zertifikat ausgestellt hat**.
+The PnP connection runs over HTTPS through a reverse proxy (see `caddy-cisco-pnp-setup.md`). So that the device trusts the proxy, it receives the **root CA that issued the proxy certificate**.
 
-- Auslieferung: `GET /ca/pem` (nur vom Gerät genutzt). Der Dateiname im Download ist `CA_PEM_DOWNLOAD_FILENAME`, weil das Gerät den Catalyst-Center-Namen erwartet.
-- Die Datei muss ein PEM-Zertifikat sein. Eine Kette mit mehreren Zertifikaten wird ausgeliefert, aber mit einer Warnung im Log.
-- Installation auf dem Gerät: Die Work `CERT_INSTALL` legt einen Trustpoint mit dem Label `CA_TRUSTPOINT_LABEL` (Default `opnp`) an. `CERT_REMOVE` entfernt ihn wieder.
-- Beim Wechsel der Proxy-CA muss `ca.pem` ersetzt werden.
+- Delivery: `GET /ca/pem` (only used by the device). The file name in the download is `CA_PEM_DOWNLOAD_FILENAME`, because the device expects the Catalyst Center name.
+- The file must be a PEM certificate. A chain with several certificates is delivered, but with a warning in the log.
+- Installation on the device: The work `CERT_INSTALL` creates a trustpoint with the label `CA_TRUSTPOINT_LABEL` (default `opnp`). `CERT_REMOVE` removes it again.
+- When the proxy CA is changed, `ca.pem` has to be replaced.
 
-### Optional: Trustpool (`ca.p7b`)
+### Optional: trustpool (`ca.p7b`)
 
-`GET /ca/trustpool` liefert ein PKCS#7-Bundle (DER oder PEM) unverändert aus. Der Download-Name ist `CA_TRUSTPOOL_DOWNLOAD_FILENAME`.
+`GET /ca/trustpool` delivers a PKCS#7 bundle (DER or PEM) unchanged. The download name is `CA_TRUSTPOOL_DOWNLOAD_FILENAME`.
 
-## 2. Cisco SUDI-CAs (Tabelle `trusted_ca`)
+## 2. Cisco SUDI CAs (table `trusted_ca`)
 
-Bei `DEVICE_AUTH` sendet der Server eine Challenge. Das Gerät signiert sie mit dem Schlüssel seines SUDI-Zertifikats (Secure Unique Device Identifier) und schickt Zertifikat und Signatur zurück. Der Server prüft:
+For `DEVICE_AUTH` the server sends a challenge. The device signs it with the key of its SUDI certificate (Secure Unique Device Identifier) and sends the certificate and the signature back. The server checks:
 
-1. Das Gerätezertifikat ist gültig und von einer vertrauten CA aus der Tabelle `trusted_ca` signiert.
-2. Die Seriennummer im Zertifikat (`SN:`) passt zur UDI des Geräts.
-3. Die Signatur über die Challenge stimmt (RSA, SHA256).
+1. The device certificate is valid and signed by a trusted CA from the table `trusted_ca`.
+2. The serial number in the certificate (`SN:`) matches the UDI of the device.
+3. The signature over the challenge is correct (RSA, SHA256).
 
-Bei einem Fehler wird der Flow abgebrochen (Schritt FAILED, Rest CANCELLED).
+On an error the flow is aborted (step FAILED, the rest CANCELLED).
 
-Die zeitliche Gültigkeitsprüfung des **Geräte-SUDI-Zertifikats** wird mit
-`SUDI_CERT_VALIDITY_CHECK` gesteuert und ist standardmäßig deaktiviert, um mit
-bekanntermaßen abgelaufenen Cisco-Gerätezertifikaten umgehen zu können. Bei
-`true` werden `not_valid_before` und `not_valid_after` geprüft. Die Prüfung der
-vertrauenswürdigen CA, der UDI-Seriennummer und der Challenge-Signatur bleibt
-in beiden Einstellungen aktiv. Diese Einstellung ändert nicht die
-Gültigkeitsprüfung beim Import vertrauter CA-Zertifikate.
+The validity period check of the **device SUDI certificate** is controlled by
+`SUDI_CERT_VALIDITY_CHECK`. It is disabled by default, to be able to handle
+Cisco device certificates that are known to be expired. With
+`true`, `not_valid_before` and `not_valid_after` are checked. The check of the
+trusted CA, the UDI serial number and the challenge signature stays active
+with both settings. This setting does not change the
+validity check when trusted CA certificates are imported.
 
-`cisco_sudi_ca.pem` ist ein PEM-Bundle, also mehrere `-----BEGIN CERTIFICATE-----`-Blöcke hintereinander. Es enthält:
+`cisco_sudi_ca.pem` is a PEM bundle, i.e. several `-----BEGIN CERTIFICATE-----` blocks one after the other. It contains:
 
-| Zertifikat | Aussteller | Gültig bis |
-|---|---|---|
-| `CN=Cisco Root CA 2099, O=Cisco` | selbst signiert | 2099-08-09 |
-| `CN=High Assurance SUDI CA, O=Cisco` | Cisco Root CA 2099 | 2099-08-09 |
+| Certificate                          | Issuer             | Valid until |
+| ------------------------------------ | ------------------ | ----------- |
+| `CN=Cisco Root CA 2099, O=Cisco`     | self-signed        | 2099-08-09  |
+| `CN=High Assurance SUDI CA, O=Cisco` | Cisco Root CA 2099 | 2099-08-09  |
 
-Die Zertifikate bezieht man von Cisco (PKI-Downloads). Ist die Tabelle leer, schlägt jede Prüfung fehl.
+The certificates are obtained from Cisco (PKI downloads). If the table is empty, every check fails.
 
-### Verwaltung der vertrauten CAs
+### Managing the trusted CAs
 
-Alles in der Tabelle wird zur Prüfung verwendet; Löschen entzieht das Vertrauen.
+Everything in the table is used for the check; deleting an entry removes the trust.
 
-- **Import:** Bei jedem Start wird jede `*.pem` in `SUDI_CA_DIR` (Default `sudi_certs/`) importiert. Bekannte Zertifikate werden per Fingerprint übersprungen, jedes Zertifikat wird auf der Konsole gemeldet (imported, already present, skipped).
-- **API** (Rolle Admin): `GET /api/v1/trusted-cas`, `POST /api/v1/trusted-cas` (Body `{"pem": "...", "name": "..."}`, ein Zertifikat oder ein Bundle; `name` gilt nur bei einem einzelnen Zertifikat), `DELETE /api/v1/trusted-cas/{id}`. Nur CA-Zertifikate (BasicConstraints) und nicht abgelaufene werden akzeptiert.
+- **Import:** At every start every `*.pem` in `SUDI_CA_DIR` (default `sudi_certs/`) is imported. Known certificates are skipped by fingerprint, every certificate is reported on the console (imported, already present, skipped).
+- **API** (role Admin): `GET /api/v1/trusted-cas`, `POST /api/v1/trusted-cas` (body `{"pem": "...", "name": "..."}`, one certificate or a bundle; `name` only applies to a single certificate), `DELETE /api/v1/trusted-cas/{id}`. Only CA certificates (BasicConstraints) that are not expired are accepted.
 
-### Zertifikate auf dem Gerät
+### Certificates on the device
 
-`show platform sudi certificate` zeigt die SUDI-Zertifikatskette des Geräts an, also das Gerätezertifikat und die dazugehörigen Root-Zertifikate.
+`show platform sudi certificate` shows the SUDI certificate chain of the device, i.e. the device certificate and the related root certificates.
 
-`show crypto pki trustpoints` zeigt die Trustpoints, in denen die Cisco-CAs auf dem Gerät hinterlegt sind:
+`show crypto pki trustpoints` shows the trustpoints in which the Cisco CAs are stored on the device:
 
 ```
 Switch#show crypto pki trustpoints
@@ -76,14 +76,15 @@ Trustpoint CISCO_IDEVID_SUDI0:
     Certificate configured.
 ```
 
-| Trustpoint | Zertifikat | Entspricht in `cisco_sudi_ca.pem` |
-|---|---|---|
-| `CISCO_IDEVID_SUDI` | High Assurance SUDI CA | Zwischen-CA |
-| `CISCO_IDEVID_SUDI0` | Cisco Root CA 2099 | Root |
+| Trustpoint           | Certificate            | Corresponds in `cisco_sudi_ca.pem` to |
+| -------------------- | ---------------------- | ------------------------------------- |
+| `CISCO_IDEVID_SUDI`  | High Assurance SUDI CA | Intermediate CA                       |
+| `CISCO_IDEVID_SUDI0` | Cisco Root CA 2099     | Root                                  |
 
-Das sind dieselben CAs wie in `cisco_sudi_ca.pem`.
+These are the same CAs as in `cisco_sudi_ca.pem`.
 
-## Hinweise
+## Notes
 
-- Das Gerätezertifikat im Beispiel (`example_data/response-devi-auth-C9200CX.xml`) ist von der High Assurance SUDI CA signiert und dadurch mit `cisco_sudi_ca.pem` prüfbar.
-- Ob die Challenge als UTF-8-String mit PKCS1v15 signiert wird, ist mit einem echten Gerät noch zu bestätigen.
+- The device certificate in the example (`example_data/response-devi-auth-C9200CX.xml`) is signed by the High Assurance SUDI CA and can therefore be verified with `cisco_sudi_ca.pem`.
+- Whether the challenge is signed as a UTF-8 string with PKCS1v15 still has to be confirmed with a real device.
+- `crypto pki trustpool import url` only accepts a PKCS#7 bundle that is signed by Cisco. PEM files can not be imported from a URL, but still by copy and paste in the terminal ([CSCvf16269](https://www.findbugzero.com/operational-defect-database/vendors/cisco/defects/CSCvf16269)). A bundle that you build yourself is therefore probably rejected from a URL, see `cisco-p7b-bundle.md`.

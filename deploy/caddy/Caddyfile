@@ -1,17 +1,27 @@
-# Ersetze 192.168.178.70 durch deine Server-IP oder deinen Hostnamen.
-# Zertifikat und Key müssen vorher mit den Skripten aus der Dokumentation
-# (documentation/caddy-cisco-pnp-setup.md) erstellt und in ./certs/ abgelegt werden:
+# Create the certificate and the key with the scripts from the documentation
+# (documentation/caddy-cisco-pnp-setup.md) and put them into ./certs/ first:
 #   certs/server.crt
 #   certs/server.key
-{
-    debug
-    default_sni 192.168.178.70
+
+# HTTPS: the device continues here after the root certificate was installed
+https://:443 {
+    tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key
+    # Old Cisco IOS devices only offer CBC-SHA1 cipher suites. For them use:
+    # tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key {
+    #     ciphers TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+    # }
+    log {
+        output stderr
+        format console
+    }
+    reverse_proxy app:8000
 }
 
-192.168.178.70:5000, localhost:5000 {
-    tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key {
-        # Cisco IOS bietet nur alte CBC-SHA1-Suiten – ohne diese Zeile kein TLS-Handshake
-        ciphers TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+# HTTP: first contact of a new device (DHCP option 43 with port 80)
+http://:80 {
+    log {
+        output stderr
+        format console
     }
     reverse_proxy app:8000
 }

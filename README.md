@@ -353,5 +353,5 @@ Template: `backend/opnp4nb/.env`
 ### TLS with Caddy (Cisco PnP)
 
 For the Caddy setup copy the certificate and key to `deploy/caddy/certs/`
-(`server.crt` and `server.key`) and adjust the IP or hostname in `deploy/caddy/Caddyfile`.
+(`server.crt` and `server.key`). Caddy listens on port 80 (first contact of a device) and port 443 (HTTPS).
 Instructions for creating the certificate: `documentation/caddy-cisco-pnp-setup.md`.

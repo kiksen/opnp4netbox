@@ -216,44 +216,65 @@ erneut ausführen (Root-CA bleibt unverändert, nur Leaf wird neu signiert).
 
 ---
 
-## 4. Finale Caddyfile
+## 4. Final Caddyfile
+
+The device first contacts opnp4netbox with plain HTTP on port 80. opnp4netbox then installs the root certificate on the device and the device continues with HTTPS on port 443 (see the README, "HTTP first, then HTTPS"). Caddy therefore listens on **port 80 and port 443**:
 
 ```caddyfile
-{
-    debug
-    default_sni 192.168.178.70
+https://:443 {
+    tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key
+    log {
+        output stderr
+        format console
+    }
+    reverse_proxy http://192.168.178.70:8000
 }
 
-192.168.178.70:5000, localhost:5000 {
-    tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key {
-        ciphers TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+http://:80 {
+    log {
+        output stderr
+        format console
     }
-    reverse_proxy host.docker.internal:8000
+    reverse_proxy http://192.168.178.70:8000
 }
 ```
 
-### Erklärung der Optionen
+Replace `192.168.178.70:8000` with the address of opnp4netbox. If you run Caddy as a plain binary and not in Docker, use the full paths of the certificate and the key in `tls`.
 
-| Option | Zweck |
+### Explanation of the options
+
+| Option | Purpose |
 |---|---|
-| `debug` | Aktiviert Debug-Logging (TLS-Handshake-Details, Zertifikatsauswahl etc.). Für Produktivbetrieb ggf. entfernen oder auf `INFO` reduzieren. |
-| `default_sni 192.168.178.70` | Cisco IOS sendet **kein SNI**. Ohne diese Option matcht Caddy anhand der internen Docker-IP und findet kein Zertifikat (`no certificate available`). |
-| `tls <cert> <key>` | Lädt das manuell erstellte, signierte Zertifikatspaar statt Caddys automatischer PKI/ACME-Logik. |
-| `ciphers ...` | Cisco IOS bietet nur alte CBC-SHA1-Suiten an, Caddy aktiviert standardmäßig nur moderne AEAD-Suiten (GCM/ChaCha20). Ohne diese Zeile: `no cipher suite supported by both client and server`. |
+| `https://:443` | Site address without a host name: Caddy answers on port 443 for every host name or IP address. The device sends no SNI, so a fixed host name would not match. |
+| `http://:80` | The first contact of a new device is plain HTTP (DHCP option 43 with port 80). Caddy only forwards it, it does not redirect to HTTPS. |
+| `tls <cert> <key>` | Loads the manually created, signed certificate pair instead of the automatic PKI/ACME logic of Caddy (section 3). |
+| `log { output stderr; format console }` | Writes the access log in a readable format to the console. |
+| `reverse_proxy` | Forwards the requests to opnp4netbox. TLS ends at Caddy. |
+
+This configuration has no `ciphers` line and no `default_sni`. Both were needed in the earlier setup with port 5000:
+
+- **Old devices** (for example the C2960CX with IOS 15.2, see section 5) offer only old CBC-SHA1 cipher suites. Caddy enables only modern AEAD suites by default. For such devices add the following to the `tls` block, otherwise the handshake fails with `no cipher suite supported by both client and server`:
+
+  ```caddyfile
+  tls /etc/caddy/ca/server.crt /etc/caddy/ca/server.key {
+      ciphers TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+  }
+  ```
+
+- **`default_sni <ip>`** (global option) was used when Caddy found no certificate for a connection without SNI. If you see `no certificate available`, add it again.
 
 ### docker-compose.yaml
 
 ```yaml
 services:
   caddy:
-    image: caddy:2.11.4-alpine     # NICHT "-builder-alpine" verwenden – das ist
-                                     # nur ein Build-Image ohne lauffähigen Server!
+    image: caddy:2.11.4-alpine     # do NOT use "-builder-alpine", it is only a
+                                   # build image without a working server!
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
       - 80:80
       - 443:443
-      - 5000:5000
     volumes:
       - ./conf:/etc/caddy
       - ./site:/srv
@@ -337,25 +358,25 @@ anbietet – muss mit der `ciphers`-Zeile in der Caddyfile übereinstimmen.
 | Cisco: `remote error: tls: unknown certificate` | Root-CA auf dem Cisco noch nicht (korrekt) als Trustpoint authentifiziert | `crypto pki authenticate ROOT-CA` durchführen, Fingerprint mit `show crypto pki certificates` gegenprüfen |
 | Cisco: `%PKI-4-CERTIFICATE_INVALID_SUBJECT` | Server-Zertifikat hat leeres Subject (nur SAN gesetzt) – von Caddys Auto-PKI so generiert | Eigenes Zertifikat mit vollständigem Subject-DN erstellen und signieren (Abschnitt 3), statt `tls internal` zu verwenden |
 
-### Nützliche Debug-Befehle
+### Useful debug commands
 
-**Caddy (im Container):**
+**Caddy (in the container):**
 
 ```bash
 docker compose logs -f caddy 2>&1 | grep -i "pki\|certificate\|issuer\|handshake"
 ```
 
-**Zertifikat vom Server prüfen (von einem Rechner mit Netzwerkzugriff):**
+**Check the certificate of the server (from a machine with network access):**
 
 ```bash
-echo | openssl s_client -connect 192.168.178.70:5000 -servername 192.168.178.70 2>/dev/null \
+echo | openssl s_client -connect 192.168.178.70:443 -servername 192.168.178.70 2>/dev/null \
   | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
 ```
 
-Public-Key-Typ prüfen (muss `rsaEncryption` sein, nicht `id-ecPublicKey`):
+Check the public key type (must be `rsaEncryption`, not `id-ecPublicKey`):
 
 ```bash
-echo | openssl s_client -connect 192.168.178.70:5000 -servername 192.168.178.70 2>/dev/null \
+echo | openssl s_client -connect 192.168.178.70:443 -servername 192.168.178.70 2>/dev/null \
   | openssl x509 -noout -text | grep -A1 "Public Key Algorithm"
 ```
 
@@ -367,7 +388,7 @@ debug crypto pki transactions
 debug ip http client all
 ```
 
-(Debugging danach mit `undebug all` wieder abschalten!)
+(Switch debugging off again with `undebug all` afterwards.)
 
 ---
 
