@@ -114,6 +114,9 @@ async def list_entra_users(
 ) -> list[P.EntraUser]:
     """
     Users of all configured groups (or only of group_name), one entry per user.
+    * if the set is empty all users are already_added = False
+    * if they are in the set they are set already_added = True
+    * if no group_name is passed all users from all groups configured in config.entra.groups are loaded.
     """
     if group_name and group_name not in config.ENTRA.GROUPS:
         raise WrongValueError(MSG.ENTRA.GROUP_NOT_CONFIGURED.format(group=group_name))

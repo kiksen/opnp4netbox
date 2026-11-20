@@ -104,7 +104,8 @@ async def read_entra_users(
         detailed_message="read_entra_users",
     )
 
-    existing_oids = await U.get_existing_oids(db)
+    # load all user oids from database
+    existing_oids = await U.get_existing_user_oids(db)
 
     return await entra_graph.list_entra_users(existing_oids, group)
 
@@ -127,6 +128,7 @@ async def create_entra_user(
         detailed_message="create_entra_user",
     )
 
+    # checks if the users exists in one of the configured groups
     entra_user = await entra_graph.get_entra_user(oid)
 
     if await B.get_user_or_none(db, oid, B.GetUserType.oid):
