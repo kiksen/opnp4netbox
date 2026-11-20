@@ -41,6 +41,8 @@ async def get_information(
         f"{config.LOCAL_TOKEN.SECRET[0]}*******************"
     )
 
+    result["ENTRA"]["SECRET"] = "*" * 20 if config.ENTRA.SECRET else ""
+
     result["PNP_PASSWORD"] = (
         f"{'*' * 20}" if config.PNP_PASSWORD is not None else "None"
     )
