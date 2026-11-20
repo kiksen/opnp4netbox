@@ -17,7 +17,7 @@ import { useCreateUserMutation } from "../../../store/slices/apiSlice";
 import InfoMessage from "../../Message/InfoMessage.jsx";
 import MutationSnackbar from "../../MutationSnackbar/MutationSnackbar";
 
-const NewUser = () => {
+const AddLocalUser = () => {
   const roles = useSelector((state) => state.app.roles);
 
   const emailId = useId();
@@ -198,4 +198,4 @@ const NewUser = () => {
   );
 };
 
-export default NewUser;
+export default AddLocalUser;

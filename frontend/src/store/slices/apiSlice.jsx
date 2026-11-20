@@ -95,6 +95,7 @@ export const pnpApi = createApi({
     "Logs",
     "Users",
     "User",
+    "EntraUsers",
     "Sites",
     "ExecResults",
     "Configs",
@@ -225,6 +226,24 @@ export const pnpApi = createApi({
       providesTags: ["User"],
     }),
 
+    getEntraGroups: build.query({
+      query: () => `/user/entra/groups`,
+    }),
+    getEntraUsers: build.query({
+      query: (group) =>
+        group
+          ? `/user/entra/users?group=${encodeURIComponent(group)}`
+          : `/user/entra/users`,
+      providesTags: ["EntraUsers"],
+    }),
+    createEntraUser: build.mutation({
+      query: (oid) => ({
+        url: `/user/entra/${oid}`,
+        method: "POST",
+        body: {},
+      }),
+      invalidatesTags: ["Users", "EntraUsers"],
+    }),
     getMe: build.query({
       query: () => `/user/me`,
     }),
@@ -366,6 +385,9 @@ export const {
   useGetUsersQuery,
   useGetUserQuery,
   useGetMeQuery,
+  useGetEntraGroupsQuery,
+  useGetEntraUsersQuery,
+  useCreateEntraUserMutation,
   useDeleteUserMutation,
   useGetUserRolesQuery,
   useUpdateUserSiteMutation,

@@ -4,8 +4,9 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import { useState } from "react";
 
+import AddEntraUser from "./AddEntraUser/AddEntraUser";
+import AddLocalUser from "./AddLocalUser/AddLocalUser";
 import EditUser from "./EditUser/EditUser";
-import NewUser from "./NewUser/NewUser";
 import ListUser from "./UserList/ListUser";
 
 function AppUsers() {
@@ -24,7 +25,8 @@ function AppUsers() {
     >
       <Tabs value={tab} onChange={(event, newValue) => setTab(newValue)}>
         <Tab label="Users" />
-        <Tab label="New User" />
+        <Tab label="Add Local User" />
+        <Tab label="Add Entra User" />
       </Tabs>
 
       {tab === 0 && (
@@ -75,7 +77,9 @@ function AppUsers() {
         </Box>
       )}
 
-      {tab === 1 && <NewUser />}
+      {tab === 1 && <AddLocalUser />}
+
+      {tab === 2 && <AddEntraUser />}
     </Box>
   );
 }
