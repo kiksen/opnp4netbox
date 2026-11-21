@@ -437,6 +437,9 @@ Host, user and password are not needed for `sqlite`.
 | `DEFAULT_SEND_DEFAULT_CONFIG` | `false`                           | Send a default configuration to new devices without a startup config        |
 | `DEFAULT_DEVICE_NAMES`    | `["router","switch"]`                 | Factory default host names, devices with these names are renamed in NetBox  |
 | `IMAGE_SERVER`            | `ftp://test:test@192.168.178.33/`     | Server the devices download software images from (ftp, tftp, sftp, scp, http, https) |
+| `BACKOFF_ENABLE`          | `true`                                | Answer idle devices with BACKOFF after the fast phase (see Backoff for idle devices) |
+| `BACKOFF_FAST_HOURS`      | `3`                                   | Time after the last activity in which idle devices still get BYE (about 5 s between requests) |
+| `BACKOFF_SECONDS`         | `60`                                  | Delay of the BACKOFF after the fast phase                                   |
 | `XML_DUMP`                | `false`                               | Write the received PnP XML messages to disk                                 |
 | `XML_PATH`                | `example_xml` in the app directory    | Directory of the XML dumps                                                  |
 
@@ -474,6 +477,23 @@ Relative defaults are located in the app directory `backend/opnp4nb/`.
 | `LOG__PNP_LEVEL`        | `10` (DEBUG) | Log level of the PnP log                            |
 | `LOG__PNP_BACKUP_COUNT` | `5`          | Number of rotated PnP log files                     |
 | `LOG__PNP_SIZE`         | `1048576`    | Maximum size of the PnP log in bytes                |
+
+### Backoff for idle devices
+
+A device without work asks for work every few seconds. With many devices this causes needless load.
+opnp4nb therefore answers a WORK-REQUEST of an idle device in two phases:
+
+- **Fast phase:** After every activity (device appears for the first time, work is finished) the device
+  gets BYE for `BACKOFF_FAST_HOURS`. It calls back about every 5 seconds, so it stays responsive while
+  you are working on it.
+- **Backoff phase:** After that the device gets a BACKOFF with `BACKOFF_SECONDS` (`callbackAfter`).
+  The devices ignore a `callbackAfter` below 60 seconds, so the default is 60.
+
+With the defaults 2000 idle devices cause about 33 requests per second instead of 400 (plus the same
+number of WORK-RESPONSE messages, because a device confirms every BACKOFF).
+
+The start of the fast phase is stored in the column `idle_since` of the device (migration `b7e3d9c1a542`).
+Devices without a value start at their first contact. Set `BACKOFF_ENABLE=false` to switch the feature off.
 
 ### TLS with Caddy (Cisco PnP)
 

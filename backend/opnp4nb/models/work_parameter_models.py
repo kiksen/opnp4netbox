@@ -74,6 +74,7 @@ class WorkBackoffParameter(BaseModelConfig):
     """
 
     work: Literal[C.PnpWork.BACKOFF] = C.PnpWork.BACKOFF
+    seconds: int = 2
 
 
 class WorkByeParameter(BaseModelConfig):

@@ -187,6 +187,12 @@ def validate_config(settings: Settings) -> list[str]:
                 "while PNP_IP_FILTER_ENABLE is on."
             )
 
+    if settings.BACKOFF_ENABLE:
+        if settings.BACKOFF_FAST_HOURS < 0:
+            errors.append("BACKOFF_FAST_HOURS must not be negative.")
+        if settings.BACKOFF_SECONDS < 1:
+            errors.append("BACKOFF_SECONDS must be at least 1.")
+
     if settings.SENTRY_DSN:
         errors += _check_internet_url(
             "SENTRY_DSN", settings.SENTRY_DSN, ("http", "https")
@@ -383,6 +389,14 @@ class Settings(BaseSettings):
         {"role": "network-management", "exclude": False},
         {"role": "access"},
     ]
+
+    # Backoff for idle devices: after every activity (new device, work done) a device
+    # without work gets BYE on WORK-REQUEST for BACKOFF_FAST_HOURS, so it keeps calling
+    # back every few seconds while you work on it. After that it gets BACKOFF with
+    # BACKOFF_SECONDS (the devices ignore a callbackAfter below 60 seconds).
+    BACKOFF_ENABLE: bool = True
+    BACKOFF_FAST_HOURS: float = 3.0
+    BACKOFF_SECONDS: int = 60
 
     IMAGE_SERVER: str = "ftp://test:test@192.168.178.33/"
 

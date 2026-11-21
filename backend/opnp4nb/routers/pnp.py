@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import xmltodict
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import ValidationError
@@ -30,8 +32,10 @@ from ..models.pnp_models import (
     PnpWorkRequest,
 )
 from ..models.work_pnp_context import WorkContext
+from ..pnp.backoff import backoff_seconds
 from ..pnp.netbox_scope import determine_netbox_scope
 from ..pnp.render_work_request import (
+    render_backoff,
     render_bye,
     render_jinja_template,
     render_work,
@@ -138,6 +142,7 @@ async def post_work_request(
             pnp_request.ip_address,
             pnp_request.correlator,
             pnp_request.is_https,
+            mark_active=True,
         )
         return await render_work(ctx)
 
@@ -160,14 +165,23 @@ async def post_work_request(
         # Flow-Schritt starten (RUNNING = WORKING); ohne Schritt bleibt das Gerät bei BYE
         if step and flow:
             flow.start_next()
+        # a pending step means work: restart the backoff ramp
         await touch_device(
             db,
             device,
             pnp_request.ip_address,
             pnp_request.correlator,
             pnp_request.is_https,
+            mark_active=step is not None,
         )
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
+        # idle device: after the fast phase BACKOFF instead of BYE
+        if config.BACKOFF_ENABLE and device.work == C.PnpWork.BYE:
+            seconds = backoff_seconds(
+                device.idle_since, device.first_seen, datetime.now(timezone.utc)
+            )
+            if seconds is not None:
+                return await render_backoff(ctx, seconds)
         return await render_work(ctx)
 
     # Pfad C: Gerät beschäftigt (WORKING) oder kein Netbox-Scope → BYE
@@ -256,6 +270,7 @@ async def post_work_response(
 
     # Flow: laufenden Schritt abschließen; wird mit dem Update unten committet
     flow = device.flow_run
+    step_finished = bool(flow and flow.running)
     if flow and flow.running:
         if pnp_response.success:
             flow.finish_current()
@@ -269,6 +284,8 @@ async def post_work_response(
         pnp_response.ip_address,
         pnp_response.correlator,
         _is_https(request),
+        # the device also answers a BACKOFF with a WORK-RESPONSE, that is no activity
+        mark_active=step_finished,
     )
 
     # aktualisiert u.a. hostname wenn urn:device_info zurückkam

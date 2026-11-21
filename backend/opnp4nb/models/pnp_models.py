@@ -23,6 +23,7 @@ type ResponseUrn = Literal[
     "urn:cisco:pnp:fault",
     "urn:cisco:pnp:cli-exec",
     "urn:cisco:pnp:capability",
+    "urn:cisco:pnp:backoff",
     "urn:cisco:pnp:reload",
     "urn:cisco:pnp:topology",
     "urn:cisco:pnp:device-setup",
@@ -241,7 +242,7 @@ class PnpProfile(BaseModel):
     def parse_port(cls, value: Any) -> int | None:
         try:
             return int(value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @field_validator("discover_created", mode="before")
@@ -477,6 +478,14 @@ class PnpReloadResponse(PnpResponse):
     response_urn_discriminator: Literal[C.URN.RELOAD] = C.URN.RELOAD
 
 
+class PnpBackoffResponse(PnpResponse):
+    """
+    The device confirms a backoff. No further fields required
+    """
+
+    response_urn_discriminator: Literal[C.URN.BACKOFF] = C.URN.BACKOFF
+
+
 class PnpDeviceSetupResponse(PnpResponse):
     """
     No further fields required
@@ -587,6 +596,8 @@ class PnpEnvelope(BaseModel):
         | PnpTopologyResponse
         | PnpImageResponse
         | PnpReloadResponse
+        | PnpBackoffResponse
+        | PnpBackoffResponse
         | PnpDeviceSetupResponse
         | PnpTokenAuthResponse
         | PnpDeviceAuthResponse

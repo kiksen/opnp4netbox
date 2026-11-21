@@ -77,6 +77,11 @@ class Device(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
+    # start of the backoff ramp: set on every activity (new device, work done),
+    # None falls back to first_seen
+    idle_since: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
 
     # deviceId/authRequired from the work-request
     auth_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

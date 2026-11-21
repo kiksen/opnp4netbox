@@ -85,9 +85,25 @@ async def render_topology(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.TOPOLOGY, ctx.data.get_pnp_info)
 
 
-async def render_backoff(ctx: WorkContext[PnpWorkRequest]) -> Response:
+def split_backoff_seconds(total: int) -> dict[str, int]:
+    """
+    The device rejects <seconds> above 59 ("seconds exceeds maximum"), so a longer
+    delay has to be sent as hours, minutes and seconds.
+    """
+    hours, rest = divmod(max(total, 1), 3600)
+    minutes, seconds = divmod(rest, 60)
+    parts = {"hours": hours, "minutes": minutes, "seconds": seconds}
+    return {key: value for key, value in parts.items() if value}
+
+
+async def render_backoff(
+    ctx: WorkContext[PnpWorkRequest], seconds: int | None = None
+) -> Response:
+    """seconds wins; otherwise the step parameter (manual BACKOFF flow), default 2."""
+    params = ctx.device.work_parameters or {}
+    total = seconds if seconds is not None else params.get("seconds", 2)
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
-    jinja_data["seconds"] = 2
+    jinja_data.update(split_backoff_seconds(total))
     return await render_jinja_template(C.PnpWork.BACKOFF, jinja_data)
 
 

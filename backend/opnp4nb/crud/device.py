@@ -210,13 +210,17 @@ async def touch_device(
     ip_address: str,
     correlator: str,
     is_https: bool | None = None,
+    mark_active: bool = False,
 ) -> None:
     """
     Used by pnp code when a request or response of the device arrived:
     updates last_seen, ip_address and correlator. The work state of the device
     lives in its flow (device.flow_run), not here.
+    mark_active restarts the backoff ramp (idle_since) because the device is working.
     """
     device.last_seen = datetime.now(timezone.utc)
+    if mark_active:
+        device.idle_since = device.last_seen
     device.ip_address = ip_address
     device.correlator = correlator
     if is_https is not None:
