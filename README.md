@@ -237,6 +237,17 @@ Roles are listed from the highest to the lowest privileges. The role `NoPermissi
 
 Users can only be changed by the role Admin.
 
+## Device status colors
+
+A device polls opnp4netbox at least every 60 seconds. The device list shows a colored dot in front of the hostname, based on the time since the last contact (`last_seen`). A late or lost device also gets a light colored row.
+
+| Work of the device                      | Green        | Yellow      | Red         |
+| --------------------------------------- | ------------ | ----------- | ----------- |
+| all works, including Bye and Backoff    | up to 3 min  | from 3 min  | from 5 min  |
+| Send firmware (IMAGE) and Reload device | up to 45 min | from 45 min | from 60 min |
+
+A device is silent on purpose while it installs firmware or reloads, so these works have much longer limits. The colors are recalculated every 30 seconds. The limits are constants in `frontend/src/components/AppDevices/Devices/liveness.js`.
+
 ## Configuration
 
 ### Variables

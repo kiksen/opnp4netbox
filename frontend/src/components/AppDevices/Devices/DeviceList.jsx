@@ -1,3 +1,5 @@
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -6,11 +8,18 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
+import Tooltip from "@mui/material/Tooltip";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useGetDevicesQuery } from "../../../store/slices/apiSlice.jsx";
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
+import {
+  DEFAULT_LIMITS,
+  LIVENESS_COLORS,
+  LONG_WORK_LIMITS,
+  MINUTE,
+} from "./liveness.js";
 import MultiMenuBar from "./MultiMenuBar.jsx";
 import ShowDevice from "./ShowDevice.jsx";
 import { onlyXL } from "./ShowDevice.jsx";
@@ -44,6 +53,45 @@ function getComparator(order, orderBy) {
     : (a, b) => -descendingComparator(a, b, orderBy);
 }
 
+const minutes = (ms) => ms / MINUTE;
+
+const LegendLine = ({ color, text }) => (
+  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+    <Box
+      component="span"
+      sx={{
+        width: 10,
+        height: 10,
+        borderRadius: "50%",
+        flexShrink: 0,
+        bgcolor: color,
+      }}
+    />
+    {text}
+  </Box>
+);
+
+const livenessLegend = (
+  <Box>
+    <LegendLine
+      color={LIVENESS_COLORS.ok}
+      text={`Last contact up to ${minutes(DEFAULT_LIMITS.late)} min ago`}
+    />
+    <LegendLine
+      color={LIVENESS_COLORS.late}
+      text={`${minutes(DEFAULT_LIMITS.late)} to ${minutes(DEFAULT_LIMITS.lost)} min`}
+    />
+    <LegendLine
+      color={LIVENESS_COLORS.lost}
+      text={`More than ${minutes(DEFAULT_LIMITS.lost)} min`}
+    />
+    <Box sx={{ mt: 0.5 }}>
+      Firmware update and reload: {minutes(LONG_WORK_LIMITS.late)} /{" "}
+      {minutes(LONG_WORK_LIMITS.lost)} min
+    </Box>
+  </Box>
+);
+
 const DeviceList = () => {
   //const deviceObj = useSelector( (state) => state.app.selected_device_obj )
   const siteObj = useSelector((state) => state.app.selected_site_obj);
@@ -54,6 +102,13 @@ const DeviceList = () => {
   const [selected, setSelected] = useState([]);
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("hostname");
+
+  // current time for the liveness colours, refreshed independent of the polling
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const { data, error, isError, isSuccess, isFetching, isLoading, refetch } =
     useGetDevicesQuery(siteObj?.slug, {
@@ -119,6 +174,7 @@ const DeviceList = () => {
       <ShowDevice
         key={dev.id}
         device={dev}
+        now={now}
         checked={selected.includes(dev.id)}
         onCheckClick={handleCheckClick}
       />
@@ -147,13 +203,24 @@ const DeviceList = () => {
               </TableCell>
               {headCells.map((headCell) => (
                 <TableCell key={headCell.id} sx={headCell.sx}>
-                  <TableSortLabel
-                    active={orderBy === headCell.id}
-                    direction={orderBy === headCell.id ? order : "asc"}
-                    onClick={() => handleRequestSort(headCell.id)}
-                  >
-                    {headCell.label}
-                  </TableSortLabel>
+                  <Box sx={{ display: "flex", alignItems: "center" }}>
+                    <TableSortLabel
+                      active={orderBy === headCell.id}
+                      direction={orderBy === headCell.id ? order : "asc"}
+                      onClick={() => handleRequestSort(headCell.id)}
+                    >
+                      {headCell.label}
+                    </TableSortLabel>
+                    {headCell.id === "hostname" && (
+                      <Tooltip title={livenessLegend}>
+                        <InfoOutlinedIcon
+                          fontSize="small"
+                          color="action"
+                          sx={{ ml: 0.5, flexShrink: 0 }}
+                        />
+                      </Tooltip>
+                    )}
+                  </Box>
                 </TableCell>
               ))}
               <TableCell></TableCell>

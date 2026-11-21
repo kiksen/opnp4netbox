@@ -7,12 +7,14 @@ import KeyIcon from "@mui/icons-material/Key";
 import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
+import { alpha } from "@mui/material/styles";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Tooltip from "@mui/material/Tooltip";
 import { useDispatch, useSelector } from "react-redux";
 
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
+import { formatAge, getLiveness, LIVENESS_COLORS } from "./liveness.js";
 import LongMenu from "./Menu.jsx";
 import VersionStatus from "./VersionStatus.jsx";
 
@@ -67,8 +69,33 @@ const WORK_COLORS = {
 
 const AUTH_WORKS = ["TOKEN_AUTH", "DEVICE_AUTH"];
 
-const ShowDevice = ({ device, checked = false, onCheckClick }) => {
+const row_tint = (liveness) => {
+  if (liveness === "ok") return undefined;
+  const color = LIVENESS_COLORS[liveness];
+  return (theme) => alpha(theme.palette[color.split(".")[0]].main, 0.08);
+};
+
+const LivenessDot = ({ device, now, liveness }) => (
+  <Tooltip title={formatAge(device, now)}>
+    <Box
+      component="span"
+      sx={{
+        display: "inline-block",
+        width: 10,
+        height: 10,
+        borderRadius: "50%",
+        mr: 1,
+        flexShrink: 0,
+        bgcolor: LIVENESS_COLORS[liveness],
+      }}
+    />
+  </Tooltip>
+);
+
+const ShowDevice = ({ device, now, checked = false, onCheckClick }) => {
   /* Shows one device table entry */
+
+  const liveness = getLiveness(device, now);
 
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
 
@@ -139,6 +166,7 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
         selected={device.id === deviceObj?.id}
         hover
         onClick={handleClickTableLine}
+        sx={{ bgcolor: row_tint(liveness) }}
       >
         <TableCell
           padding="checkbox"
@@ -149,7 +177,12 @@ const ShowDevice = ({ device, checked = false, onCheckClick }) => {
             onChange={() => onCheckClick?.(device.id)}
           />
         </TableCell>
-        <TableCell className="devices_column">{device.hostname}</TableCell>
+        <TableCell className="devices_column">
+          <Box sx={{ display: "flex", alignItems: "center" }}>
+            <LivenessDot device={device} now={now} liveness={liveness} />
+            {device.hostname}
+          </Box>
+        </TableCell>
         <TableCell className="devices_column">{device.serial_number}</TableCell>
         <TableCell className="devices_column" sx={onlyXL}>
           {device.ip_address}
