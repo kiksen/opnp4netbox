@@ -152,6 +152,10 @@ async def authenticate_user(
         B.GetUserType.oid,
     )
 
+    # an oid is only valid for the login method of its own user
+    if user and user.user_type != token_type:
+        raise WrongValueError(MSG.AUTH.AUTH_FAILED)
+
     # we should never have a valid local token without a user!
     if token_type == C.UserType.local and not user:
         raise WrongValueError(MSG.AUTH.LOCAL_SECRET_ERROR)

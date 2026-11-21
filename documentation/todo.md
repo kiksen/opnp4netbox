@@ -40,7 +40,11 @@ Solution:
 
 ## User type is not compared with the token type
 
-For an existing `oid`, the user is accepted even if `user_type` does not match the token type (Entra token for a local user and the other way round). The Entra `oid` cannot be chosen by an attacker, so the risk is low, but the check is one line.
+Status: solved.
+
+For an existing `oid`, the user was accepted even if `user_type` did not match the token type (Entra token for a local user and the other way round).
+
+`authenticate_user` now rejects the token with the authentication error if `user.user_type` differs from the login method of the token.
 
 ## Entra token type is not checked
 
