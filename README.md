@@ -370,7 +370,110 @@ API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 ### Environment variables
 
 They are loaded at runtime from the `.env` file (not included in the image).
-Template: `backend/opnp4nb/.env`
+Template: `backend/opnp4nb/.env.example`
+
+Nested settings use a double underscore, e.g. `NETBOX__TOKEN`. Lists and objects are written as JSON. Values in the Default column are used when the variable is not set.
+
+#### General
+
+| Variable       | Default                  | Description                                                              |
+| -------------- | ------------------------ | ------------------------------------------------------------------------ |
+| `ENDPOINT_URL` | `http://localhost:5173`  | URL under which opnp4netbox is reached in the browser                    |
+| `REDIRECT_URL` | `http://localhost:5173`  | Redirect URL for Entra ID login, usually the same as `ENDPOINT_URL`      |
+| `OPENAPI`      | `true`                   | Enables the Swagger UI and the OpenAPI schema, set `false` to turn off   |
+| `SENTRY_DSN`   | empty                    | Sentry DSN, Sentry is only initialized when this is set                  |
+
+#### Database
+
+| Variable            | Default       | Description                                                     |
+| ------------------- | ------------- | --------------------------------------------------------------- |
+| `DATABASE_DIALECT`  | `mysql`       | `mysql`, `sqlite` or `postgres` (postgres is not tested yet)    |
+| `DATABASE_NAME`     | `opnp4nb`     | Database name, for `sqlite` the file name without `.db`         |
+| `DATABASE_HOST`     | `10.1.1.10`   | Host name or IP address of the database server                  |
+| `DATABASE_PORT`     | `3306`        | Port of the database server                                     |
+| `DATABASE_USER`     | none          | Database user                                                   |
+| `DATABASE_PASSWORD` | none          | Database password                                               |
+
+Host, user and password are not needed for `sqlite`.
+
+#### Authentication
+
+| Variable            | Default                  | Description                                                           |
+| ------------------- | ------------------------ | --------------------------------------------------------------------- |
+| `LOCAL_LOGIN`       | `true`                   | Shows the local login in the frontend                                 |
+| `ENTRA_LOGIN`       | `true`                   | Shows the Entra ID login in the frontend                              |
+| `LOCAL_TOKEN__SECRET` | random at each start   | Secret used to sign local tokens, set it to keep sessions across restarts |
+| `LOCAL_TOKEN__ALG`  | `HS256`                  | Signing algorithm of local tokens                                     |
+| `LOCAL_TOKEN__ISS_LOCAL` | `local_token`       | Issuer of local tokens                                                |
+| `LOCAL_TOKEN__AUDIENCE` | `local`              | Audience of local tokens                                              |
+| `ENTRA__APP_ID`     | `app-id`                 | Application (client) id of the app registration                       |
+| `ENTRA__TENANT_ID`  | `tenant-id`              | Directory (tenant) id                                                 |
+| `ENTRA__SECRET`     | empty                    | Client secret, used to read the group members via Microsoft Graph     |
+| `ENTRA__GROUPS`     | `[]`                     | JSON list of Entra group display names whose members can be added     |
+| `ENTRA__ALG`        | `RS256`                  | Signing algorithm of Entra tokens                                     |
+| `ENTRA__GRAPH_URL`  | `https://graph.microsoft.com/v1.0` | Microsoft Graph base URL                                    |
+
+#### NetBox
+
+| Variable                          | Default                    | Description                                                         |
+| --------------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| `NETBOX__ENDPOINT`                | `http://localhost:1234`    | URL of NetBox                                                       |
+| `NETBOX__TOKEN`                   | `netbox-secret-token`      | NetBox API token with write access to devices                       |
+| `NETBOX__PREFIX_API_FILTER`       | `{}`                       | JSON filter that narrows down the prefix lookup for the site        |
+| `NETBOX__DEFAULT_SITE_SLUG`       | `dahn`                     | Fallback site slug when the IP lookup finds no site                 |
+| `NETBOX__DEVICE_CREATION_DEFAULTS`| `{"config_template_id": 6}`| JSON with default values for devices created in NetBox              |
+| `NETBOX__DEVICE_ROLE_SLUG`        | `access`                   | Slug of the device role for new devices                             |
+| `NETBOX__CF_FIRMWARE_FILENAME`    | `firmware_filename`        | Custom field of the model type holding the firmware file name       |
+| `NETBOX__CF_FIRMWARE_VERSION`     | `firmware_version`         | Custom field of the model type holding the target software version  |
+
+#### PnP
+
+| Variable                  | Default                               | Description                                                                 |
+| ------------------------- | ------------------------------------- | --------------------------------------------------------------------------- |
+| `PNP_USER`                | `test`                                | User sent in the `<pnp>` element, only if the device requires authentication |
+| `PNP_PASSWORD`            | `test`                                | Password sent in the `<pnp>` element                                        |
+| `PNP_IP_FILTER_ENABLE`    | `false`                               | Only serve devices whose IP is inside the NetBox prefixes of the filter     |
+| `PNP_PREFIX_FILTER`       | network-management and access roles   | JSON list of NetBox prefix filters, an entry with `"exclude": true` is subtracted |
+| `DEFAULT_SEND_DEFAULT_CONFIG` | `false`                           | Send a default configuration to new devices without a startup config        |
+| `DEFAULT_DEVICE_NAMES`    | `["router","switch"]`                 | Factory default host names, devices with these names are renamed in NetBox  |
+| `IMAGE_SERVER`            | `ftp://test:test@192.168.178.33/`     | Server the devices download software images from (ftp, tftp, sftp, scp, http, https) |
+| `XML_DUMP`                | `false`                               | Write the received PnP XML messages to disk                                 |
+| `XML_PATH`                | `example_xml` in the app directory    | Directory of the XML dumps                                                  |
+
+#### Certificates
+
+| Variable                       | Default                                          | Description                                                       |
+| ------------------------------ | ------------------------------------------------ | ----------------------------------------------------------------- |
+| `CA_PEM_FILE`                  | `static/ca.pem`                                  | Root certificate delivered to devices under `/ca/pem`             |
+| `CA_PEM_DOWNLOAD_FILENAME`     | `gvCertFile-0000001-last-6026045916853653527.pem`| File name of the root certificate download                        |
+| `CA_TRUSTPOINT_LABEL`          | `opnp`                                           | Trustpoint name used when the root certificate is installed       |
+| `SUDI_CA_DIR`                  | `sudi_certs`                                     | Directory of trusted SUDI CA files, every `*.pem` is imported at start |
+| `SUDI_CERT_VALIDITY_CHECK`     | `false`                                          | Checks the validity period of SUDI device certificates            |
+
+#### Paths
+
+| Variable            | Default       | Description                                  |
+| ------------------- | ------------- | -------------------------------------------- |
+| `STATIC_FILES_PATH` | `static`      | Directory of static files                    |
+| `SPA_PATH`          | `spa/assets`  | Directory of the built frontend assets       |
+
+Relative defaults are located in the app directory `backend/opnp4nb/`.
+
+#### Logging
+
+| Variable                | Default      | Description                                         |
+| ----------------------- | ------------ | --------------------------------------------------- |
+| `LOG__FILEPATH`         | `logs`       | Directory of the log files                          |
+| `LOG__TO_FILE`          | `true`       | Write logs to files                                 |
+| `LOG__CONSOLE_LEVEL`    | `20` (INFO)  | Log level on the console                            |
+| `LOG__GEN_FILENAME`     | `app.log`    | File name of the application log                    |
+| `LOG__GEN_LEVEL`        | `10` (DEBUG) | Log level of the application log                    |
+| `LOG__GEN_BACKUP_COUNT` | `5`          | Number of rotated application log files             |
+| `LOG__GEN_SIZE`         | `1048576`    | Maximum size of the application log in bytes        |
+| `LOG__PNP_FILENAME`     | `pnp.log`    | File name of the PnP log                            |
+| `LOG__PNP_LEVEL`        | `10` (DEBUG) | Log level of the PnP log                            |
+| `LOG__PNP_BACKUP_COUNT` | `5`          | Number of rotated PnP log files                     |
+| `LOG__PNP_SIZE`         | `1048576`    | Maximum size of the PnP log in bytes                |
 
 ### TLS with Caddy (Cisco PnP)
 
