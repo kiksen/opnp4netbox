@@ -14,14 +14,16 @@ The local refresh token and its cookie were removed. `PUT /api/v1/login` returns
 
 ## Unknown key ID causes a 500 and a blocking fetch
 
-`load_entra_signing_key` only catches `PyJWKClientConnectionError`. A token with `iss` of the Entra v2 issuer and an unknown `kid` raises `PyJWKClientError`, which results in a 500 instead of a 401.
+Status: solved.
 
-PyJWT reloads the JWKS for an unknown `kid`. This is a synchronous HTTP call inside an async handler: it blocks the event loop and creates one outbound request per unauthenticated request.
+`load_entra_signing_key` only caught `PyJWKClientConnectionError`. A token with the Entra v2 issuer and an unknown `kid` raised `PyJWKClientError`, which resulted in a 500 instead of a 401.
+
+PyJWT reloads the JWKS for an unknown `kid` at most once per 30 seconds (cooldown). The reload is a synchronous HTTP call and blocked the event loop.
 
 Solution:
 
-- Catch `PyJWKClientError` and return the authentication error.
-- Move the key lookup into a thread or limit the number of reloads.
+- `PyJWTError` is caught and returned as the authentication error.
+- The key lookup runs in a thread (`asyncio.to_thread`).
 
 ## ENTRA_LOGIN is not enforced
 

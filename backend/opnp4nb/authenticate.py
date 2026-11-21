@@ -1,8 +1,10 @@
+import asyncio
+
 import jwt
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKClient
-from jwt.exceptions import PyJWTError
+from jwt.exceptions import PyJWKClientConnectionError, PyJWTError
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -84,10 +86,14 @@ def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
     try:
         entra_signing_key = entra_jwks_client.get_signing_key_from_jwt(token_str)
 
-    except jwt.PyJWKClientConnectionError as e:
+    except PyJWKClientConnectionError as e:
         raise NotFoundError(
             MSG.AUTH.KEY_DOWNLOAD_ERROR.format(key_url=config.ENTRA.KEY_URL, error=e)
         )
+    except PyJWTError as e:
+        # e.g. unknown or missing kid
+        logger.warning("Entra signing key lookup failed %s", e)
+        raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 
     return entra_signing_key
 
@@ -106,7 +112,10 @@ async def authenticate_user(
         raise WrongValueError(MSG.AUTH.ENTRA_V1_TOKEN)
 
     elif decoded_token.iss == config.ENTRA.ISS_V2:
-        secret = load_entra_signing_key(token_str, verbose=verbose)
+        # the key download is a blocking call, keep it away from the event loop
+        secret = await asyncio.to_thread(
+            load_entra_signing_key, token_str, verbose=verbose
+        )
         valid_token = verify_signature(
             token_str, secret, [config.ENTRA.ALG], config.ENTRA.AUDIENCE
         )
