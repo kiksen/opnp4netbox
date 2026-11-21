@@ -57,6 +57,7 @@ class MSG:
         KEY_DOWNLOAD_ERROR = "Trying to download keys from {key_url} - {error}"
         ENTRA_V1_TOKEN = "You got an entra v1 token (graph api), but you need an v2 identity token or a local token!"
         AUTH_FAILED = "Authentication failed. Wrong JWT token!"
+        REFRESH_FAILED = "Refresh failed. Wrong or missing refresh token!"
         LOCAL_SECRET_ERROR = "This should never happend! Change your local secret!"
         DEVICE_AUTH_OK = "Device auth verified (SUDI serial {serial})"
         DEVICE_AUTH_FAILED = "Device auth verification failed: {reason}"

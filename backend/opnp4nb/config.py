@@ -290,6 +290,10 @@ class EntraTokenSettings(BaseModel):
 class LocalTokenSettings(BaseModel):
     ISS_LOCAL: str = "local_token"
     AUDIENCE: str = "local"
+    # the refresh token has its own audience, so it is never accepted as access token
+    AUDIENCE_REFRESH: str = "local-refresh"
+    # set the secure flag of the refresh cookie (needs https)
+    COOKIE_SECURE: bool = False
     # set random string
     SECRET: str = secrets.token_hex(32)
     ALG: str = "HS256"
