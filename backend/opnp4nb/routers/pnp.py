@@ -27,6 +27,7 @@ from ..models.database_models import Device
 
 # from ..models.pnp_models import WorkResponseData
 from ..models.pnp_models import (
+    PnpBackoffResponse,
     PnpEnvelope,
     PnpResponseT,
     PnpWorkRequest,
@@ -225,6 +226,20 @@ async def post_work_response(
                 xml_str, "receive", "WORK-RESPONSE pydantic error", force=True
             )
         raise WrongValueError(str(e))
+
+    # A device confirms every BACKOFF. That is no work: only note that the device is
+    # alive (no log, no flow handling, no second commit), there are many of these.
+    if isinstance(pnp_response, PnpBackoffResponse) and pnp_response.success:
+        backoff_device = await exists_device(db, pnp_response.udi)
+        if backoff_device:
+            await touch_device(
+                db,
+                backoff_device,
+                pnp_response.ip_address,
+                pnp_response.correlator,
+                _is_https(request),
+            )
+            return await render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
 
     print(pnp_response)
     print(dict_data)

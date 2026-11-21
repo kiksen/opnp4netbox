@@ -394,6 +394,9 @@ class Settings(BaseSettings):
     # without work gets BYE on WORK-REQUEST for BACKOFF_FAST_HOURS, so it keeps calling
     # back every few seconds while you work on it. After that it gets BACKOFF with
     # BACKOFF_SECONDS (the devices ignore a callbackAfter below 60 seconds).
+    #   BACKOFF_FAST_HOURS: unit is hours, decimals are allowed. Default 3 (hours).
+    #     e.g. BACKOFF_FAST_HOURS=0.5 -> 30 minutes, BACKOFF_FAST_HOURS=0.05 -> 3 minutes
+    #   BACKOFF_SECONDS: delay of the BACKOFF in seconds. Default 60.
     BACKOFF_ENABLE: bool = True
     BACKOFF_FAST_HOURS: float = 3.0
     BACKOFF_SECONDS: int = 60

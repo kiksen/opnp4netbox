@@ -275,7 +275,9 @@ def test_work_request_pnp_info_contains_is_https() -> None:
 # --------------------------------------------------------------------------- #
 
 FLOW_UDI = "PID:WS-C2960CX-8PC-L,VID:V04,SN:REMOVED_SECRET_28"  # aus work-request.xml
-RESPONSE_UDI = "PID:CISCO3945-CHASSIS,VID:V02,SN:REMOVED_SECRET_32"  # aus den response-*.xml
+RESPONSE_UDI = (
+    "PID:CISCO3945-CHASSIS,VID:V02,SN:REMOVED_SECRET_32"  # aus den response-*.xml
+)
 
 
 @pytest.fixture
@@ -482,10 +484,10 @@ async def test_known_device_over_http_gets_day0_without_flow(
         ({"x-forwarded-proto": "http"}, False),
     ],
 )
-def test_is_https_prefers_forwarded_proto(headers: dict[str, str], expected: bool) -> None:
-    request = SimpleNamespace(
-        headers=headers, url=SimpleNamespace(scheme="http")
-    )
+def test_is_https_prefers_forwarded_proto(
+    headers: dict[str, str], expected: bool
+) -> None:
+    request = SimpleNamespace(headers=headers, url=SimpleNamespace(scheme="http"))
     assert pnp_router._is_https(request) is expected  # type: ignore[arg-type]
 
 
@@ -522,3 +524,26 @@ async def test_device_stores_is_https(
     finally:
         await db_session.delete(device)
         await db_session.commit()
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_backoff_confirmation_only_touches_the_device(
+    create_client: AsyncClient, flow_device: D.Device
+) -> None:
+    await _send_work_request(create_client)
+    assert flow_device.work_status == C.PnpWorkStatus.WORKING
+    seen_before = flow_device.last_seen
+    idle_before = flow_device.idle_since
+
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<pnp xmlns="urn:cisco:pnp" version="1.0" udi="{FLOW_UDI}">
+  <response xmlns="urn:cisco:pnp:backoff" correlator="CiscoPnP-1.0-1" success="1"/>
+</pnp>"""
+    response = await create_client.post("/pnp/WORK-RESPONSE", content=xml)
+
+    assert response.status_code == 200
+    assert "<bye" in response.text
+    # no step is finished and the backoff ramp is not restarted
+    assert flow_device.work_status == C.PnpWorkStatus.WORKING
+    assert flow_device.idle_since == idle_before
+    assert flow_device.last_seen >= seen_before
