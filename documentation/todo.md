@@ -6,22 +6,11 @@ The core checks are fine: the algorithms are pinned per branch, `exp` and `aud` 
 
 ## Refresh token accepted as access token
 
-Status: implemented, not yet committed.
+Status: solved by removal.
 
-The local refresh token had the same `iss`, `aud` and key as the access token. `authenticate_user` therefore accepted it as Bearer token for 72 hours.
+The local refresh token had the same `iss`, `aud` and key as the access token, so `authenticate_user` accepted it as Bearer token for 72 hours. No endpoint used it.
 
-Solution:
-
-- The refresh token has its own audience (`LOCAL_TOKEN.AUDIENCE_REFRESH`), so the access check rejects it.
-- New endpoint `PUT /api/v1/login/refresh` reads the refresh cookie and issues a new access token.
-- The cookie is only sent to `constants.REFRESH_PATH`.
-- `LOCAL_TOKEN.COOKIE_SECURE` sets the secure flag of the cookie. Set it to `true` behind HTTPS.
-
-Open:
-
-- The frontend does not call the refresh endpoint yet.
-- `LOCAL_TOKEN__COOKIE_SECURE` is not documented yet.
-- Existing local sessions need one new login.
+The local refresh token and its cookie were removed. `PUT /api/v1/login` returns only the access token (8 hours). After expiry the user logs in again. Entra sessions are not affected, MSAL renews them on its own.
 
 ## Unknown key ID causes a 500 and a blocking fetch
 

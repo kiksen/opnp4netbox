@@ -2,7 +2,6 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import jwt
-from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -198,12 +197,10 @@ async def reset_user_password(
     return existing_user
 
 
-async def login_user(
-    db: AsyncSession, client_user: P.LoginUser
-) -> tuple[P.LoginToken, str]:
+async def login_user(db: AsyncSession, client_user: P.LoginUser) -> P.LoginToken:
     """
     Login user - only used for user type local. never for entra
-    Returns the access token as P.LoginToken and the refresh token as string
+    Returns the access token as P.LoginToken
     """
 
     try:
@@ -222,68 +219,23 @@ async def login_user(
     if not logged_in:
         raise PermissionDeniedError(MSG.USER.LOGIN_FAILED)
 
-    access_token = _encode_local_token(
-        user, config.LOCAL_TOKEN.AUDIENCE, timedelta(hours=8)
-    )
-    refresh_token = _encode_local_token(
-        user, config.LOCAL_TOKEN.AUDIENCE_REFRESH, timedelta(hours=24 * 3)
-    )
-
-    return P.LoginToken(token=access_token), refresh_token
-
-
-def _encode_local_token(user: D.User, audience: str, lifetime: timedelta) -> str:
-    """
-    Signs a local token for the user. The audience separates access and refresh tokens.
-    """
-    token_model = JWTTokenBase(
-        aud=audience,
+    access_token_model = JWTTokenBase(
+        aud="local",
         iss=config.LOCAL_TOKEN.ISS_LOCAL,
-        exp=int((datetime.now() + lifetime).timestamp()),
+        exp=int((datetime.now() + timedelta(hours=8)).timestamp()),
         preferred_username=user.preferred_username,
         name=user.name,
         oid=user.oid,
     )
 
-    # pydantic to dict (mode="json" -> UUID/datetime become JSON serializable)
-    return jwt.encode(
-        token_model.model_dump(mode="json"),
-        config.LOCAL_TOKEN.SECRET,
-        algorithm=config.LOCAL_TOKEN.ALG,
+    # pydantic to dict (mode="json" -> UUID/datetime werden JSON-serialisierbar)
+    access_token_dict = access_token_model.model_dump(mode="json")
+
+    access_token = jwt.encode(
+        access_token_dict, config.LOCAL_TOKEN.SECRET, algorithm=config.LOCAL_TOKEN.ALG
     )
 
-
-async def refresh_local_token(
-    db: AsyncSession, refresh_token: str | None
-) -> P.LoginToken:
-    """
-    Issues a new access token for a valid local refresh token.
-    The refresh token is only accepted with the refresh audience and for an existing local user.
-    """
-    if not refresh_token:
-        raise PermissionDeniedError(MSG.AUTH.REFRESH_FAILED)
-
-    try:
-        decoded = jwt.decode(
-            refresh_token,
-            config.LOCAL_TOKEN.SECRET,
-            algorithms=[config.LOCAL_TOKEN.ALG],
-            audience=config.LOCAL_TOKEN.AUDIENCE_REFRESH,
-            issuer=config.LOCAL_TOKEN.ISS_LOCAL,
-            options={"require": ["exp", "aud", "iss"]},
-        )
-        token = JWTTokenBase(**decoded)
-    except (jwt.PyJWTError, ValidationError) as e:
-        logger.warning("Refresh token verification failed %s", e)
-        raise PermissionDeniedError(MSG.AUTH.REFRESH_FAILED)
-
-    user = await B.get_user_or_none(db, token.oid, B.GetUserType.oid)
-    if not user or user.user_type != C.UserType.local:
-        raise PermissionDeniedError(MSG.AUTH.REFRESH_FAILED)
-
-    return P.LoginToken(
-        token=_encode_local_token(user, config.LOCAL_TOKEN.AUDIENCE, timedelta(hours=8))
-    )
+    return P.LoginToken(token=access_token)
 
 
 async def assign_user_to_site(

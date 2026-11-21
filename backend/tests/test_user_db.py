@@ -138,7 +138,7 @@ async def test_login_user_ok(db_session: AsyncSession, fresh_user: D.User) -> No
         preferred_username=fresh_user.preferred_username,
         password_clear="test",
     )
-    token, _refresh = await crud.login_user(db_session, login_data)
+    token = await crud.login_user(db_session, login_data)
     assert token is not None
     assert token.token  # non-empty string
 
@@ -153,59 +153,6 @@ async def test_login_user_wrong_password(
     )
     with pytest.raises(PermissionDeniedError):
         await crud.login_user(db_session, login_data)
-
-
-async def test_refresh_local_token_ok(
-    db_session: AsyncSession, fresh_user: D.User
-) -> None:
-    """A valid refresh token returns a new access token."""
-    login_data = P.LoginUser(
-        preferred_username=fresh_user.preferred_username, password_clear="test"
-    )
-    _token, refresh = await crud.login_user(db_session, login_data)
-
-    new_token = await crud.refresh_local_token(db_session, refresh)
-    assert new_token.token
-
-
-async def test_refresh_local_token_missing(db_session: AsyncSession) -> None:
-    with pytest.raises(PermissionDeniedError):
-        await crud.refresh_local_token(db_session, None)
-
-
-async def test_refresh_rejects_access_token(
-    db_session: AsyncSession, fresh_user: D.User
-) -> None:
-    """The access token must not work as refresh token."""
-    login_data = P.LoginUser(
-        preferred_username=fresh_user.preferred_username, password_clear="test"
-    )
-    token, _refresh = await crud.login_user(db_session, login_data)
-
-    with pytest.raises(PermissionDeniedError):
-        await crud.refresh_local_token(db_session, token.token)
-
-
-async def test_refresh_token_is_no_access_token(
-    db_session: AsyncSession, fresh_user: D.User
-) -> None:
-    """The refresh token must not pass the access check (different audience)."""
-    from opnp4nb.authenticate import verify_signature
-    from opnp4nb.config import config
-    from opnp4nb.exceptions import WrongValueError
-
-    login_data = P.LoginUser(
-        preferred_username=fresh_user.preferred_username, password_clear="test"
-    )
-    _token, refresh = await crud.login_user(db_session, login_data)
-
-    with pytest.raises(WrongValueError):
-        verify_signature(
-            refresh,
-            config.LOCAL_TOKEN.SECRET,
-            [config.LOCAL_TOKEN.ALG],
-            config.LOCAL_TOKEN.AUDIENCE,
-        )
 
 
 async def test_assign_user_to_site(

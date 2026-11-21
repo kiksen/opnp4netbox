@@ -22,9 +22,6 @@ RE_UDI: re.Pattern[str] = re.compile(
 
 PNP_SERVICE_USER: str = "pnp-service"
 
-# the refresh cookie is only sent by the browser to this path
-REFRESH_PATH: str = "/api/v1/login/refresh"
-
 
 class URN(StrEnum):
     DEVICEINFO = "urn:cisco:pnp:device-info"
