@@ -108,10 +108,15 @@ async def authenticate_user(
 
     decoded_token = decode_token(token_str)
 
+    # The issuer (unverified at this point) only selects the branch, the signature is
+    # verified inside the branch. The login flags are part of the conditions: a disabled
+    # method does not match and ends in the final else with the same error as an
+    # unknown issuer, so the API rejects it and the frontend is not the only guard.
     if decoded_token.iss == config.ENTRA.ISS_V1:
         raise WrongValueError(MSG.AUTH.ENTRA_V1_TOKEN)
 
-    elif decoded_token.iss == config.ENTRA.ISS_V2:
+    # Entra token, only if ENTRA_LOGIN is on
+    elif config.ENTRA_LOGIN and decoded_token.iss == config.ENTRA.ISS_V2:
         # the key download is a blocking call, keep it away from the event loop
         secret = await asyncio.to_thread(
             load_entra_signing_key, token_str, verbose=verbose
@@ -120,7 +125,9 @@ async def authenticate_user(
             token_str, secret, [config.ENTRA.ALG], config.ENTRA.AUDIENCE
         )
         token_type = C.UserType.entra
-    elif decoded_token.iss == config.LOCAL_TOKEN.ISS_LOCAL:
+
+    # local token, only if LOCAL_LOGIN is on
+    elif config.LOCAL_LOGIN and decoded_token.iss == config.LOCAL_TOKEN.ISS_LOCAL:
         valid_token = verify_signature(
             token_str,
             config.LOCAL_TOKEN.SECRET,
@@ -131,6 +138,7 @@ async def authenticate_user(
 
         # check if user exists, even if token is valid ?
 
+    # unknown issuer or the login method of the token is disabled
     else:
         raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 

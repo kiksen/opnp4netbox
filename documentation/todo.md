@@ -27,9 +27,16 @@ Solution:
 
 ## ENTRA_LOGIN is not enforced
 
-`authenticate_user` does not check `config.ENTRA_LOGIN`. With the flag off, Entra tokens are still accepted, and `PyJWKClient` is created at import time with the placeholder URL.
+Status: solved.
 
-Solution: reject the Entra branch when `ENTRA_LOGIN` is off and create the key client lazily.
+`authenticate_user` did not check `config.ENTRA_LOGIN` (and not `LOCAL_LOGIN`). The flags only hid the buttons in the frontend, tokens of a disabled method were still accepted and `PUT /api/v1/login` still issued local tokens.
+
+Solution:
+
+- Both flags are part of the branch conditions in `authenticate_user`, a disabled method ends in the authentication error.
+- `PUT /api/v1/login` returns 403 when `LOCAL_LOGIN` is off.
+- The configuration check fails if both flags are off.
+- `PyJWKClient` stays created at import time, the constructor does no network access.
 
 ## User type is not compared with the token type
 

@@ -159,6 +159,9 @@ def validate_config(settings: Settings) -> list[str]:
                 )
         errors += _check_port("DATABASE_PORT", settings.DATABASE_PORT)
 
+    if not settings.ENTRA_LOGIN and not settings.LOCAL_LOGIN:
+        errors.append("ENTRA_LOGIN and LOCAL_LOGIN are both off, nobody could log in.")
+
     if settings.ENTRA_LOGIN:
         if settings.ENTRA.APP_ID == EntraTokenSettings.model_fields["APP_ID"].default:
             errors.append(

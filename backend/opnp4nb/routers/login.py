@@ -3,8 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..config import config
 from ..crud import user as U
 from ..dependencies import get_db
+from ..exceptions import PermissionDeniedError
 from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import pydantic_models as P
@@ -19,6 +21,10 @@ async def put_login_local_user(
     db: Annotated[AsyncSession, Depends(get_db)],
     login_user: P.LoginUser,
 ) -> P.LoginToken:
+
+    # the flag also closes the API, not only the login form in the frontend
+    if not config.LOCAL_LOGIN:
+        raise PermissionDeniedError(MSG.AUTH.LOCAL_LOGIN_DISABLED)
 
     token = await U.login_user(db, login_user)
 
