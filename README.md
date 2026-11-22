@@ -358,6 +358,7 @@ The app registration needs these Microsoft Graph permissions of the type Applica
 | ---------------------- | ------------------------------------------- |
 | `Group.Read.All`       | Resolve the group display name to the group |
 | `GroupMember.Read.All` | Read the members of the group               |
+| `User.ReadBasic.All`   | Read the display name and user name of the members |
 
 Set up the app registration in the Azure portal:
 
@@ -373,7 +374,7 @@ Set up the app registration in the Azure portal:
 
    Entra compares the redirect URI exactly, including a trailing slash. `REDIRECT_URL` must match one of the registered URIs character by character, so register both variants (with and without the trailing slash) if unsure. Entra allows `http` only for `localhost`, other hosts need `https` with a certificate the browser trusts.
 4. Certificates & secrets: create a new client secret and copy its value immediately, it is shown only once. The value (not the secret id) goes into `ENTRA__SECRET`. Create a new secret before the old one expires.
-5. API permissions: add `Group.Read.All` and `GroupMember.Read.All` as Microsoft Graph Application permissions and grant admin consent.
+5. API permissions: add `Group.Read.All`, `GroupMember.Read.All` and `User.ReadBasic.All` as Microsoft Graph Application permissions and grant admin consent.
 
 The access token of a user must carry the `scp` claim. Paste a token into jwt.ms to check it.
 

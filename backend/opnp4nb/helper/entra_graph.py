@@ -11,6 +11,7 @@ import httpx
 
 from ..config import config
 from ..exceptions import NotFoundError, UnreachbleError, WrongValueError
+from ..helper.logging_config import logger
 from ..messages import MSG
 from ..models import pydantic_models as P
 
@@ -130,10 +131,20 @@ async def list_entra_users(
 
             for member in await get_group_members(client, group.id):
                 if member["id"] not in users:
+                    name = member.get("displayName")
+                    username = member.get("userPrincipalName")
+                    if not name or not username:
+                        # Graph returns only the id of a user if the app has no
+                        # permission to read the user properties.
+                        logger.warning(
+                            MSG.ENTRA.MEMBER_PROPERTIES_MISSING, member["id"]
+                        )
                     users[member["id"]] = P.EntraUser(
                         oid=member["id"],
-                        name=member["displayName"],
-                        preferred_username=member["userPrincipalName"],
+                        name=name or member.get("mail") or member["id"],
+                        preferred_username=username
+                        or member.get("mail")
+                        or member["id"],
                         mail=member.get("mail"),
                         groups=[],
                         already_added=UUID(member["id"]) in existing_oids,

@@ -165,6 +165,10 @@ class MSG:
         GROUP_NOT_FOUND = "Entra group '{group}' not found!"
         USER_NOT_IN_GROUPS = "User {oid} is not a member of a group in ENTRA__GROUPS!"
         GROUP_NOT_CONFIGURED = "Group '{group}' is not in ENTRA__GROUPS!"
+        MEMBER_PROPERTIES_MISSING = (
+            "Graph returned no name or user name for the member %s. Grant the Graph "
+            "application permission User.ReadBasic.All (with admin consent)."
+        )
 
     class CONFIG:
         # crud/config_file.py
