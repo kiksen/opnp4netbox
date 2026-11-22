@@ -43,3 +43,8 @@ class JWTTokenBase(BaseModel):
 
     preferred_username: str
     name: str  # Full Name
+
+    # only present in Entra access tokens (scp: delegated, roles: application),
+    # used to tell them apart from ID tokens
+    scp: str | None = None
+    roles: list[str] | None = None

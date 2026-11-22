@@ -159,7 +159,7 @@ def create_app() -> FastAPI:
                 "entra_tenant_id": config.ENTRA.TENANT_ID,
                 "redirect_url": config.REDIRECT_URL,
                 "api_url": config.API_URL,
-                "scopes": [f"api://{config.ENTRA.APP_ID}/default"],
+                "scopes": [config.ENTRA.SCOPE],
                 "entra_login": config.ENTRA_LOGIN,
                 "local_login": config.LOCAL_LOGIN,
             }

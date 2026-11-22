@@ -55,8 +55,42 @@ class MSG:
         BEARER_NOT_FOUND = "Bearer token not found!"
         UNVERIFIED_HEADER = "unverified header -> JWT header validation {error}!"
         KEY_DOWNLOAD_ERROR = "Trying to download keys from {key_url} - {error}"
-        ENTRA_V1_TOKEN = "You got an entra v1 token (graph api), but you need an v2 identity token or a local token!"
+        ENTRA_V1_TOKEN = (
+            "Received an Entra v1 token (issuer {iss}), but only v2 tokens are "
+            "accepted. Set accessTokenAcceptedVersion to 2 in the manifest of the "
+            "app registration and sign in again."
+        )
+        TOKEN_EXPIRED = (
+            "The token has expired (exp {exp}). Sign in again. If this happens right "
+            "after signing in, check the clock of the server."
+        )
+        TOKEN_NOT_YET_VALID = (
+            "The token is not valid yet (nbf {nbf}). Check the clock of the server."
+        )
+        TOKEN_AUDIENCE = (
+            "Wrong token audience: the token has aud {aud}, expected {expected}. "
+            "Check ENTRA__APP_ID (Entra) or LOCAL_TOKEN__AUDIENCE (local) and the "
+            "scope used by the frontend."
+        )
+        TOKEN_ISSUER = (
+            "Wrong token issuer: the token has iss {iss}, expected {expected}. "
+            "Check ENTRA__TENANT_ID (Entra) or LOCAL_TOKEN__ISS_LOCAL (local)."
+        )
+        TOKEN_SIGNATURE = (
+            "The token signature is invalid. Check ENTRA__TENANT_ID and ENTRA__APP_ID "
+            "(Entra) or LOCAL_TOKEN__SECRET (local, all workers need the same secret)."
+        )
+        TOKEN_CLAIM_REQUIRED = "The token has no {claim} claim."
+        ENTRA_NO_SCOPE = (
+            "The Entra token has neither scp nor roles (scp={scp}), it is probably "
+            "an ID token or was issued for another API. Expected the scope {scope}."
+        )
         AUTH_FAILED = "Authentication failed. Wrong JWT token!"
+        CLAIMS_MISSING = (
+            "The token (issuer {iss}) is missing required claims: {claims}. For Entra, add the "
+            "optional claim preferred_username (and name) to the access token of "
+            "the app registration (Token configuration)."
+        )
         LOCAL_LOGIN_DISABLED = "Local login is disabled."
         LOCAL_SECRET_ERROR = "This should never happend! Change your local secret!"
         DEVICE_AUTH_OK = "Device auth verified (SUDI serial {serial})"

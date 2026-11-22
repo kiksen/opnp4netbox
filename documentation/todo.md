@@ -48,14 +48,18 @@ For an existing `oid`, the user was accepted even if `user_type` did not match t
 
 ## Entra token type is not checked
 
-An ID token of the same app (`aud` equal to `APP_ID`) passes the check. `ver`, `scp` and `roles` are not verified.
+Status: solved.
+
+An ID token of the same app (`aud` equal to `APP_ID`) passed the check. `require_entra_access_token` now rejects Entra tokens that carry neither `scp` nor `roles`, because only access tokens for the own API have one of them. `ver` is not checked, it depends on `accessTokenAcceptedVersion` in the app manifest.
 
 ## Missing defense in depth
 
-- No `issuer=` argument in `jwt.decode`.
-- No `options={"require": ["exp", "iss", "aud"]}` in the verification.
-- No `leeway` for clock skew.
-- No minimum length for a configured local secret.
+Status: solved.
+
+- `verify_signature` passes `issuer=` to `jwt.decode`.
+- `options={"require": ["exp", "iss", "aud"]}` rejects tokens without these claims.
+- `leeway` is `TOKEN_LEEWAY_SECONDS` (30 seconds) for clock skew.
+- The configuration check fails if `LOCAL_LOGIN` is on and `LOCAL_TOKEN__SECRET` has fewer than 32 characters.
 
 ## Local secret per process
 
@@ -63,4 +67,4 @@ The default `LOCAL_TOKEN.SECRET` is generated with `secrets.token_hex(32)` at ev
 
 ## Unhandled validation error
 
-`verify_signature` creates `JWTTokenBase` inside the `try` block but only catches `PyJWTError`, not `ValidationError`. It is practically unreachable because `decode_token` validates the same payload before.
+Status: solved. `verify_signature` now catches `ValidationError` together with `PyJWTError`.

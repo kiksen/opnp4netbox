@@ -68,6 +68,7 @@ services:
       # Microsoft Entra ID (auskommentieren, wenn Entra statt lokaler Token genutzt wird):
       # ENTRA__APP_ID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
       # ENTRA__TENANT_ID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+      # ENTRA__SCOPE_NAME: access_as_user
 
       # ── Logging ───────────────────────────────────────────────────────────────
       LOG__console_level: "20"   # 10=DEBUG 20=INFO 30=WARNING 40=ERROR

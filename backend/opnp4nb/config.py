@@ -17,6 +17,9 @@ from .helper.print import print as print
 
 GLOBAL_BASE_DIR = Path(__file__).resolve().parent
 
+# a configured local token secret shorter than this is rejected by the config check
+MIN_LOCAL_SECRET_LENGTH = 32
+
 
 def ensure_database_directory(url: URL) -> None:
     """
@@ -162,6 +165,15 @@ def validate_config(settings: Settings) -> list[str]:
     if not settings.ENTRA_LOGIN and not settings.LOCAL_LOGIN:
         errors.append("ENTRA_LOGIN and LOCAL_LOGIN are both off, nobody could log in.")
 
+    if (
+        settings.LOCAL_LOGIN
+        and len(settings.LOCAL_TOKEN.SECRET) < MIN_LOCAL_SECRET_LENGTH
+    ):
+        errors.append(
+            f"LOCAL_TOKEN__SECRET must have at least {MIN_LOCAL_SECRET_LENGTH} "
+            "characters while LOCAL_LOGIN is on."
+        )
+
     if settings.ENTRA_LOGIN:
         if settings.ENTRA.APP_ID == EntraTokenSettings.model_fields["APP_ID"].default:
             errors.append(
@@ -260,12 +272,20 @@ class EntraTokenSettings(BaseModel):
     TENANT_ID: str = "tenant-id"
     ALG: str = "RS256"
     SECRET: str = ""
+    # Name of the scope created under "Expose an API" in the app registration.
+    # The access token for the API carries it in the scp claim.
+    SCOPE_NAME: str = "access_as_user"
     GROUPS: list[str] = []
 
     @computed_field
     @property
     def AUDIENCE(self) -> str:
         return self.APP_ID
+
+    @computed_field
+    @property
+    def SCOPE(self) -> str:
+        return f"api://{self.APP_ID}/{self.SCOPE_NAME}"
 
     @computed_field
     @property

@@ -22,6 +22,9 @@ RE_UDI: re.Pattern[str] = re.compile(
 
 PNP_SERVICE_USER: str = "pnp-service"
 
+# tolerated clock skew when verifying exp (and nbf) of JWTs
+TOKEN_LEEWAY_SECONDS: int = 30
+
 
 class URN(StrEnum):
     DEVICEINFO = "urn:cisco:pnp:device-info"

@@ -265,6 +265,15 @@ ENDPOINT_URL is the URL you type in your browser to access opnp4netbox. In this 
 
 REDIRECT_URL is only needed for Entra ID authentication. Usually it is the same as ENDPOINT_URL. It only needs to change during local development when running `npm run dev`.
 
+For frontend development with `npm run dev` start the backend on port 8000 and set:
+
+```
+ENDPOINT_URL=http://localhost:8000
+REDIRECT_URL=http://localhost:5173
+```
+
+The frontend reads its settings (Entra app id, tenant id, scope, redirect and API URL) from `/config.json`. The backend builds this file from its environment, and the Vite dev server forwards the request to `http://localhost:8000` (`frontend/vite.config.js`). There is no static `config.json` to edit by hand.
+
 ### Database
 
 ```
@@ -333,11 +342,13 @@ NETBOX__DEFAULT_SITE_SLUG=dahn
 ```
 ENTRA__APP_ID=<application (client) id of the app registration>
 ENTRA__TENANT_ID=<directory (tenant) id>
+ENTRA__SCOPE_NAME=access_as_user
 ENTRA__SECRET=<client secret of the app registration>
 ENTRA__GROUPS=["opnp-admins","opnp-users"]
 ```
 
 - `ENTRA__APP_ID` and `ENTRA__TENANT_ID` are used to validate the Entra login tokens.
+- `ENTRA__SCOPE_NAME` (default `access_as_user`) is the name of the scope created under Expose an API. The frontend requests `api://<ENTRA__APP_ID>/<ENTRA__SCOPE_NAME>`, and the API rejects Entra tokens that carry no `scp` claim (for example ID tokens).
 - `ENTRA__SECRET` is a client secret of the app registration (Certificates & secrets). It is only used to read the members of the Entra groups via Microsoft Graph.
 - `ENTRA__GROUPS` is a JSON list of Entra group display names (not object ids). Members of these groups can be selected as users for opnp4nb.
 
@@ -348,11 +359,63 @@ The app registration needs these Microsoft Graph permissions of the type Applica
 | `Group.Read.All`       | Resolve the group display name to the group |
 | `GroupMember.Read.All` | Read the members of the group               |
 
+Set up the app registration in the Azure portal:
+
+1. Expose an API: set the Application ID URI to `api://<ENTRA__APP_ID>` and add a scope named like `ENTRA__SCOPE_NAME` (default `access_as_user`). Set Who can consent to Admins and users and the state to Enabled.
+2. Manifest: set `accessTokenAcceptedVersion` to `2`. The API only accepts v2 tokens and rejects v1 tokens (issuer `sts.windows.net`).
+3. Authentication: add a Single-page application platform (not Web) and register every URL under which opnp4netbox is opened in the browser as redirect URI:
+
+   | Setup                                                  | Redirect URI                         |
+   | ------------------------------------------------------ | ------------------------------------ |
+   | Docker container only, or backend serving the frontend | `http://localhost:8000`              |
+   | Frontend development (`npm run dev`)                   | `http://localhost:5173`              |
+   | Production behind Caddy                                | `https://<domain or IP>`             |
+
+   Entra compares the redirect URI exactly, including a trailing slash. `REDIRECT_URL` must match one of the registered URIs character by character, so register both variants (with and without the trailing slash) if unsure. Entra allows `http` only for `localhost`, other hosts need `https` with a certificate the browser trusts.
+4. Certificates & secrets: create a new client secret and copy its value immediately, it is shown only once. The value (not the secret id) goes into `ENTRA__SECRET`. Create a new secret before the old one expires.
+5. API permissions: add `Group.Read.All` and `GroupMember.Read.All` as Microsoft Graph Application permissions and grant admin consent.
+
+The access token of a user must carry the `scp` claim. Paste a token into jwt.ms to check it.
+
 API endpoints (role Admin):
 
 - `GET /api/v1/user/entra/groups` lists the configured groups.
 - `GET /api/v1/user/entra/users` lists the members of all configured groups. Use `?group=<name>` to limit it to one group. `already_added` shows if the user already exists in opnp4nb.
 - `POST /api/v1/user/entra/{oid}` adds the Entra user with this object id with the role `NoPermission`. Name and username are read from Graph, and the user must be a member of one of the configured groups.
+
+### Troubleshooting the Entra login
+
+Check the token:
+
+1. Open the browser developer tools, tab Network, and click a request to `/api/v1/...`.
+2. Copy the value of the `Authorization` header without the `Bearer ` prefix.
+3. Paste it into https://jwt.ms and compare the claims:
+
+| Claim                                          | Expected                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| `iss`                                          | `https://login.microsoftonline.com/<tenant id>/v2.0`                              |
+| `ver`                                          | `2.0` (`1.0` means `accessTokenAcceptedVersion` is not set to 2 in the manifest)  |
+| `aud`                                          | the application (client) id of the app registration                               |
+| `scp`                                          | `ENTRA__SCOPE_NAME` (default `access_as_user`)                                    |
+| `oid`, `name`, `preferred_username`            | present, v1 tokens have `unique_name` instead of `preferred_username`             |
+
+Common messages of the API:
+
+| Message                                              | Cause and fix                                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Received an Entra v1 token`                         | Set `accessTokenAcceptedVersion` to `2` in the manifest and sign in again.                      |
+| `The token ... is missing required claims`           | Add the optional claims `preferred_username` and `name` (Token configuration, token type Access). |
+| `The Entra token has neither scp nor roles`          | ID token or token for another API. Check the scope in `/config.json` and in Expose an API.      |
+| `The token has expired`                              | Sign in again. Right after signing in, check the clock of the server.                           |
+| `Wrong token audience`                               | The message shows both values. Check `ENTRA__APP_ID`, the scope and `accessTokenAcceptedVersion`. |
+| `Wrong token issuer`                                 | The message shows both values. Check `ENTRA__TENANT_ID` (Entra) or `LOCAL_TOKEN__ISS_LOCAL`.   |
+| `The token signature is invalid`                     | Wrong tenant or app id (Entra), or a different `LOCAL_TOKEN__SECRET` (local, also between workers). |
+
+The browser keeps the state of an unfinished login. If the Entra button does nothing and the console shows `interaction_in_progress`, or after changing the app registration, clear the browser storage:
+
+1. Open the developer tools, tab Application, section Storage, and click Clear site data.
+2. Alternatively run `localStorage.clear(); sessionStorage.clear()` in the console.
+3. Reload the page and sign in again.
 
 ### Deployment variants
 
@@ -419,6 +482,7 @@ Host, user and password are not needed for `sqlite`.
 | `LOCAL_TOKEN__AUDIENCE` | `local`              | Audience of local tokens                                              |
 | `ENTRA__APP_ID`     | `app-id`                 | Application (client) id of the app registration                       |
 | `ENTRA__TENANT_ID`  | `tenant-id`              | Directory (tenant) id                                                 |
+| `ENTRA__SCOPE_NAME` | `access_as_user`         | Name of the scope created under Expose an API                         |
 | `ENTRA__SECRET`     | empty                    | Client secret, used to read the group members via Microsoft Graph     |
 | `ENTRA__GROUPS`     | `[]`                     | JSON list of Entra group display names whose members can be added     |
 | `ENTRA__ALG`        | `RS256`                  | Signing algorithm of Entra tokens                                     |

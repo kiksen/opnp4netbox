@@ -4,7 +4,16 @@ import jwt
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKClient
-from jwt.exceptions import PyJWKClientConnectionError, PyJWTError
+from jwt.exceptions import (
+    ExpiredSignatureError,
+    ImmatureSignatureError,
+    InvalidAudienceError,
+    InvalidIssuerError,
+    InvalidSignatureError,
+    MissingRequiredClaimError,
+    PyJWKClientConnectionError,
+    PyJWTError,
+)
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,11 +53,34 @@ def decode_token(token_str: str) -> JWTTokenBase:
         # validate token against pydantic
         py_token = JWTTokenBase(**decoded_token)
 
-    except (PyJWTError, ValidationError) as e:
+    except ValidationError as e:
+        # tell the user which claims are missing, e.g. preferred_username in an Entra
+        # access token. The payload is not verified yet, field names are no secret.
+        missing = [str(err["loc"][0]) for err in e.errors() if err["type"] == "missing"]
+        iss = decoded_token.get("iss")
+        logger.warning("JWT claims invalid, missing %s (iss %s): %s", missing, iss, e)
+        # v1 tokens have no preferred_username, name the real cause
+        if iss == config.ENTRA.ISS_V1:
+            raise WrongValueError(MSG.AUTH.ENTRA_V1_TOKEN.format(iss=iss))
+        if missing:
+            raise WrongValueError(
+                MSG.AUTH.CLAIMS_MISSING.format(claims=", ".join(missing), iss=iss)
+            )
+        raise WrongValueError(MSG.AUTH.AUTH_FAILED)
+    except PyJWTError as e:
         logger.warning("JWT unverfication failed %s", e)
         raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 
     return py_token
+
+
+def unverified_claim(token: str, name: str) -> str:
+    """Claim of a token without any check, only used to explain an error."""
+    try:
+        claims = jwt.decode(token, options={"verify_signature": False})
+    except PyJWTError:
+        return "unknown"
+    return str(claims.get(name, "missing"))
 
 
 def verify_signature(
@@ -56,15 +88,26 @@ def verify_signature(
     secret: jwt.PyJWK | str,
     algorithm: list[str],
     audience: str,
+    issuer: str,
     verbose: bool = False,
 ) -> JWTTokenBase:
     """
-    validates the token using the key!
-    Returns a Pydantic structure
+    Validates the token using the key and returns a Pydantic structure.
+
+    Defense in depth, on top of the signature:
+    - issuer: the verified `iss` must match the branch chosen from the unverified payload
+    - require: exp, iss and aud must be present, a token without expiry is rejected
+    - leeway: small tolerance for clock skew between the issuer and this server
     """
     try:
         decoded_token = jwt.decode(
-            token, secret, algorithms=algorithm, audience=audience
+            token,
+            secret,
+            algorithms=algorithm,
+            audience=audience,
+            issuer=issuer,
+            leeway=C.TOKEN_LEEWAY_SECONDS,
+            options={"require": ["exp", "iss", "aud"]},
         )
 
         decoded_token = JWTTokenBase(**decoded_token)
@@ -72,11 +115,60 @@ def verify_signature(
         if verbose:
             print(MSG.AUTH.TOKEN_VALID.format(decoded_token=decoded_token))
 
-    except PyJWTError as e:
+    # The reason is part of the answer on purpose: the user has to see what is wrong
+    # with the configuration. The values are no secrets, the signature is checked
+    # before the claims, so aud, iss and exp below come from a genuine token.
+    except ExpiredSignatureError as e:
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(
+            MSG.AUTH.TOKEN_EXPIRED.format(exp=unverified_claim(token, "exp"))
+        )
+    except ImmatureSignatureError as e:
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(
+            MSG.AUTH.TOKEN_NOT_YET_VALID.format(nbf=unverified_claim(token, "nbf"))
+        )
+    except InvalidAudienceError as e:
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(
+            MSG.AUTH.TOKEN_AUDIENCE.format(
+                aud=unverified_claim(token, "aud"), expected=audience
+            )
+        )
+    except InvalidIssuerError as e:
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(
+            MSG.AUTH.TOKEN_ISSUER.format(
+                iss=unverified_claim(token, "iss"), expected=issuer
+            )
+        )
+    except InvalidSignatureError as e:
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(MSG.AUTH.TOKEN_SIGNATURE)
+    except MissingRequiredClaimError as e:
+        logger.warning(f"JWT verification failed {e}")
+        raise WrongValueError(MSG.AUTH.TOKEN_CLAIM_REQUIRED.format(claim=e.claim))
+    except (PyJWTError, ValidationError) as e:
         logger.warning(f"JWT verification failed {e}")
         raise WrongValueError(MSG.AUTH.AUTH_FAILED)
 
     return decoded_token
+
+
+def require_entra_access_token(token: JWTTokenBase) -> None:
+    """
+    Rejects Entra tokens that are not access tokens for this API.
+
+    An ID token of the same app has the same `aud` (APP_ID) and would pass the
+    signature check, but it is meant for the client only. Access tokens for the own
+    API carry `scp` (delegated) or `roles` (application), ID tokens carry neither.
+    `ver` is not checked, it depends on accessTokenAcceptedVersion in the app manifest.
+    """
+    if not token.scp and not token.roles:
+        logger.warning("Entra token has neither scp nor roles, probably an ID token")
+        raise WrongValueError(
+            MSG.AUTH.ENTRA_NO_SCOPE.format(scp=token.scp, scope=config.ENTRA.SCOPE)
+        )
 
 
 def load_entra_signing_key(token_str: str, verbose: bool = False) -> PyJWK:
@@ -113,7 +205,7 @@ async def authenticate_user(
     # method does not match and ends in the final else with the same error as an
     # unknown issuer, so the API rejects it and the frontend is not the only guard.
     if decoded_token.iss == config.ENTRA.ISS_V1:
-        raise WrongValueError(MSG.AUTH.ENTRA_V1_TOKEN)
+        raise WrongValueError(MSG.AUTH.ENTRA_V1_TOKEN.format(iss=decoded_token.iss))
 
     # Entra token, only if ENTRA_LOGIN is on
     elif config.ENTRA_LOGIN and decoded_token.iss == config.ENTRA.ISS_V2:
@@ -122,8 +214,13 @@ async def authenticate_user(
             load_entra_signing_key, token_str, verbose=verbose
         )
         valid_token = verify_signature(
-            token_str, secret, [config.ENTRA.ALG], config.ENTRA.AUDIENCE
+            token_str,
+            secret,
+            [config.ENTRA.ALG],
+            config.ENTRA.AUDIENCE,
+            config.ENTRA.ISS_V2,
         )
+        require_entra_access_token(valid_token)
         token_type = C.UserType.entra
 
     # local token, only if LOCAL_LOGIN is on
@@ -133,6 +230,7 @@ async def authenticate_user(
             config.LOCAL_TOKEN.SECRET,
             [config.LOCAL_TOKEN.ALG],
             config.LOCAL_TOKEN.AUDIENCE,
+            config.LOCAL_TOKEN.ISS_LOCAL,
         )
         token_type = C.UserType.local
 
