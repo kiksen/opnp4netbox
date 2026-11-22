@@ -20,7 +20,7 @@ function EntraLoginButton() {
           //dispatch(setToken(tokenResponse.idToken));
         });
       })
-      .catch((err) => ("Login failed:", err));
+      .catch((err) => console.error("Login failed:", err));
   };
 
   return (
