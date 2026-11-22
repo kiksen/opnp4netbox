@@ -140,6 +140,11 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Devices"],
     }),
+    // Device counts by last_seen: one site, or all sites (admin) without slug
+    getDeviceStats: build.query({
+      query: (siteSlug) =>
+        siteSlug ? `/site/${siteSlug}/stats` : `/device/stats`,
+    }),
     // Flows the logged-on user may start (menu), see GET /flows
     getFlows: build.query({
       query: () => `/flows`,
@@ -367,6 +372,7 @@ export const {
   useGetSitesQuery,
   useUpdateSiteSyncMutation,
   useGetDevicesQuery,
+  useGetDeviceStatsQuery,
   useDeleteDeviceMutation,
   useDeleteDevicesMutation,
   useGetFlowsQuery,
