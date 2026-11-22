@@ -1,4 +1,25 @@
-# opnp4netbox - open Plug & Play for [NetBox](https://github.com/netbox-community/netbox)
+<p align="center">
+  <img src="documentation/images/banner.svg" alt="opnp4netbox - open Plug and Play for NetBox" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://developer.cisco.com/site/open-plug-n-play/learn/learn-open-pnp-protocol/"><img alt="Cisco PnP" src="https://img.shields.io/badge/Cisco-PnP-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white"></a>
+  <a href="https://github.com/netbox-community/netbox"><img alt="NetBox" src="https://img.shields.io/badge/NetBox-integration-F2A900?style=for-the-badge"></a>
+  <a href="https://fastapi.tiangolo.com/"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white"></a>
+  <a href="https://react.dev/"><img alt="React" src="https://img.shields.io/badge/React-frontend-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"></a>
+  <a href="https://www.python.org/"><img alt="Python 3.14" src="https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
+  <a href="https://www.docker.com/"><img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="#what-can-opnp4netbox-do">Features</a> &nbsp;·&nbsp;
+  <a href="#docker">Docker</a> &nbsp;·&nbsp;
+  <a href="#what-do-i-need-to-configure-on-the-cisco-side">Cisco setup</a> &nbsp;·&nbsp;
+  <a href="#certificates">Certificates</a> &nbsp;·&nbsp;
+  <a href="#configuration">Configuration</a>
+</p>
+
+---
 
 opnp4netbox is an implementation of the [Cisco PnP protocol](https://developer.cisco.com/site/open-plug-n-play/learn/learn-open-pnp-protocol/).
 It offers zero touch deployment of IOS/IOS-XE routers and switches.
