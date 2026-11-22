@@ -105,7 +105,7 @@ class IpFilter:
             for prefix in prefixes:
                 try:
                     network = ipaddress.ip_network(prefix["prefix"], strict=False)
-                except (KeyError, ValueError):
+                except KeyError, ValueError:
                     logger.warning(f"IP filter: ignoring invalid prefix {prefix!r}")
                     continue
                 target.append(FilterEntry.from_netbox(prefix, network, api_filter))

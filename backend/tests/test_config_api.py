@@ -125,9 +125,7 @@ async def test_get_all_configs_no_auth(client_no_auth: AsyncClient) -> None:
 # ──────────────────────────────────────────────
 
 
-async def test_get_config_by_id(
-    client: AsyncClient, temp_config: D.ConfigFile
-) -> None:
+async def test_get_config_by_id(client: AsyncClient, temp_config: D.ConfigFile) -> None:
     response = await client.get(f"{API}/config/{temp_config.id}")
     assert response.status_code == 200
     data = response.json()

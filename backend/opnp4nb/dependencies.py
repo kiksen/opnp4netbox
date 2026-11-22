@@ -28,7 +28,9 @@ async def require_allowed_ip(request: Request) -> None:
     ip = request.client.host if request.client else None
     ip_filter = getattr(request.app.state, "ip_filter", None)
     if ip_filter is None or not ip_filter.allows(ip):
-        logger.warning(f"IP filter: denied {request.method} {request.url.path} from {ip}")
+        logger.warning(
+            f"IP filter: denied {request.method} {request.url.path} from {ip}"
+        )
         raise HTTPException(status_code=403, detail="Forbidden")
 
 

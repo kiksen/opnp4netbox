@@ -33,14 +33,12 @@ def _load_ca_bundle(ca_pem: bytes) -> list[x509.Certificate]:
         return []
 
 
-def _is_issued_by_any(
-    cert: x509.Certificate, anchors: list[x509.Certificate]
-) -> bool:
+def _is_issued_by_any(cert: x509.Certificate, anchors: list[x509.Certificate]) -> bool:
     for anchor in anchors:
         try:
             cert.verify_directly_issued_by(anchor)
             return True
-        except (ValueError, TypeError, InvalidSignature):
+        except ValueError, TypeError, InvalidSignature:
             continue
     return False
 
@@ -100,7 +98,7 @@ def verify_device_auth(
             "".join(challenge_response_b64.split()), validate=True
         )
         cert = x509.load_pem_x509_certificate(cert_pem)
-    except (binascii.Error, ValueError):
+    except binascii.Error, ValueError:
         return "sudi-cert or challenge-response could not be decoded"
 
     if check_certificate_validity:

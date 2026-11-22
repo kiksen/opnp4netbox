@@ -17,7 +17,9 @@ console = Console()
 
 @app.command()
 def lookup(
-    ip: str = typer.Option(..., "--ip", help="IP-Adresse, die in NetBox aufgelöst wird"),
+    ip: str = typer.Option(
+        ..., "--ip", help="IP-Adresse, die in NetBox aufgelöst wird"
+    ),
 ):
     """Löst eine IP-Adresse gegen NetBox auf und gibt Site und Subnetz(e) aus."""
     asyncio.run(_lookup(ip))

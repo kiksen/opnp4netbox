@@ -126,9 +126,7 @@ async def test_device_version_status(db_session: AsyncSession):
         model_type="TEST-A",
         deviceinfo={"software_version": "17.6.1"},
     )
-    db_session.add_all(
-        [device, D.ModelType(name="TEST-A", firmware_version="17.9.4a")]
-    )
+    db_session.add_all([device, D.ModelType(name="TEST-A", firmware_version="17.9.4a")])
     await db_session.commit()
     try:
         await db_session.refresh(device)

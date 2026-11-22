@@ -98,7 +98,9 @@ def test_no_ca_bundle(pki):
 
 
 def test_serial_mismatch(pki):
-    r = _verify(pki, *_answer(pki), udi="PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_42")
+    r = _verify(
+        pki, *_answer(pki), udi="PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_42"
+    )
     assert "serial" in r
 
 
