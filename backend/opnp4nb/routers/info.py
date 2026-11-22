@@ -37,9 +37,7 @@ async def get_information(
 
     # Remove Tokens
     result["NETBOX"]["TOKEN"] = f"{config.NETBOX.TOKEN[0:3]}*******************"
-    result["LOCAL_TOKEN"]["SECRET"] = (
-        f"{config.LOCAL_TOKEN.SECRET[0]}*******************"
-    )
+    result["LOCAL_TOKEN"]["SECRET"] = "*" * 20 if config.LOCAL_TOKEN.SECRET else ""
 
     result["ENTRA"]["SECRET"] = "*" * 20 if config.ENTRA.SECRET else ""
 

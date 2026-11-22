@@ -63,7 +63,9 @@ Status: solved.
 
 ## Local secret per process
 
-The default `LOCAL_TOKEN.SECRET` is generated with `secrets.token_hex(32)` at every start. With several workers or after a restart, local tokens become invalid unless `LOCAL_TOKEN__SECRET` is set. This is a functional issue, not a security issue.
+Status: solved.
+
+The default `LOCAL_TOKEN.SECRET` was generated with `secrets.token_hex(32)` at every start, so local tokens became invalid after a restart and between workers. There is no default any more: the configuration check fails if `LOCAL_LOGIN` is on and `LOCAL_TOKEN__SECRET` is empty or shorter than 32 characters.
 
 ## Unhandled validation error
 

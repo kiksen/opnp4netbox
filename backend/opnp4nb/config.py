@@ -1,7 +1,6 @@
 # Most of this taken from Redowan Delowar's post on configurations with Pydantic
 # https://rednafi.github.io/digressions/python/2020/06/03/python-configs.html
 import logging
-import secrets
 import sys
 from pathlib import Path
 from typing import Any, Literal
@@ -170,8 +169,9 @@ def validate_config(settings: Settings) -> list[str]:
         and len(settings.LOCAL_TOKEN.SECRET) < MIN_LOCAL_SECRET_LENGTH
     ):
         errors.append(
-            f"LOCAL_TOKEN__SECRET must have at least {MIN_LOCAL_SECRET_LENGTH} "
-            "characters while LOCAL_LOGIN is on."
+            f"LOCAL_TOKEN__SECRET must be set to a random string of at least "
+            f"{MIN_LOCAL_SECRET_LENGTH} characters while LOCAL_LOGIN is on "
+            "(for example: openssl rand -hex 32)."
         )
 
     if settings.ENTRA_LOGIN:
@@ -313,8 +313,9 @@ class EntraTokenSettings(BaseModel):
 class LocalTokenSettings(BaseModel):
     ISS_LOCAL: str = "local_token"
     AUDIENCE: str = "local"
-    # set random string
-    SECRET: str = secrets.token_hex(32)
+    # no default on purpose: a random secret per start would invalidate local tokens
+    # on every restart and between workers, so it is required while LOCAL_LOGIN is on
+    SECRET: str = ""
     ALG: str = "HS256"
 
 

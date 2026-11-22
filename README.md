@@ -476,7 +476,7 @@ Host, user and password are not needed for `sqlite`.
 | ------------------- | ------------------------ | --------------------------------------------------------------------- |
 | `LOCAL_LOGIN`       | `true`                   | Enables the local login (frontend and API)                            |
 | `ENTRA_LOGIN`       | `true`                   | Enables the Entra ID login (frontend and API)                         |
-| `LOCAL_TOKEN__SECRET` | random at each start   | Secret used to sign local tokens, set it to keep sessions across restarts |
+| `LOCAL_TOKEN__SECRET` | empty, required        | Secret used to sign local tokens. Required while `LOCAL_LOGIN` is on, at least 32 characters, e.g. `openssl rand -hex 32` |
 | `LOCAL_TOKEN__ALG`  | `HS256`                  | Signing algorithm of local tokens                                     |
 | `LOCAL_TOKEN__ISS_LOCAL` | `local_token`       | Issuer of local tokens                                                |
 | `LOCAL_TOKEN__AUDIENCE` | `local`              | Audience of local tokens                                              |

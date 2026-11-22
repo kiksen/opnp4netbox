@@ -147,6 +147,20 @@ def test_short_local_secret_fails_config_check() -> None:
     assert any("LOCAL_TOKEN__SECRET" in e for e in validate_config(settings))
 
 
+def test_empty_local_secret_fails_config_check() -> None:
+    from opnp4nb.config import Settings, validate_config
+
+    settings = Settings(LOCAL_LOGIN=True, LOCAL_TOKEN={"SECRET": ""})
+    assert any("LOCAL_TOKEN__SECRET" in e for e in validate_config(settings))
+
+
+def test_empty_local_secret_is_fine_without_local_login() -> None:
+    from opnp4nb.config import Settings, validate_config
+
+    settings = Settings(LOCAL_LOGIN=False, LOCAL_TOKEN={"SECRET": ""})
+    assert not any("LOCAL_TOKEN__SECRET" in e for e in validate_config(settings))
+
+
 @pytest.mark.asyncio(loop_scope="session")
 async def test_config_json_uses_configured_scope(
     create_client: AsyncClient, monkeypatch: pytest.MonkeyPatch

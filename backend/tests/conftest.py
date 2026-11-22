@@ -1,4 +1,5 @@
 import logging
+import os
 import textwrap
 from collections.abc import AsyncGenerator
 
@@ -11,7 +12,13 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from opnp4nb import config as config
+# the secret has no default, tests must not depend on a developer .env
+os.environ.setdefault(
+    "LOCAL_TOKEN__SECRET",
+    "test-secret-for-local-tokens-0123456789-0123456789-0123456789",
+)
+
+from opnp4nb import config as config  # noqa: E402
 from opnp4nb import database as database
 from opnp4nb import dependencies as dependencies
 from opnp4nb.main import app
