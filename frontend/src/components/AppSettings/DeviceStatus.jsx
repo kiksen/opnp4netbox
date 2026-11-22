@@ -13,13 +13,11 @@ import {
   useGetMeQuery,
   useGetSitesQuery,
 } from "../../store/slices/apiSlice.jsx";
-import {
-  LIVENESS_COLORS,
-  parseTimestamp,
-} from "../AppDevices/Devices/liveness.js";
+import { parseTimestamp } from "../AppDevices/Devices/liveness.js";
 import ErrorMessage from "../Message/ErrorMessage.jsx";
 
 const ALL_SITES = "";
+const MINUTE_OPTIONS = [1, 5, 15, 60];
 
 function formatDateTime(value) {
   const date = parseTimestamp(value);
@@ -35,12 +33,10 @@ function formatDateTime(value) {
   return `${datePart} ${timePart}`;
 }
 
-function StatNumber({ label, value, color }) {
+function StatNumber({ label, value }) {
   return (
     <Box sx={{ minWidth: 110 }}>
-      <Typography variant="h4" sx={{ color }}>
-        {value}
-      </Typography>
+      <Typography variant="h4">{value}</Typography>
       <Typography variant="body2">{label}</Typography>
     </Box>
   );
@@ -48,6 +44,7 @@ function StatNumber({ label, value, color }) {
 
 function DeviceStatus() {
   const [siteSlug, setSiteSlug] = useState(null);
+  const [minutes, setMinutes] = useState(5);
 
   const { data: me } = useGetMeQuery();
   const { data: sites } = useGetSitesQuery();
@@ -57,7 +54,7 @@ function DeviceStatus() {
   const selected = siteSlug ?? (isAdmin ? ALL_SITES : sites?.[0]?.slug);
 
   const { data, error, isError, isFetching, refetch } = useGetDeviceStatsQuery(
-    selected,
+    { siteSlug: selected, minutes },
     {
       skip: !me || selected === undefined,
       pollingInterval: 60000,
@@ -97,6 +94,22 @@ function DeviceStatus() {
           </Select>
         </FormControl>
 
+        <FormControl size="small" sx={{ width: 140 }}>
+          <InputLabel id="status-minutes-label">Online within</InputLabel>
+          <Select
+            labelId="status-minutes-label"
+            label="Online within"
+            value={minutes}
+            onChange={(event) => setMinutes(event.target.value)}
+          >
+            {MINUTE_OPTIONS.map((option) => (
+              <MenuItem key={option} value={option}>
+                {option} min
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
         <IconButton
           aria-label="Refresh"
           onClick={refetch}
@@ -115,29 +128,19 @@ function DeviceStatus() {
       {data && (
         <>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-            <StatNumber
-              label="Online"
-              value={data.online}
-              color={LIVENESS_COLORS.ok}
-            />
-            <StatNumber
-              label="Late"
-              value={data.late}
-              color={LIVENESS_COLORS.late}
-            />
-            <StatNumber
-              label="Lost"
-              value={data.lost}
-              color={LIVENESS_COLORS.lost}
-            />
             <StatNumber label="Total" value={data.total} />
+            <StatNumber label={`Online (${minutes} min)`} value={data.online} />
+            <StatNumber
+              label={`Offline (${minutes} min)`}
+              value={data.total - data.online}
+            />
             <StatNumber label="In fast phase" value={data.fast_phase} />
           </Box>
 
           <Typography variant="body2" sx={{ mt: 3 }}>
-            Online: seen in the last 3 minutes. Late: 3 to 5 minutes ago. Lost:
-            more than 5 minutes ago. In fast phase: devices that recently had
-            work and call back every few seconds, they cause most of the load.
+            Online: devices seen in the selected time window. Offline: all
+            others. In fast phase: devices that recently had work and call back
+            every few seconds, they cause most of the load.
           </Typography>
         </>
       )}

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import constants as C
@@ -68,7 +68,8 @@ async def read_device_stats_for_site(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
     site_slug: str,
+    minutes: Annotated[int, Query(ge=1, le=1440)] = 5,
 ) -> P.DeviceStats:
     B.require_site_slug(site_slug, user)
     site_obj = await B.get_site(db, site_slug, detailed_message="get_site_stats")
-    return await dev.get_device_stats(db, site_obj)
+    return await dev.get_device_stats(db, minutes, site_obj)

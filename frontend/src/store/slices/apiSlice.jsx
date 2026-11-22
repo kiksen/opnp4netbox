@@ -140,10 +140,13 @@ export const pnpApi = createApi({
       }),
       invalidatesTags: ["Devices"],
     }),
-    // Device counts by last_seen: one site, or all sites (admin) without slug
+    // Device counts: one site, or all sites (admin) without slug. minutes is
+    // the window for "online" (seen in the last minutes).
     getDeviceStats: build.query({
-      query: (siteSlug) =>
-        siteSlug ? `/site/${siteSlug}/stats` : `/device/stats`,
+      query: ({ siteSlug, minutes }) =>
+        siteSlug
+          ? `/site/${siteSlug}/stats?minutes=${minutes}`
+          : `/device/stats?minutes=${minutes}`,
     }),
     // Flows the logged-on user may start (menu), see GET /flows
     getFlows: build.query({

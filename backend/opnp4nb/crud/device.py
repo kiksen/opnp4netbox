@@ -325,16 +325,16 @@ async def get_all_devices(session: AsyncSession) -> list[P.Device]:
 
 
 async def get_device_stats(
-    session: AsyncSession, site: D.Site | None = None
+    session: AsyncSession, minutes: int, site: D.Site | None = None
 ) -> P.DeviceStats:
     """
-    Count the devices of one site (or all sites) by the age of last_seen.
+    Count the devices of one site (or all sites): all, seen in the last `minutes`
+    minutes (online) and in the fast phase of the backoff.
     One sql query with counters, no device rows are loaded.
     No permission checking done!
     """
     now = datetime.now(timezone.utc)
-    late_before = now - timedelta(seconds=C.DEVICE_LATE_AFTER_SECONDS)
-    lost_before = now - timedelta(seconds=C.DEVICE_LOST_AFTER_SECONDS)
+    seen_after = now - timedelta(minutes=minutes)
     fast_after = now - timedelta(hours=config.BACKOFF_FAST_HOURS)
 
     def count_if(condition):
@@ -342,29 +342,20 @@ async def get_device_stats(
 
     query = select(
         func.count(D.Device.id),
-        count_if(D.Device.last_seen >= late_before),
-        count_if(
-            (D.Device.last_seen < late_before) & (D.Device.last_seen >= lost_before)
-        ),
-        count_if(D.Device.last_seen < lost_before),
+        count_if(D.Device.last_seen >= seen_after),
         count_if(func.coalesce(D.Device.idle_since, D.Device.first_seen) >= fast_after),
     )
     if site:
         query = query.where(D.Device.site_id == site.id)
 
-    total, online, late, lost, fast_phase = (await session.execute(query)).one()
+    total, online, fast_phase = (await session.execute(query)).one()
 
     # without backoff every device is answered with BYE and calls back quickly
     if not config.BACKOFF_ENABLE:
         fast_phase = total
 
     return P.DeviceStats(
-        total=total,
-        online=online,
-        late=late,
-        lost=lost,
-        fast_phase=fast_phase,
-        generated_at=now,
+        total=total, online=online, fast_phase=fast_phase, generated_at=now
     )
 
 

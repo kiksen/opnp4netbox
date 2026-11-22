@@ -41,10 +41,10 @@ async def stats_devices(db_session: AsyncSession) -> AsyncGenerator[D.Site, None
     site = await B.get_site(db_session, "dahn")
     minute, day = timedelta(minutes=1), timedelta(days=1)
     devices = [
-        _device("STATS1", 1 * minute, day),  # online, backoff slow phase
-        _device("STATS2", 4 * minute, 1 * minute),  # late, fast phase
-        _device("STATS3", 10 * minute, day),  # lost
-        _device("STATS4", 20 * minute, day),  # lost
+        _device("STATS1", 1 * minute, day),  # seen within 5 minutes, slow phase
+        _device("STATS2", 4 * minute, 1 * minute),  # seen within 5 minutes, fast phase
+        _device("STATS3", 10 * minute, day),  # seen within 15 minutes
+        _device("STATS4", 20 * minute, day),  # older
     ]
     for device in devices:
         device.site_id = site.id
@@ -63,13 +63,16 @@ async def test_stats_count_by_last_seen(
     monkeypatch.setattr(config, "BACKOFF_ENABLE", True)
     monkeypatch.setattr(config, "BACKOFF_FAST_HOURS", 3.0)
 
-    stats = await dev.get_device_stats(db_session, stats_devices)
+    five = await dev.get_device_stats(db_session, 5, stats_devices)
+    fifteen = await dev.get_device_stats(db_session, 15, stats_devices)
 
-    # the site may hold other test devices, the four counted ones are included
-    assert stats.total >= 4
-    assert stats.online >= 1 and stats.late >= 1 and stats.lost >= 2
-    assert stats.online + stats.late + stats.lost == stats.total
-    assert stats.fast_phase >= 1
+    # the site may hold other test devices, the four counted ones are included:
+    # seen 1, 4, 10 and 20 minutes ago, only STATS2 is in the fast phase
+    assert five.total >= 4
+    assert fifteen.online - five.online >= 1  # STATS3, 10 minutes ago
+    assert five.online >= 2  # STATS1 and STATS2
+    assert five.online <= five.total
+    assert five.fast_phase >= 1
 
 
 async def test_stats_fast_phase_is_total_without_backoff(
@@ -77,33 +80,38 @@ async def test_stats_fast_phase_is_total_without_backoff(
 ) -> None:
     monkeypatch.setattr(config, "BACKOFF_ENABLE", False)
 
-    stats = await dev.get_device_stats(db_session, stats_devices)
+    stats = await dev.get_device_stats(db_session, 5, stats_devices)
 
     assert stats.fast_phase == stats.total
 
 
-async def test_stats_of_empty_site(db_session: AsyncSession) -> None:
-    await db_session.execute(delete(D.Device).where(D.Device.model_type == "STATS"))
+async def test_stats_of_site_without_test_devices(db_session: AsyncSession) -> None:
     site = await B.get_site(db_session, "munich")
-    others = await dev.get_device_stats(db_session, site)
-    assert others.total == others.online + others.late + others.lost
+    stats = await dev.get_device_stats(db_session, 5, site)
+    assert stats.online <= stats.total
 
 
 async def test_endpoints_as_admin(client: AsyncClient, stats_devices: D.Site) -> None:
-    keys = {"total", "online", "late", "lost", "fast_phase", "generated_at"}
+    keys = {"total", "online", "fast_phase", "generated_at"}
 
     all_sites = await client.get(f"{API}/device/stats")
-    one_site = await client.get(f"{API}/site/{stats_devices.slug}/stats")
+    one_site = await client.get(f"{API}/site/{stats_devices.slug}/stats?minutes=60")
 
     assert all_sites.status_code == 200
     assert one_site.status_code == 200
     assert set(all_sites.json()) == keys
     assert set(one_site.json()) == keys
     assert all_sites.json()["total"] >= one_site.json()["total"] >= 4
+    assert one_site.json()["online"] >= 4  # all four test devices within 60 minutes
 
     generated_at = datetime.fromisoformat(all_sites.json()["generated_at"])
     assert generated_at.tzinfo is not None
     assert abs(datetime.now(timezone.utc) - generated_at) < timedelta(seconds=10)
+
+
+async def test_minutes_is_limited(client: AsyncClient) -> None:
+    assert (await client.get(f"{API}/device/stats?minutes=0")).status_code == 422
+    assert (await client.get(f"{API}/device/stats?minutes=100000")).status_code == 422
 
 
 async def test_endpoints_permissions(create_client: AsyncClient) -> None:

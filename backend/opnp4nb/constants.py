@@ -22,12 +22,6 @@ RE_UDI: re.Pattern[str] = re.compile(
 
 PNP_SERVICE_USER: str = "pnp-service"
 
-# Liveness of a device by the age of last_seen, same limits as the frontend
-# (frontend/src/components/AppDevices/Devices/liveness.js, DEFAULT_LIMITS).
-# This constants are only used for the config/status view
-DEVICE_LATE_AFTER_SECONDS: int = 3 * 60
-DEVICE_LOST_AFTER_SECONDS: int = 5 * 60
-
 # tolerated clock skew when verifying exp (and nbf) of JWTs
 TOKEN_LEEWAY_SECONDS: int = 30
 

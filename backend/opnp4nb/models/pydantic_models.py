@@ -78,15 +78,13 @@ class Site(BaseModelConfig):
 
 class DeviceStats(BaseModel):
     """
-    Counts of devices by the age of last_seen (online <= 3 min, late <= 5 min, else
-    lost) and the devices in the fast phase of the backoff (they call back every
-    few seconds, so they cause most of the load).
+    Number of devices, the devices seen in the last minutes (online) and the devices
+    in the fast phase of the backoff (they call back every few seconds, so they
+    cause most of the load).
     """
 
     total: int
     online: int
-    late: int
-    lost: int
     fast_phase: int
     # moment of the query (UTC), shows the user how old the numbers are
     generated_at: datetime

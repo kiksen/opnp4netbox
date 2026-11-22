@@ -44,16 +44,17 @@ async def read_item(
 @device.get(
     "/stats",
     summary="Get the device counts of all sites",
-    description="You need to be admin. Counts the devices by the age of last_seen "
-    "(online, late, lost) and the devices in the fast phase of the backoff.",
+    description="You need to be admin. Counts all devices, the devices seen in the "
+    "last minutes and the devices in the fast phase of the backoff.",
 )
 async def read_device_stats(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[D.User, Depends(authenticate_user)],
+    minutes: Annotated[int, Query(ge=1, le=1440)] = 5,
 ) -> P.DeviceStats:
 
     B.required_minimum_role(db, user, C.UserRoles.Admin, "get_device_stats")
-    return await dev.get_device_stats(db)
+    return await dev.get_device_stats(db, minutes)
 
 
 @device.delete("/bulk", status_code=200, summary="Delete several devices.")
