@@ -57,3 +57,18 @@ async def read_devices_for_site(
 ) -> list[P.Device]:
     B.require_site_slug(site_slug, user)
     return await dev.get_devices_for_siteSlug(db, site_slug)
+
+
+@site.get(
+    "/{site_slug}/stats",
+    summary="Get the device counts for a site",
+    description="Admin can read every site, a user only a site assigned to their profile.",
+)
+async def read_device_stats_for_site(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+    site_slug: str,
+) -> P.DeviceStats:
+    B.require_site_slug(site_slug, user)
+    site_obj = await B.get_site(db, site_slug, detailed_message="get_site_stats")
+    return await dev.get_device_stats(db, site_obj)

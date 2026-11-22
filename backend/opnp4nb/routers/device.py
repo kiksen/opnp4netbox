@@ -41,6 +41,21 @@ async def read_item(
     return liste
 
 
+@device.get(
+    "/stats",
+    summary="Get the device counts of all sites",
+    description="You need to be admin. Counts the devices by the age of last_seen "
+    "(online, late, lost) and the devices in the fast phase of the backoff.",
+)
+async def read_device_stats(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[D.User, Depends(authenticate_user)],
+) -> P.DeviceStats:
+
+    B.required_minimum_role(db, user, C.UserRoles.Admin, "get_device_stats")
+    return await dev.get_device_stats(db)
+
+
 @device.delete("/bulk", status_code=200, summary="Delete several devices.")
 async def delete_items(
     db: Annotated[AsyncSession, Depends(get_db)],

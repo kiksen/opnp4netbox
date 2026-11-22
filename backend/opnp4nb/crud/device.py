@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Sequence
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -322,6 +322,50 @@ async def get_all_devices(session: AsyncSession) -> list[P.Device]:
     devices = result.scalars().all()
 
     return [P.Device.model_validate(device) for device in devices]
+
+
+async def get_device_stats(
+    session: AsyncSession, site: D.Site | None = None
+) -> P.DeviceStats:
+    """
+    Count the devices of one site (or all sites) by the age of last_seen.
+    One sql query with counters, no device rows are loaded.
+    No permission checking done!
+    """
+    now = datetime.now(timezone.utc)
+    late_before = now - timedelta(seconds=C.DEVICE_LATE_AFTER_SECONDS)
+    lost_before = now - timedelta(seconds=C.DEVICE_LOST_AFTER_SECONDS)
+    fast_after = now - timedelta(hours=config.BACKOFF_FAST_HOURS)
+
+    def count_if(condition):
+        return func.coalesce(func.sum(case((condition, 1), else_=0)), 0)
+
+    query = select(
+        func.count(D.Device.id),
+        count_if(D.Device.last_seen >= late_before),
+        count_if(
+            (D.Device.last_seen < late_before) & (D.Device.last_seen >= lost_before)
+        ),
+        count_if(D.Device.last_seen < lost_before),
+        count_if(func.coalesce(D.Device.idle_since, D.Device.first_seen) >= fast_after),
+    )
+    if site:
+        query = query.where(D.Device.site_id == site.id)
+
+    total, online, late, lost, fast_phase = (await session.execute(query)).one()
+
+    # without backoff every device is answered with BYE and calls back quickly
+    if not config.BACKOFF_ENABLE:
+        fast_phase = total
+
+    return P.DeviceStats(
+        total=total,
+        online=online,
+        late=late,
+        lost=lost,
+        fast_phase=fast_phase,
+        generated_at=now,
+    )
 
 
 async def delete_device(db: AsyncSession, device: D.Device) -> D.Device:
