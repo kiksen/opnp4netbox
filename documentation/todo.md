@@ -70,3 +70,15 @@ The default `LOCAL_TOKEN.SECRET` was generated with `secrets.token_hex(32)` at e
 ## Unhandled validation error
 
 Status: solved. `verify_signature` now catches `ValidationError` together with `PyJWTError`.
+
+## New session id after the device authentication
+
+Status: open.
+
+Check that a new `sid` is issued after a successful `device-auth` (`handle_device_auth` in `backend/opnp4nb/pnp/work_response_handler.py`, `verify_device_auth` in `backend/opnp4nb/helper/sudi.py`). A `sid` taken before the authentication must be worthless afterwards (session fixation), see section 2 of `documentation/session-security-konzept.md`.
+
+## Remove the token-auth work
+
+Status: open.
+
+Remove `token-auth` (`urn:cisco:pnp:token-auth`) from the PnP flow: `C.PnpWork.TOKEN_AUTH` in `backend/opnp4nb/constants.py`, `handle_token_auth` in `backend/opnp4nb/pnp/work_response_handler.py`, the response model, the flow definitions in `backend/opnp4nb/models/flow_models.py`, the template, `backend/opnp4nb/crud/flow.py` and the frontend. Add an alembic migration if `TOKEN_AUTH` is stored in the database.
