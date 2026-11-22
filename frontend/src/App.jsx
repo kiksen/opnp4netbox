@@ -5,13 +5,14 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useSelector } from "react-redux";
-import { Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import GitHubIcon from "./assets/GitHub_Invertocat_Black.svg?react";
 import AppConfigs from "./components/AppConfigs/AppConfigs.jsx";
 import AppDevices from "./components/AppDevices/AppDevices.jsx";
 import AppLogs from "./components/AppLogs/AppLogs.jsx";
 import AppSettings from "./components/AppSettings/AppSettings.jsx";
+import AppStatus from "./components/AppStatus/AppStatus.jsx";
 import AppUsers from "./components/AppUsers/AppUsers.jsx";
 import AccessPending from "./components/Auth/AccessPending.jsx";
 import Login from "./components/Login/login.jsx";
@@ -126,6 +127,14 @@ function MainLayout() {
   );
 }
 
+// Only for admins, everybody else is sent to the devices. The backend checks the
+// role as well, this only avoids a page full of 403 messages.
+function AdminOnly({ children }) {
+  const { data: me } = useGetMeQuery();
+  if (me?.role?.role !== "Admin") return <Navigate to="/" replace />;
+  return children;
+}
+
 function App() {
   return (
     <Routes>
@@ -134,6 +143,14 @@ function App() {
         <Route path="/logs" element={<AppLogs />} />
         <Route path="/users" element={<AppUsers />} />
         <Route path="/configs" element={<AppConfigs />} />
+        <Route
+          path="/status"
+          element={
+            <AdminOnly>
+              <AppStatus />
+            </AdminOnly>
+          }
+        />
         <Route path="/settings" element={<AppSettings />} />
         <Route path="*" element={<AppDevices />} />
       </Route>

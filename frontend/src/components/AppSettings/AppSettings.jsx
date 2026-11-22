@@ -3,7 +3,6 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import { useState } from "react";
 
-import DeviceStatus from "./DeviceStatus.jsx";
 import DeviceTypes from "./DeviceTypes.jsx";
 import FindButton from "./FindButton.jsx";
 import FullConfig from "./FullConfig.jsx";
@@ -35,7 +34,6 @@ function AppSettings() {
         <Tab label="Device Types" />
         <Tab label="Certs" />
         <Tab label="IP Filter" />
-        <Tab label="Status" />
       </Tabs>
 
       <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
@@ -49,7 +47,6 @@ function AppSettings() {
         {tab === 2 && <DeviceTypes />}
         {tab === 3 && <TrustedCas />}
         {tab === 4 && <IpFilter />}
-        {tab === 5 && <DeviceStatus />}
       </Box>
     </Box>
   );

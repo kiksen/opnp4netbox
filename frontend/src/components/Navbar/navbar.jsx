@@ -2,6 +2,7 @@ import { useIsAuthenticated } from "@azure/msal-react";
 import ArticleIcon from "@mui/icons-material/Article";
 import DescriptionIcon from "@mui/icons-material/Description";
 import LogoutIcon from "@mui/icons-material/Logout";
+import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import PeopleIcon from "@mui/icons-material/People";
 import RouterIcon from "@mui/icons-material/Router";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -79,6 +80,15 @@ const Navbar = () => {
           to="/configs"
           icon={<ArticleIcon />}
         />
+        {logged_on_user?.role?.role === "Admin" && (
+          <BottomNavigationAction
+            label="Status"
+            value="/status"
+            component={Link}
+            to="/status"
+            icon={<MonitorHeartIcon />}
+          />
+        )}
         <BottomNavigationAction
           label="Logs"
           value="/logs"
