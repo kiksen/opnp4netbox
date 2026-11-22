@@ -86,7 +86,15 @@ const AddEntraUser = () => {
   };
 
   return (
-    <Box sx={{ pt: 2, display: "flex", flexDirection: "column", minHeight: 0 }}>
+    <Box
+      sx={{
+        pt: 2,
+        px: 1,
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
+      }}
+    >
       <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
         <FormControl sx={{ width: "25ch" }}>
           <InputLabel id="entra-group-label">Group</InputLabel>
