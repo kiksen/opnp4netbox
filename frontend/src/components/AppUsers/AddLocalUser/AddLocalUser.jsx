@@ -81,7 +81,7 @@ const AddLocalUser = () => {
 
   return (
     <>
-      <Box sx={{ pt: 2 }}>
+      <Box>
         <Box>
           <FormControl sx={{ m: 1, width: "25ch" }} variant="outlined">
             <InputLabel id="new-user-role-label">Permission</InputLabel>

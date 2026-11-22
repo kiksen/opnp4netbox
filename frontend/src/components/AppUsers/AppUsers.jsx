@@ -77,9 +77,21 @@ function AppUsers() {
         </Box>
       )}
 
-      {tab === 1 && <AddLocalUser />}
-
-      {tab === 2 && <AddEntraUser />}
+      {tab !== 0 && (
+        <Box
+          sx={{
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 2,
+            overflow: "auto",
+            m: 2,
+            p: 2,
+          }}
+        >
+          {tab === 1 && <AddLocalUser />}
+          {tab === 2 && <AddEntraUser />}
+        </Box>
+      )}
     </Box>
   );
 }
