@@ -220,6 +220,16 @@ For this reason opnp4netbox does **not** check the validity period of the device
 
 Docker is the easiest way to test opnp4netbox.
 
+### Use the published container
+
+Release images are published to the GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/kiksen/opnp4netbox:latest
+```
+
+Pin a version tag such as `ghcr.io/kiksen/opnp4netbox:1.2.3` for reproducible deployments.
+
 ### Build the container
 
 ```bash

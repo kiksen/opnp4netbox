@@ -1,6 +1,6 @@
 services:
   app:
-    image: opnp4netbox:latest
+    image: ghcr.io/kiksen/opnp4netbox:latest
     ports:
       - "8000:8000"
     env_file:

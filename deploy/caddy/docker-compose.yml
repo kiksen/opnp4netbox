@@ -1,6 +1,6 @@
 services:
   app:
-    image: opnp4netbox:latest
+    image: ghcr.io/kiksen/opnp4netbox:latest
     env_file:
       - ../../backend/opnp4nb/.env
     volumes:
