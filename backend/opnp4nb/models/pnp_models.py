@@ -431,6 +431,25 @@ class PnpTopologyResponse(PnpResponse):
         return [value]
 
 
+class PnpDialogueLog(BaseModel):
+    """
+    One entry of execLog: the command (or the reply of a dialogue) that was sent and
+    the output the device returned for it.
+    """
+
+    sent: str = ""
+    received_text: str = Field(
+        validation_alias=AliasPath("received", "text"),
+        default="",
+    )
+
+    # an empty <sent> or <text> element is None
+    @field_validator("sent", "received_text", mode="before")
+    @classmethod
+    def none_to_empty(cls, value: str | None):
+        return "" if value is None else value
+
+
 class PnpExecResponse(PnpResponse):
     response_urn_discriminator: Literal[C.URN.EXEC] = C.URN.EXEC
 
@@ -444,22 +463,32 @@ class PnpExecResponse(PnpResponse):
         default=None,
     )
 
-    exec_send: str = Field(
-        validation_alias=AliasPath("pnp", "response", "execLog", "dialogueLog", "sent"),
-        default="",
-    )
-    received_text: str = Field(
-        validation_alias=AliasPath(
-            "pnp", "response", "execLog", "dialogueLog", "received", "text"
-        ),
-        default="",
+    # One entry for the command and one for every reply of a dialogue. xmltodict gives
+    # a dict for a single entry and a list for several.
+    dialogue_log: list[PnpDialogueLog] = Field(
+        validation_alias=AliasPath("pnp", "response", "execLog", "dialogueLog"),
+        default_factory=list,
     )
 
-    # if there is an error "text" might be none
-    @field_validator("received_text", mode="before")
+    @field_validator("dialogue_log", mode="before")
     @classmethod
-    def none_to_empty(cls, value: str | None):
-        return "" if value is None else value
+    def ensure_list(cls, value: Any) -> list[Any]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return value
+        return [value]
+
+    @property
+    def exec_send(self) -> str:
+        """The command (the first entry), the replies of a dialogue are not included."""
+        return self.dialogue_log[0].sent if self.dialogue_log else ""
+
+    @property
+    def received_text(self) -> str:
+        """The output of all entries in the order they were received."""
+        texts = [entry.received_text for entry in self.dialogue_log]
+        return "\n".join(text for text in texts if text)
 
 
 class PnpImageResponse(PnpResponse):

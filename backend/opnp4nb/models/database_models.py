@@ -356,8 +356,10 @@ class FlowEntry(Base):
     # Reihenfolge im Flow (aufsteigend)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
 
+    # length: without it the column is as long as the longest name at creation, and a
+    # new work with a longer name needs a migration (INSTALL_REMOVE_INACTIVE did)
     work: Mapped[C.PnpWork] = mapped_column(
-        Enum(C.PnpWork, native_enum=False), nullable=False
+        Enum(C.PnpWork, native_enum=False, length=50), nullable=False
     )
     status: Mapped[C.FlowStatus] = mapped_column(
         Enum(C.FlowStatus, native_enum=False),

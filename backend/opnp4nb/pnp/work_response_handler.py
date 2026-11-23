@@ -9,6 +9,14 @@ from ..crud import system_log as system_log
 from ..crud import trusted_ca as TC
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
+from ..helper.install_remove import (
+    has_prompt,
+    install_succeeded,
+    nothing_to_clean,
+    parse_deleted_files,
+    parse_files_to_delete,
+    refused_as_non_interactive,
+)
 from ..helper.stack_prio import plan_stack_prio
 from ..helper.sudi import verify_device_auth
 from ..helper.trustpoints import parse_trustpoints
@@ -246,6 +254,42 @@ async def queue_default_config(ctx: WorkContext[PnpExecResponse]) -> None:
     await ctx.db.commit()
 
 
+def describe_install_remove_inactive(response: PnpExecResponse) -> str:
+    """
+    Log message for 'install remove inactive'. The device asks only if there is
+    something to remove ("Nothing to clean" otherwise). The reply of the dialogue is
+    the second entry of the log, the deleted files are confirmed one by one.
+    """
+    text = response.received_text
+    command = "'install remove inactive'"
+
+    if refused_as_non_interactive(text):
+        return f"Device refused {command}: interactive command in a non-interactive context, the request needs the dialogue"
+
+    if nothing_to_clean(text):
+        return f"Device has no inactive files to remove ({command})"
+
+    if not has_prompt(text):
+        return (
+            f"Device did not ask to remove files and found nothing to clean ({command})"
+        )
+
+    announced = len(parse_files_to_delete(text))
+    if len(response.dialogue_log) < 2:
+        return (
+            f"Device asked to remove {announced} inactive file(s), but the question "
+            f"was not answered ({command})"
+        )
+
+    deleted = len(parse_deleted_files(text))
+    if install_succeeded(text):
+        return f"Device removed {deleted} inactive file(s) ({command})"
+    return (
+        f"Device was told to remove {announced} inactive file(s) and deleted {deleted}, "
+        f"but did not report success ({command})"
+    )
+
+
 async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
 
     pnp_response = ctx.data
@@ -299,6 +343,9 @@ async def handle_exec(ctx: WorkContext[PnpExecResponse]) -> None:
         await add_exec_result(ctx.db, ctx.device, ctx.data)
         if "startup-config is not present" in ctx.data.received_text:
             await queue_default_config(ctx)
+    elif ctx.device.work == C.PnpWork.INSTALL_REMOVE_INACTIVE:
+        message = describe_install_remove_inactive(ctx.data)
+        await add_exec_result(ctx.db, ctx.device, ctx.data)
     else:
         message = f"Device delivered exec content ({ctx.device.work}): {ctx.data.received_text} (Command: {ctx.data.exec_send})"
 

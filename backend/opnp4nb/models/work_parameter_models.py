@@ -192,6 +192,14 @@ class WorkShowLogParameter(BaseModelConfig):
     work: Literal[C.PnpWork.SHOW_LOG] = C.PnpWork.SHOW_LOG
 
 
+class WorkInstallRemoveInactiveParameter(BaseModelConfig):
+    """
+    Parameters needed for 'install remove inactive' (fixed command and dialogue)
+    """
+
+    work: Literal[C.PnpWork.INSTALL_REMOVE_INACTIVE] = C.PnpWork.INSTALL_REMOVE_INACTIVE
+
+
 class WorkCertInstallParameter(BaseModelConfig):
     """
     Parameters needed for certificate install work (label/uri come from config)
@@ -231,6 +239,7 @@ WorkParameters = Annotated[
     | WorkShowStartupParameter
     | WorkShowLogParameter
     | WorkSetStackPrioParameter
+    | WorkInstallRemoveInactiveParameter
     | WorkCertInstallParameter
     | WorkCertRemoveParameter,
     Field(discriminator="work"),

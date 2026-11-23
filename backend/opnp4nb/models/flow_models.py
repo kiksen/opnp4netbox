@@ -27,6 +27,7 @@ class FlowName(StrEnum):
     SHOW_STARTUP = "SHOW_STARTUP"
     SHOW_LOG = "SHOW_LOG"
     STACK_PRIO = "STACK_PRIO"
+    INSTALL_REMOVE_INACTIVE = "INSTALL_REMOVE_INACTIVE"
     CERT_INSTALL = "CERT_INSTALL"
     CERT_REMOVE = "CERT_REMOVE"
 
@@ -228,6 +229,15 @@ FLOWS: dict[FlowName, FlowDef] = {
         min_role=C.UserRoles.Updater,
         group=FlowGroup.IMAGE,
         order=1,
+    ),
+    FlowName.INSTALL_REMOVE_INACTIVE: FlowDef(
+        label="Remove inactive software",
+        description="Delete the inactive packages of the device ('install remove inactive'). The files are removed for good.",
+        steps=(C.PnpWork.INSTALL_REMOVE_INACTIVE,),
+        min_role=C.UserRoles.Updater,
+        group=FlowGroup.IMAGE,
+        order=2,
+        needs_netbox=False,
     ),
     # --- FACTS ---
     FlowName.DEVICEINFO: FlowDef(

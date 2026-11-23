@@ -84,6 +84,7 @@ class PnpWork(StrEnum):
     SHOW_STARTUP = "SHOW_STARTUP"
     SHOW_LOG = "SHOW_LOG"
     SET_STACK_PRIO = "SET_STACK_PRIO"
+    INSTALL_REMOVE_INACTIVE = "INSTALL_REMOVE_INACTIVE"
 
 
 class FlowStatus(StrEnum):

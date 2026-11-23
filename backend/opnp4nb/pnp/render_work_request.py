@@ -50,6 +50,7 @@ async def render_jinja_template(
         C.PnpWork.SHOW_STARTUP: "exec.xml",
         C.PnpWork.SHOW_LOG: "exec.xml",
         C.PnpWork.SET_STACK_PRIO: "exec.xml",
+        C.PnpWork.INSTALL_REMOVE_INACTIVE: "exec.xml",
         C.PnpWork.TOKEN_AUTH: "token_auth.xml",
         C.PnpWork.DEVICE_AUTH: "device_auth.xml",
         C.PnpWork.CERT_INSTALL: "certificate_install.xml",
@@ -312,6 +313,41 @@ async def render_set_stack_prio(ctx: WorkContext[PnpWorkRequest]) -> Response:
     return await render_jinja_template(C.PnpWork.SET_STACK_PRIO, jinja_data)
 
 
+# The command is interactive, so the dialogue is required: without it the device
+# answers "% Interactive command cannot execute in non-interactive context" at once
+# (with success="1") and does nothing. It asks "Do you want to remove the above
+# files? [y/n]" only if there is something to remove.
+#
+# The first try expected "remove the above files". The device did not answer, nothing
+# was deleted and the command ended after about 2 minutes (the question timed out).
+# The prompt is "[y/n]" now. The reply is a plain "y": the prompt reads one character
+# and needs no Enter (checked on the console). If the device does need it, the reply
+# is "y" plus a newline.
+# The install took 55 seconds to 2 minutes on a C9200CX, so the limit is 120 seconds.
+INSTALL_REMOVE_INACTIVE_COMMAND = "install remove inactive y"
+INSTALL_REMOVE_INACTIVE_DIALOGUES: list[dict[str, Any]] = [
+    {
+        # "expect": "[y/n]",
+        "expect": "y/n",
+        "match": "embedded",
+        # "match": "trailing",
+        # "case_sensitive": False,
+        "reply": "y",
+    }
+]
+INSTALL_REMOVE_INACTIVE_MAX_WAIT = "PT120S"
+
+
+async def render_install_remove_inactive(
+    ctx: WorkContext[PnpWorkRequest],
+) -> Response:
+    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data["command"] = INSTALL_REMOVE_INACTIVE_COMMAND
+    # jinja_data["dialogues"] = INSTALL_REMOVE_INACTIVE_DIALOGUES
+    jinja_data["max_wait"] = INSTALL_REMOVE_INACTIVE_MAX_WAIT
+    return await render_jinja_template(C.PnpWork.INSTALL_REMOVE_INACTIVE, jinja_data)
+
+
 async def render_cert_install(ctx: WorkContext[PnpWorkRequest]) -> Response:
     jinja_data: dict[str, Any] = ctx.data.get_pnp_info
     jinja_data.update(
@@ -362,6 +398,7 @@ async def render_work(
         C.PnpWork.SHOW_STARTUP: render_show_startup,
         C.PnpWork.SHOW_LOG: render_show_log,
         C.PnpWork.SET_STACK_PRIO: render_set_stack_prio,
+        C.PnpWork.INSTALL_REMOVE_INACTIVE: render_install_remove_inactive,
         C.PnpWork.TOKEN_AUTH: render_token_auth,
         C.PnpWork.DEVICE_AUTH: render_device_auth,
         C.PnpWork.CERT_INSTALL: render_cert_install,
