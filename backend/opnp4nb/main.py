@@ -33,6 +33,7 @@ from .routers.pnp import pnp
 from .routers.pnp_ip_filter import pnp_ip_filter
 from .routers.roles import roles
 from .routers.site import site
+from .routers.site_assignment import site_assignment
 from .routers.trusted_ca import trusted_ca
 from .routers.user import user
 
@@ -64,12 +65,10 @@ async def lifespan(app: FastAPI):
     async with AsyncNetboxCustom(config.NETBOX.ENDPOINT, config.NETBOX.TOKEN) as nb:
         app.state.nb = nb
         app.state.ip_filter = IpFilter()
-        app.state.ip_filter.filters = list(config.PNP_PREFIX_FILTER)
+        app.state.ip_filter.filters = list(config.PNP_IP_FILTER)
         if config.PNP_IP_FILTER_ENABLE:
             try:
-                await app.state.ip_filter.load(
-                    NetBoxAdapter(nb), config.PNP_PREFIX_FILTER
-                )
+                await app.state.ip_filter.load(NetBoxAdapter(nb), config.PNP_IP_FILTER)
             except Exception as e:
                 logger.warning(f"Could not load the pnp ip filter from netbox: {e}")
         try:
@@ -197,6 +196,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(config_file)
     api_v1.include_router(trusted_ca)
     api_v1.include_router(pnp_ip_filter)
+    api_v1.include_router(site_assignment)
     application.include_router(api_v1)
 
     # mount /pnp xml endpoint

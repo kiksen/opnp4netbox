@@ -79,6 +79,7 @@ class IpFilter:
         self.exclude: list[FilterEntry] = []
         self.loaded_at: datetime | None = None
         self.filters: list[dict[str, Any]] = []
+        self.errors: list[P.SiteAssignmentError] = []
 
     @property
     def loaded(self) -> bool:
@@ -93,6 +94,7 @@ class IpFilter:
         """
         include: list[FilterEntry] = []
         exclude: list[FilterEntry] = []
+        errors: list[P.SiteAssignmentError] = []
 
         for entry in filters:
             api_filter = {k: v for k, v in entry.items() if k != "exclude"}
@@ -101,6 +103,11 @@ class IpFilter:
                 prefixes = await nb.get_prefixes(api_filter)
             except Exception as e:
                 logger.warning(f"IP filter: prefix lookup {api_filter} failed: {e}")
+                errors.append(
+                    P.SiteAssignmentError(
+                        filter=api_filter, message=getattr(e, "message", str(e))
+                    )
+                )
                 continue
             for prefix in prefixes:
                 try:
@@ -112,6 +119,7 @@ class IpFilter:
 
         self.include = include
         self.exclude = exclude
+        self.errors = errors
         self.filters = list(filters)
         self.loaded_at = datetime.now(timezone.utc)
         logger.info(

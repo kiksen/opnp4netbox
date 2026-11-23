@@ -68,6 +68,7 @@ A new device that boots with a PnP profile contacts opnp4netbox and is provision
 - Local users and Microsoft Entra ID authentication.
 - Five roles from `Reloader` to `Admin`, see [Permissions](#permissions).
 - Optional IP filter: only devices that connect from known NetBox prefixes are served.
+- Site Assignment tab in the settings: shows which prefixes matched by `NETBOX__SITE_PREFIX_FILTER` have no site scope in NetBox.
 
 For deployment you need a database (MySQL or PostgreSQL) and one Docker container. You can run opnp4netbox without NetBox, but then you can only deploy stored configurations and no NetBox rendered configuration.
 
@@ -339,7 +340,7 @@ Each device that connects to opnp4nb uses an IP address. This IP address is look
 
 How it works:
 
-1. opnp4nb queries NetBox's prefixes for the prefix that contains the device's IP address, optionally narrowed down by `NETBOX__PREFIX_API_FILTER`.
+1. opnp4nb queries NetBox's prefixes for the prefix that contains the device's IP address, optionally narrowed down by `NETBOX__SITE_PREFIX_FILTER`. The Site Assignment tab in the settings lists the prefixes matching this filter and shows which of them have no site scope.
 2. The matching prefix must have a **site** assigned as its scope. If it doesn't (e.g. it's scoped to a region instead), the lookup is treated as failed.
 3. If exactly one matching prefix is found, its site is used for the new device.
 4. If NetBox is unreachable, no prefix matches at all, or the matching prefix has no site scope, opnp4nb falls back to `NETBOX__DEFAULT_SITE_SLUG`.
@@ -349,13 +350,13 @@ How it works:
 8. For stacks: site determination only happens once per device, based on the IP address the stack connects with. All stack members are then created in that same site. There is no per-member lookup.
 
 ```
-NETBOX__PREFIX_API_FILTER={}
-e.g. NETBOX__PREFIX_API_FILTER={"role": "network-management"}
+NETBOX__SITE_PREFIX_FILTER={}
+e.g. NETBOX__SITE_PREFIX_FILTER={"role": "network-management"}
 
 NETBOX__DEFAULT_SITE_SLUG=dahn
 ```
 
-- `NETBOX__PREFIX_API_FILTER` (default `{}`): JSON object passed as an additional filter when looking up prefixes, on top of the IP match. Use it to narrow down the result to a single, unambiguous prefix (e.g. by role, tenant, etc.).
+- `NETBOX__SITE_PREFIX_FILTER` (default `{}`): JSON object passed as an additional filter when looking up prefixes, on top of the IP match. Use it to narrow down the result to a single, unambiguous prefix (e.g. by role, tenant, etc.).
 - `NETBOX__DEFAULT_SITE_SLUG` (default `dahn`): fallback site slug used whenever the IP lookup doesn't resolve to exactly one site-scoped prefix. Leave it empty to make an unresolved lookup a hard failure instead of falling back.
 
 ### Entra ID app registration
@@ -516,7 +517,7 @@ Host, user and password are not needed for `sqlite`.
 | --------------------------------- | -------------------------- | ------------------------------------------------------------------- |
 | `NETBOX__ENDPOINT`                | `http://localhost:1234`    | URL of NetBox                                                       |
 | `NETBOX__TOKEN`                   | `netbox-secret-token`      | NetBox API token with write access to devices                       |
-| `NETBOX__PREFIX_API_FILTER`       | `{}`                       | JSON filter that narrows down the prefix lookup for the site        |
+| `NETBOX__SITE_PREFIX_FILTER`      | `{}`                       | JSON filter that narrows down the prefix lookup for the site        |
 | `NETBOX__DEFAULT_SITE_SLUG`       | `dahn`                     | Fallback site slug when the IP lookup finds no site                 |
 | `NETBOX__DEVICE_CREATION_DEFAULTS`| `{"config_template_id": 6}`| JSON with default values for devices created in NetBox              |
 | `NETBOX__DEVICE_ROLE_SLUG`        | `access`                   | Slug of the device role for new devices                             |
@@ -530,7 +531,7 @@ Host, user and password are not needed for `sqlite`.
 | `PNP_USER`                | `test`                                | User sent in the `<pnp>` element, only if the device requires authentication |
 | `PNP_PASSWORD`            | `test`                                | Password sent in the `<pnp>` element                                        |
 | `PNP_IP_FILTER_ENABLE`    | `false`                               | Only serve devices whose IP is inside the NetBox prefixes of the filter     |
-| `PNP_PREFIX_FILTER`       | network-management and access roles   | JSON list of NetBox prefix filters, an entry with `"exclude": true` is subtracted |
+| `PNP_IP_FILTER`           | network-management and access roles   | JSON list of NetBox prefix filters, an entry with `"exclude": true` is subtracted |
 | `DEFAULT_SEND_DEFAULT_CONFIG` | `false`                           | Send a default configuration to new devices without a startup config        |
 | `DEFAULT_DEVICE_NAMES`    | `["router","switch"]`                 | Factory default host names, devices with these names are renamed in NetBox  |
 | `IMAGE_SERVER`            | `ftp://test:test@192.168.178.33/`     | Server the devices download software images from (ftp, tftp, sftp, scp, http, https) |

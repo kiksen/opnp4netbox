@@ -30,7 +30,7 @@ async def _lookup(ip: str) -> None:
         try:
             result = await nb.lookup_site_by_ip_full(
                 device_ip=ip,
-                api_filter=config.NETBOX.PREFIX_API_FILTER or None,
+                api_filter=config.NETBOX.SITE_PREFIX_FILTER or None,
             )
             console.print(f"[bold]IP:[/bold]     {ip}")
             console.print(f"[bold]Site:[/bold]   {result.site_slug}")

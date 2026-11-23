@@ -7,6 +7,7 @@ import DeviceTypes from "./DeviceTypes.jsx";
 import FindButton from "./FindButton.jsx";
 import FullConfig from "./FullConfig.jsx";
 import IpFilter from "./IpFilter.jsx";
+import SiteAssignment from "./SiteAssignment.jsx";
 import SyncButton from "./SyncButton.jsx";
 import TrustedCas from "./TrustedCas.jsx";
 
@@ -34,6 +35,7 @@ function AppSettings() {
         <Tab label="Device Types" />
         <Tab label="Certs" />
         <Tab label="IP Filter" />
+        <Tab label="Site Assignment" />
       </Tabs>
 
       <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
@@ -47,6 +49,7 @@ function AppSettings() {
         {tab === 2 && <DeviceTypes />}
         {tab === 3 && <TrustedCas />}
         {tab === 4 && <IpFilter />}
+        {tab === 5 && <SiteAssignment />}
       </Box>
     </Box>
   );

@@ -104,6 +104,7 @@ export const pnpApi = createApi({
     "TrustedCas",
     "DeviceTypes",
     "PnpIpFilter",
+    "SiteAssignment",
   ],
 
   endpoints: (build) => ({
@@ -368,6 +369,10 @@ export const pnpApi = createApi({
       query: () => `/pnp-ip-filter`,
       providesTags: ["PnpIpFilter"],
     }),
+    getSiteAssignment: build.query({
+      query: () => "/site-assignment",
+      providesTags: ["SiteAssignment"],
+    }),
   }), // endpoints
 }); // createApi
 
@@ -415,4 +420,5 @@ export const {
   useGetTrustedCasQuery,
   useCreateTrustedCasMutation,
   useGetPnpIpFilterQuery,
+  useGetSiteAssignmentQuery,
 } = pnpApi;

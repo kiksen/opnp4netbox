@@ -23,10 +23,10 @@ async def determine_netbox_scope(ctx: WorkContext[PnpWorkRequest]) -> None:
     site_slug = ""
     try:
         print(
-            f">>> find_site_for_ip_full IP='{ctx.device.ip_address}' filter={config.NETBOX.PREFIX_API_FILTER}"
+            f">>> find_site_for_ip_full IP='{ctx.device.ip_address}' filter={config.NETBOX.SITE_PREFIX_FILTER}"
         )
         site_slug, subnet = await ctx.nb.find_site_for_ip_full(
-            ctx.device.ip_address, config.NETBOX.PREFIX_API_FILTER
+            ctx.device.ip_address, config.NETBOX.SITE_PREFIX_FILTER
         )
 
         message = MSG.PNP.SITE_FOUND.format(

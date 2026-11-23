@@ -195,10 +195,10 @@ def validate_config(settings: Settings) -> list[str]:
         )
 
     if settings.PNP_IP_FILTER_ENABLE:
-        includes = [f for f in settings.PNP_PREFIX_FILTER if not f.get("exclude")]
+        includes = [f for f in settings.PNP_IP_FILTER if not f.get("exclude")]
         if not includes:
             errors.append(
-                "PNP_PREFIX_FILTER needs at least one include filter "
+                "PNP_IP_FILTER needs at least one include filter "
                 "while PNP_IP_FILTER_ENABLE is on."
             )
 
@@ -328,9 +328,9 @@ class Netbox(BaseModel):
     # target software version of the model_type (optional field)
     CF_FIRMWARE_VERSION: str = "firmware_version"
 
-    # Site Assignment parameters!
-    # used to determin the prefix of the device and later of the site!
-    PREFIX_API_FILTER: dict[str, Any] = {}  # {"role": "network-management"}
+    # Extra netbox filter for the site lookup: the prefix that contains the device ip
+    # is searched among the prefixes matching this filter, its dcim.site scope is the site.
+    SITE_PREFIX_FILTER: dict[str, Any] = {}  # {"role": "network-management"}
 
     # if the IP lookup didn't work the default site will be used.
     # This is the slug which needs to be found in the database!
@@ -405,13 +405,14 @@ class Settings(BaseSettings):
     DEFAULT_DEVICE_NAMES: list[str] = ["router", "switch"]
 
     # IP filter on /pnp/: only sender IPs inside the netbox prefixes are served (403 otherwise).
-    # PNP_PREFIX_FILTER is a list of netbox prefix api filters, loaded once at startup.
+    # PNP_IP_FILTER is a list of netbox prefix api filters, loaded once at startup.
     # The result is the union of all filters, an entry with "exclude": true is subtracted.
     # e.g. [{"role": "network-management"}, {"tenant": "lab", "exclude": true}]
     PNP_IP_FILTER_ENABLE: bool = False
-    PNP_PREFIX_FILTER: list[dict[str, Any]] = [
+    PNP_IP_FILTER: list[dict[str, Any]] = [
         {"role": "network-management", "exclude": False},
         {"role": "access"},
+        {"role": "accessx", "exclude": True},
     ]
 
     # Backoff for idle devices: after every activity (new device, work done) a device

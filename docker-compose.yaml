@@ -37,11 +37,11 @@ services:
       # Name des Custom Fields für den Firmware-Dateinamen im NetBox-Gerät
       NETBOX__CF_FIRMWARE_FILENAME: firmware_filename
 
-      # JSON-Filter für Prefix-Lookup zur Site-Bestimmung
+      # JSON filter for the prefix lookup that determines the site
       # e.g. '{"role": "network-management"}'
-      NETBOX__PREFIX_API_FILTER: '{"role": "network-management"}'
+      NETBOX__SITE_PREFIX_FILTER: '{"role": "network-management"}'
 
-      # Fallback-Site, wenn IP-basierter Lookup fehlschlägt
+      # Fallback site if the IP based lookup fails
       NETBOX__DEFAULT_SITE_SLUG: default
 
       # JSON-Body für neue Geräte in NetBox (z. B. Config-Template-ID)

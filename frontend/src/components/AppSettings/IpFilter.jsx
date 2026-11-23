@@ -10,21 +10,9 @@ import Typography from "@mui/material/Typography";
 
 import { useGetPnpIpFilterQuery } from "../../store/slices/apiSlice";
 import ErrorMessage from "../Message/ErrorMessage.jsx";
+import { toYaml } from "./toYaml.js";
 
 const EMPTY = "–";
-
-const yamlValue = (v) =>
-  typeof v === "string" && /^[\w./-]+$/.test(v) ? v : JSON.stringify(v);
-
-// NetBox filters are flat (key: scalar or list), so a tiny renderer is enough
-const toYaml = (filters) =>
-  filters
-    .map((f) =>
-      Object.entries(f)
-        .map(([k, v], i) => `${i === 0 ? "- " : "  "}${k}: ${yamlValue(v)}`)
-        .join("\n"),
-    )
-    .join("\n");
 
 function IpFilter() {
   const { data, error, isError, isLoading } = useGetPnpIpFilterQuery();

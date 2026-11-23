@@ -3,6 +3,7 @@ from typing import Any
 from netboxcustom.exceptions import (
     NetboxCustomConnectionError,
     NetboxCustomCreateDeviceError,
+    NetboxCustomHttpError,
     NetboxCustomLookupError,
     NetboxCustomNotFoundError,
     NetboxScopeTypeNotFound,
@@ -15,6 +16,7 @@ from ..exceptions import (
     MissingValueError,
     NotFoundError,
     UnreachbleError,
+    WrongValueError,
 )
 from ..models import pydantic_models as P
 from ..ports.inventory_port import InventoryPort
@@ -75,6 +77,12 @@ class NetBoxAdapter(InventoryPort):
             prefix_list: list[dict[str, Any]] = await self._nb._fetch_all(
                 "ipam/prefixes/", api_filter
             )
+        except NetboxCustomHttpError as e:
+            # a rejected request (e.g. an unknown filter value) is a wrong
+            # configuration, 401, 403 and 5xx mean netbox itself is not usable
+            if 400 <= e.status_code < 500 and e.status_code not in (401, 403):
+                raise WrongValueError(str(e))
+            raise UnreachbleError(str(e))
         except NetboxCustomConnectionError as e:
             raise UnreachbleError(str(e))
         return prefix_list

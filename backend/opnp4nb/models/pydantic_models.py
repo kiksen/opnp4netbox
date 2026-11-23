@@ -298,6 +298,27 @@ class PnpIpFilter(BaseModelConfig):
     exclude: list[PnpIpFilterNetwork] = []
 
 
+class SiteAssignmentError(BaseModelConfig):
+    """A filter whose netbox lookup failed."""
+
+    filter: dict[str, Any]
+    message: str
+
+
+class SiteAssignment(BaseModelConfig):
+    """
+    The prefixes matched by NETBOX__SITE_PREFIX_FILTER, read live from netbox. A prefix
+    without site has no dcim.site scope. With an empty filter only total is set.
+    """
+
+    loaded_at: datetime
+    filter: dict[str, Any] = {}
+    total: int = 0
+    networks: list[PnpIpFilterNetwork] = []
+    default_site: str | None = None  # site slug used for prefixes without site
+    errors: list[SiteAssignmentError] = []
+
+
 class TrustedCa(BaseModelConfig):
     """
     Read model of a trusted SUDI CA certificate (table "trusted_ca").
