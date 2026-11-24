@@ -224,7 +224,12 @@ FLOWS: dict[FlowName, FlowDef] = {
     FlowName.IMAGE: FlowDef(
         label="Upgrade firmware",
         description="Load image and refresh device information",
-        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.IMAGE, C.PnpWork.DEVICEINFO),
+        steps=(
+            C.PnpWork.DEVICE_AUTH,
+            C.PnpWork.WRITE_MEM,
+            C.PnpWork.IMAGE,
+            C.PnpWork.DEVICEINFO,
+        ),
         min_role=C.UserRoles.Updater,
         group=FlowGroup.IMAGE,
         order=1,
@@ -269,7 +274,8 @@ FLOWS: dict[FlowName, FlowDef] = {
     FlowName.NETBOX_CONFIG: FlowDef(
         label="Apply NetBox config",
         description="Load the configuration rendered from netbox",
-        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.NETBOX_CONFIG),
+        # deviceinfo is needed to update the hostname
+        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.NETBOX_CONFIG, C.PnpWork.DEVICEINFO),
         min_role=C.UserRoles.NetboxConfig,
         group=FlowGroup.CONFIG,
         order=1,
@@ -278,7 +284,8 @@ FLOWS: dict[FlowName, FlowDef] = {
     FlowName.DEFAULT_CONFIG: FlowDef(
         label="Apply config…",
         description="Load the default configuration",
-        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.DEFAULT_CONFIG),
+        # deviceinfo is needed to update the hostname
+        steps=(C.PnpWork.DEVICE_AUTH, C.PnpWork.DEFAULT_CONFIG, C.PnpWork.DEVICEINFO),
         min_role=C.UserRoles.DefaultConfig,
         group=FlowGroup.CONFIG,
         order=2,

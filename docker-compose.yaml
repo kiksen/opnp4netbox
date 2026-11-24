@@ -42,7 +42,7 @@ services:
       NETBOX__SITE_PREFIX_FILTER: '{"role": "network-management"}'
 
       # Fallback site if the IP based lookup fails
-      NETBOX__DEFAULT_SITE_SLUG: default
+      NETBOX__DEFAULT_SITE_SLUG: default-site-slug
 
       # JSON-Body für neue Geräte in NetBox (z. B. Config-Template-ID)
       NETBOX__DEVICE_CREATION: '{"config_template_id": 1}'
