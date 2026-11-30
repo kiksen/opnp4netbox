@@ -7,6 +7,7 @@ from ..crud import config_file as CF
 from ..crud import device_log as devlog
 from ..crud import system_log as system_log
 from ..crud import trusted_ca as TC
+from ..crud.device import new_sid
 from ..crud.exec_result import add_exec_result
 from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..helper.stack_prio import plan_stack_prio
@@ -367,6 +368,9 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
             check_certificate_validity=config.SUDI_CERT_VALIDITY_CHECK,
         )
         if reason is None:
+            # new session id after a proven identity, the old one is worthless.
+            # committed by touch_device in the router, the BYE answer carries it.
+            ctx.device.sid = new_sid()
             message = MSG.AUTH.DEVICE_AUTH_OK.format(
                 serial=parse_udi_or_none(ctx.device.udi, "serial_number")
             )

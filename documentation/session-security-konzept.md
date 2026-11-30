@@ -1,6 +1,6 @@
 # Session- und Device-Auth-Konzept für PnP
 
-Status: Konzept, noch nicht umgesetzt.
+Status: Konzept. Umgesetzt: serverseitige `sid` pro Device (Spalte `device.sid`) und Wechsel nach erfolgreicher Device-Auth.
 
 ## Kernidee
 

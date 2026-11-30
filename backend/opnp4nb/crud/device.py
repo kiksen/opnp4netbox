@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Sequence
 from uuid import UUID
@@ -202,6 +203,20 @@ async def update_device_site_by_siteSlug2(
     await db.commit()
 
     return device
+
+
+def new_sid() -> str:
+    return secrets.token_urlsafe(16)
+
+
+def ensure_sid(device: D.Device) -> str:
+    """
+    Gives the device a server-side session id if it has none and returns it.
+    Does not commit, the caller commits (touch_device runs in every pnp path).
+    """
+    if not device.sid:
+        device.sid = new_sid()
+    return device.sid
 
 
 async def touch_device(

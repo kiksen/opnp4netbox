@@ -3,6 +3,7 @@
   <info xmlns="urn:cisco:pnp:work-info" correlator="{{ correlator }}">
     <workInfo>
       <bye/>
-    </workInfo>
+{% if sid %}      <sid>{{ sid }}</sid>
+{% endif %}    </workInfo>
   </info>
 </pnp>

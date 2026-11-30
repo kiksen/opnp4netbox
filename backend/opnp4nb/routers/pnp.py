@@ -11,6 +11,7 @@ from ..crud import device_log as devlog
 from ..crud import system_log
 from ..crud.device import (
     create_device_if_needed,
+    ensure_sid,
     exists_device,
     touch_device,
     update_device,
@@ -132,6 +133,8 @@ async def post_work_request(
     )
     if not device or (not pnp_request.is_https and not flow_active):
         device = await create_device_if_needed(db, pnp_request.create_device())
+        # the sid always comes from the server, never from the device
+        ensure_sid(device)
         ctx = WorkContext[PnpWorkRequest](nb, db, pnp_request, device)
         await determine_netbox_scope(ctx)
         # neues Gerät durchläuft DAY0; der erste Schritt startet gleich hier
@@ -146,6 +149,8 @@ async def post_work_request(
             mark_active=True,
         )
         return await render_work(ctx)
+
+    ensure_sid(device)
 
     # Flow: nächsten Schritt nur nachsehen. Er wird erst in Pfad B auf RUNNING gesetzt.
     flow = device.flow_run
@@ -193,7 +198,9 @@ async def post_work_request(
     # bye doesn't need acorreclator ("")
     await touch_device(db, device, pnp_request.ip_address, "", pnp_request.is_https)
     # render_bye would create a type problem in VScode, becasue it is only for Pnp Work Response
-    return await render_jinja_template(C.PnpWork.BYE, pnp_request.get_pnp_info)
+    return await render_jinja_template(
+        C.PnpWork.BYE, pnp_request.get_pnp_info | {"sid": device.sid}
+    )
     # return await render_bye(ctx)
 
 
@@ -232,6 +239,7 @@ async def post_work_response(
     if isinstance(pnp_response, PnpBackoffResponse) and pnp_response.success:
         backoff_device = await exists_device(db, pnp_response.udi)
         if backoff_device:
+            ensure_sid(backoff_device)
             await touch_device(
                 db,
                 backoff_device,
@@ -239,7 +247,9 @@ async def post_work_response(
                 pnp_response.correlator,
                 _is_https(request),
             )
-            return await render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
+            return await render_jinja_template(
+                C.PnpWork.BYE, pnp_response.get_pnp_info | {"sid": backoff_device.sid}
+            )
 
     print(pnp_response)
     print(dict_data)
@@ -254,7 +264,12 @@ async def post_work_response(
                 urn=pnp_response.response_urn, serial=pnp_response.serial
             ),
         )
-        return await render_jinja_template(C.PnpWork.BYE, pnp_response.get_pnp_info)
+        # unknown device: no server sid, never echo the one the device sent
+        return await render_jinja_template(
+            C.PnpWork.BYE, pnp_response.get_pnp_info | {"sid": None}
+        )
+
+    ensure_sid(device)
 
     if device.correlator == pnp_response.correlator:
         print("YES CORRELATOR PASST :) :) :)")
@@ -308,4 +323,5 @@ async def post_work_response(
         db, device, pnp_response, message=pnp_response.response_urn, verbose=True
     )
 
+    # ctx.pnp_info reads device.sid, so a sid rotated by a handler (device-auth) is sent
     return await render_bye(ctx)

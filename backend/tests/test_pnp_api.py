@@ -547,3 +547,33 @@ async def test_backoff_confirmation_only_touches_the_device(
     assert flow_device.work_status == C.PnpWorkStatus.WORKING
     assert flow_device.idle_since == idle_before
     assert flow_device.last_seen >= seen_before
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_sid_is_assigned_by_server_and_stays_stable(
+    create_client: AsyncClient, db_session, flow_device
+) -> None:
+    xml = (
+        (EXAMPLE_DATA / "work-request.xml").read_text().replace(RESPONSE_UDI, FLOW_UDI)
+    )
+    first = await create_client.post("/pnp/WORK-REQUEST", content=xml)
+    assert first.status_code == 200
+    await db_session.refresh(flow_device)
+    sid = flow_device.sid
+    assert sid
+
+    # a foreign sid from the device never overwrites the server sid
+    foreign = xml.replace("<pnp ", '<pnp sid="foreign" ', 1)
+    await create_client.post("/pnp/WORK-REQUEST", content=foreign)
+    await db_session.refresh(flow_device)
+    assert flow_device.sid == sid
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_bye_template_carries_sid_in_work_info() -> None:
+    response = await render_jinja_template(
+        C.PnpWork.BYE, {"udi": FLOW_UDI, "correlator": "c1", "sid": "abc"}
+    )
+    parsed = xmltodict.parse(response.body)
+    assert parsed["pnp"]["@sid"] == "abc"
+    assert parsed["pnp"]["info"]["workInfo"]["sid"] == "abc"

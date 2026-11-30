@@ -72,17 +72,17 @@ async def render_jinja_template(
 
 
 async def render_bye(ctx: WorkContext[PnpResponseT]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
 
     return await render_jinja_template(C.PnpWork.BYE, jinja_data)
 
 
 async def render_device_info(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return await render_jinja_template(C.PnpWork.DEVICEINFO, ctx.data.get_pnp_info)
+    return await render_jinja_template(C.PnpWork.DEVICEINFO, ctx.pnp_info)
 
 
 async def render_topology(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return await render_jinja_template(C.PnpWork.TOPOLOGY, ctx.data.get_pnp_info)
+    return await render_jinja_template(C.PnpWork.TOPOLOGY, ctx.pnp_info)
 
 
 def split_backoff_seconds(total: int) -> dict[str, int]:
@@ -102,7 +102,7 @@ async def render_backoff(
     """seconds wins; otherwise the step parameter (manual BACKOFF flow), default 2."""
     params = ctx.device.work_parameters or {}
     total = seconds if seconds is not None else params.get("seconds", 2)
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data.update(split_backoff_seconds(total))
     return await render_jinja_template(C.PnpWork.BACKOFF, jinja_data)
 
@@ -113,7 +113,7 @@ async def render_image(ctx: WorkContext[PnpWorkRequest]) -> Response:
     sourceFilename: str = config.IMAGE_SERVER + infos.firmware_filename
     destFilename: str = f"{infos.flash}{infos.firmware_filename}"
 
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data.update(
         {
             "reason": "Software installed via opnp4nb",
@@ -129,7 +129,7 @@ async def render_default_config(
     ctx: WorkContext[PnpWorkRequest],
 ) -> Response:
     params = ctx.device.work_parameters or {}
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data.update(
         {
             "config_http_server": config.API_URL,
@@ -145,7 +145,7 @@ async def render_default_config(
 
 async def render_netbox_config(ctx: WorkContext[PnpWorkRequest]) -> Response:
     params = ctx.device.work_parameters or {}
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data.update(
         {
             "config_http_server": config.API_URL,
@@ -159,51 +159,51 @@ async def render_netbox_config(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
 
 async def render_reload(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return await render_jinja_template(C.PnpWork.RELOAD, ctx.data.get_pnp_info)
+    return await render_jinja_template(C.PnpWork.RELOAD, ctx.pnp_info)
 
 
 async def render_terminate(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    return await render_jinja_template(C.PnpWork.TERMINATE, ctx.data.get_pnp_info)
+    return await render_jinja_template(C.PnpWork.TERMINATE, ctx.pnp_info)
 
 
 async def render_exec(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["command"] = "show cdp neighbors"
     return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
 
 
 async def render_filetransfer(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["source"] = ""
     jinja_data["destination"] = ""
     return await render_jinja_template(C.PnpWork.FILETRANSFER, jinja_data)
 
 
 async def render_write_mem(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     return await render_jinja_template(C.PnpWork.WRITE_MEM, jinja_data)
 
 
 async def render_write_erase(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     return await render_jinja_template(C.PnpWork.WRITE_ERASE, jinja_data)
 
 
 async def render_get_running(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
 
     jinja_data["command"] = "show running-config"
     return await render_jinja_template(C.PnpWork.EXEC, jinja_data)
 
 
 async def render_token_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     return await render_jinja_template(C.PnpWork.TOKEN_AUTH, jinja_data)
 
 
 async def render_device_auth(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     # fresh random challenge per request (64 hex chars)
     challenge = secrets.token_hex(32)
     jinja_data["challange"] = challenge
@@ -282,38 +282,38 @@ def get_reconnect(
 
 
 async def render_sh_stack(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["command"] = "show pnp stack-info"
     return await render_jinja_template(C.PnpWork.SH_STACK, jinja_data)
 
 
 async def render_sh_trustpoints(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["command"] = "show crypto pki trustpoints | inc Trustpoint"
     return await render_jinja_template(C.PnpWork.SH_TRUSTPOINTS, jinja_data)
 
 
 async def render_show_startup(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["command"] = "show startup-config"
     return await render_jinja_template(C.PnpWork.SHOW_STARTUP, jinja_data)
 
 
 async def render_show_log(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["command"] = "show logging last 75"
     return await render_jinja_template(C.PnpWork.SHOW_LOG, jinja_data)
 
 
 async def render_set_stack_prio(ctx: WorkContext[PnpWorkRequest]) -> Response:
     params = WP.WorkSetStackPrioParameter.model_validate(ctx.device.work_parameters)
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data["command"] = stack_prio_command(params.switch, params.priority)
     return await render_jinja_template(C.PnpWork.SET_STACK_PRIO, jinja_data)
 
 
 async def render_cert_install(ctx: WorkContext[PnpWorkRequest]) -> Response:
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data.update(
         {
             "label": config.CA_TRUSTPOINT_LABEL,
@@ -328,7 +328,7 @@ async def render_cert_install(ctx: WorkContext[PnpWorkRequest]) -> Response:
 
 async def render_cert_remove(ctx: WorkContext[PnpWorkRequest]) -> Response:
     # same certificate-install request, but <uninstall> instead of <install>
-    jinja_data: dict[str, Any] = ctx.data.get_pnp_info
+    jinja_data: dict[str, Any] = ctx.pnp_info
     jinja_data.update(
         {
             "label": config.CA_TRUSTPOINT_LABEL,

@@ -91,6 +91,10 @@ class Device(Base):
     # should change between different request and responses
     correlator: Mapped[str] = mapped_column(String(250), nullable=True, unique=False)
 
+    # session id assigned by the server (never taken from the device), sent with every
+    # answer and rotated after a successful device-auth
+    sid: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
+
     # aktueller Flow des Geräts (None = kein Flow). Der Flow wird nur vom Device
     # referenziert, deshalb gibt es kein device_id in flow_run.
     flow_run_id: Mapped[int | None] = mapped_column(
