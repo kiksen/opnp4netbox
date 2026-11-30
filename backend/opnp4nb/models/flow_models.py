@@ -228,7 +228,7 @@ FLOWS: dict[FlowName, FlowDef] = {
             C.PnpWork.DEVICE_AUTH,
             C.PnpWork.WRITE_MEM,
             C.PnpWork.IMAGE,
-            C.PnpWork.DEVICEINFO,
+            # C.PnpWork.DEVICEINFO,
         ),
         min_role=C.UserRoles.Updater,
         group=FlowGroup.IMAGE,
