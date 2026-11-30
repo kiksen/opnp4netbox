@@ -24,7 +24,7 @@ export const onlyXL = {
 };
 
 // Work labels are used to display the chip in a device row
-const WORK_LABELS = {
+export const WORK_LABELS = {
   DEVICEINFO: "Get device info",
   IMAGE: "Send firmware",
   NETBOX_CONFIG: "Apply NetBox configuration",

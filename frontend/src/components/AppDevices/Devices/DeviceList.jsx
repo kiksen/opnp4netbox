@@ -22,7 +22,7 @@ import {
 } from "./liveness.js";
 import MultiMenuBar from "./MultiMenuBar.jsx";
 import ShowDevice from "./ShowDevice.jsx";
-import { onlyXL } from "./ShowDevice.jsx";
+import { onlyXL, WORK_LABELS } from "./ShowDevice.jsx";
 
 // columns available for sorting, in display order
 const headCells = [
@@ -51,6 +51,24 @@ function getComparator(order, orderBy) {
   return order === "desc"
     ? (a, b) => descendingComparator(a, b, orderBy)
     : (a, b) => -descendingComparator(a, b, orderBy);
+}
+
+// every word of the search text must appear in one of the searchable fields
+function matchesSearch(device, search) {
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+
+  const text = [
+    device.hostname,
+    device.serial_number,
+    device.ip_address,
+    device.model_type,
+    device.software_version,
+    WORK_LABELS[device.work] ?? device.work,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return words.every((word) => text.includes(word));
 }
 
 const minutes = (ms) => ms / MINUTE;
@@ -92,7 +110,7 @@ const livenessLegend = (
   </Box>
 );
 
-const DeviceList = () => {
+const DeviceList = ({ search = "" }) => {
   //const deviceObj = useSelector( (state) => state.app.selected_device_obj )
   const siteObj = useSelector((state) => state.app.selected_site_obj);
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
@@ -156,9 +174,14 @@ const DeviceList = () => {
       setOrderBy(property);
     };
 
+    // filter first, then sort; selection and select-all follow the visible rows
+    const filteredData = data.filter((dev) => matchesSearch(dev, search));
+    const visibleIds = filteredData.map((dev) => dev.id);
+    const visibleSelected = selected.filter((id) => visibleIds.includes(id));
+
     const handleSelectAllClick = (event) => {
-      // write a list of device ids to the sected list if "all" was clicked
-      setSelected(event.target.checked ? data.map((dev) => dev.id) : []);
+      // select all visible devices if "all" was clicked
+      setSelected(event.target.checked ? visibleIds : []);
     };
 
     const handleCheckClick = (id) => {
@@ -168,7 +191,7 @@ const DeviceList = () => {
       );
     };
 
-    const sortedData = [...data].sort(getComparator(order, orderBy));
+    const sortedData = [...filteredData].sort(getComparator(order, orderBy));
 
     const device_liste = sortedData.map((dev) => (
       <ShowDevice
@@ -186,7 +209,10 @@ const DeviceList = () => {
       <TableContainer
         sx={{ tableLayout: "fixed", width: "100%", height: "100%" }}
       >
-        <MultiMenuBar selected={selected} onDone={() => setSelected([])} />
+        <MultiMenuBar
+          selected={visibleSelected}
+          onDone={() => setSelected([])}
+        />
         <Table aria-labelledby="tableTitle" stickyHeader>
           {/* Toolbar above is sticky "dense" (48px) at top:0 - push the sticky
               header cells below it instead of overlapping at the same top. */}
@@ -195,9 +221,13 @@ const DeviceList = () => {
               <TableCell padding="checkbox">
                 <Checkbox
                   indeterminate={
-                    selected.length > 0 && selected.length < data.length
+                    visibleSelected.length > 0 &&
+                    visibleSelected.length < visibleIds.length
                   }
-                  checked={data.length > 0 && selected.length === data.length}
+                  checked={
+                    visibleIds.length > 0 &&
+                    visibleSelected.length === visibleIds.length
+                  }
                   onChange={handleSelectAllClick}
                 />
               </TableCell>
@@ -226,7 +256,16 @@ const DeviceList = () => {
               <TableCell></TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>{device_liste}</TableBody>
+          <TableBody>
+            {device_liste.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={headCells.length + 2}>
+                  No devices match &quot;{search}&quot;
+                </TableCell>
+              </TableRow>
+            )}
+            {device_liste}
+          </TableBody>
         </Table>
       </TableContainer>
     );

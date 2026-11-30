@@ -1,12 +1,15 @@
 import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
+import { useState } from "react";
 
 import DeviceList from "./Devices/DeviceList.jsx";
+import DeviceSearch from "./Devices/DeviceSearch.jsx";
 import SiteSelect from "./Sites/SiteSelect.jsx";
 import Workplace from "./Workplace/Workplace.jsx";
 
 function AppDevices() {
   const theme = useTheme();
+  const [search, setSearch] = useState("");
 
   return (
     <>
@@ -25,11 +28,21 @@ function AppDevices() {
           p: 2,
         }}
       >
-        <Box sx={{ flexShrink: 0, mb: 2 }}>
+        <Box
+          sx={{
+            flexShrink: 0,
+            mb: 2,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 2,
+          }}
+        >
           <SiteSelect />
+          <DeviceSearch value={search} onChange={setSearch} />
         </Box>
         <Box sx={{ flex: "1 1 auto", minHeight: 0, overflow: "auto" }}>
-          <DeviceList />
+          <DeviceList search={search} />
         </Box>
       </Box>
 
