@@ -28,7 +28,6 @@
       "version": "Cisco AP Software, ap1g7-k9w8 Version: 17.12.5.206\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 2014-2015 by Cisco Systems, Inc.",
       "udi": "PID:C9115AXI-E,VID:V06,SN:REMOVED_SECRET_9",
       "model_type": "C9115AXI-E",
-      "hw_version": "V06",
       "serial_number": "REMOVED_SECRET_9"
     }
   },
@@ -46,7 +45,6 @@
       "version": "Cisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.9.5, RELEASE SOFTWARE (fc1)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Tue 30-Jan-24 15:48 by mcpre",
       "udi": "PID:C9300L-24P-4G,VID:C0,SN:REMOVED_SECRET_30",
       "model_type": "C9300L-24P-4G",
-      "hw_version": "C0",
       "serial_number": "REMOVED_SECRET_30"
     }
   },
@@ -64,7 +62,6 @@
       "version": "Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Tue 23-Jul-24 09:40 by mcpre",
       "udi": "PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_16",
       "model_type": "C9500-48Y4C",
-      "hw_version": "V08",
       "serial_number": "REMOVED_SECRET_16"
     }
   },
@@ -82,7 +79,6 @@
       "version": "Cisco IOS Software [Dublin], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.12.4, RELEASE SOFTWARE (fc3)\nTechnical Support: http://www.cisco.com/techsupport\nCopyright (c) 1986-2024 by Cisco Systems, Inc.\nCompiled Tue 23-Jul-24 09:40 by mcpre",
       "udi": "PID:C9500-48Y4C,VID:V08,SN:REMOVED_SECRET_15",
       "model_type": "C9500-48Y4C",
-      "hw_version": "V08",
       "serial_number": "REMOVED_SECRET_15"
     }
   }

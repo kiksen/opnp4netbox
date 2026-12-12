@@ -32,7 +32,9 @@ class Base(DeclarativeBase):
 class Device(Base):
     __tablename__ = "device"
     id: Mapped[int] = mapped_column(primary_key=True)
-    udi: Mapped[str] = mapped_column(String(250), nullable=False, unique=True)
+    # informational: the UDI of the first request. It is not updated later, the VID of it
+    # changes during the lifetime of a device. The identity is the serial_number.
+    udi: Mapped[str] = mapped_column(String(250), nullable=False)
 
     # used to have unique file names for config transfers!
     uuid: Mapped[UUID] = mapped_column(
@@ -45,7 +47,9 @@ class Device(Base):
     ip_address: Mapped[str] = mapped_column(
         String(16), nullable=False, default="0.0.0.0"
     )
-    serial_number: Mapped[str] = mapped_column(String(50), nullable=True)
+    serial_number: Mapped[str] = mapped_column(
+        String(50), nullable=False, unique=True, index=True
+    )
     model_type: Mapped[str] = mapped_column(String(50), nullable=True)
 
     site_id: Mapped[int | None] = mapped_column(

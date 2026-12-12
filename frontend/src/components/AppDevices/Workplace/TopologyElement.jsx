@@ -10,7 +10,6 @@ const LABELS = {
   platform: "Platform",
   version: "Version",
   model_type: "Model",
-  hw_version: "HW Version",
   serial_number: "Serial Number",
 };
 
@@ -21,7 +20,6 @@ const REMOTE_FIELDS = [
   "platform",
   "version",
   "model_type",
-  "hw_version",
   "serial_number",
 ];
 

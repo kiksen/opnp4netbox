@@ -9,7 +9,8 @@ from opnp4nb import constants as C
 from opnp4nb.crud import device as crud
 from opnp4nb.crud import device_log as devlog
 from opnp4nb.crud import flow as crud_flow
-from opnp4nb.exceptions import ChangeError, NotFoundError
+from opnp4nb.exceptions import ChangeError
+from opnp4nb.helper.udi_parser import parse_udi
 from opnp4nb.models import database_models as D
 from opnp4nb.models import flow_models as FM
 
@@ -37,6 +38,7 @@ class MockWorkRequestData(MockWorkData):
     def create_device(self) -> D.Device:
         d = D.Device()
         d.udi = self.udi
+        d.serial_number = parse_udi(self.udi, "serial_number")
         d.ip_address = self.ip_address
         d.correlator = self.correlator
         return d
@@ -92,7 +94,7 @@ async def admin_user(db_session):
 
 
 async def test_add_and_find_device(db_session):
-    """add_device → exists_device_byUDI + exists_device_byUUID"""
+    """add_device → exists_device + exists_device_byUUID"""
     udi = "PID:TEST-ADD,VID:V01,SN:REMOVED_SECRET_5"
     d = D.Device(
         udi=udi,
@@ -103,9 +105,9 @@ async def test_add_and_find_device(db_session):
     )
     added = await crud.add_device(db_session, d)
     try:
-        found_udi = await crud.exists_device_byUDI(db_session, udi)
-        assert found_udi is not None
-        assert found_udi.udi == udi
+        found = await crud.exists_device(db_session, "REMOVED_SECRET_5")
+        assert found is not None
+        assert found.udi == udi
 
         found_uuid = await crud.exists_device_byUUID(db_session, added.uuid)
         assert found_uuid is not None
@@ -116,13 +118,8 @@ async def test_add_and_find_device(db_session):
 
 
 async def test_not_found_raises(db_session):
-    """exists_device_byUDI raises NotFoundError; exists_device returns None"""
-    with pytest.raises(NotFoundError):
-        await crud.exists_device_byUDI(db_session, "PID:GHOST,VID:V99,SN:NOBODY")
-
-    mock = MockWorkData(udi="PID:GHOST,VID:V99,SN:NOBODY")
-    result = await crud.exists_device(db_session, mock)
-    assert result is None
+    """exists_device returns None for an unknown serial"""
+    assert await crud.exists_device(db_session, "NOBODY") is None
 
 
 async def test_create_device_if_needed(db_session):
@@ -271,8 +268,7 @@ async def test_delete_device_removes_logs(device, db_session):
 
     await crud.delete_device(db_session, device)
 
-    with pytest.raises(NotFoundError):
-        await crud.exists_device_byUDI(db_session, FIXTURE_UDI)
+    assert await crud.exists_device(db_session, "REMOVED_SECRET_17") is None
 
     log_q = select(D.DeviceLog).where(D.DeviceLog.device_id == device_id)
     remaining_logs = (await db_session.execute(log_q)).scalars().all()
@@ -290,3 +286,96 @@ async def test_logging_and_get_last_logs(device, db_session):
 
     all_logs = await devlog.get_last_logs(db_session, device.id, limit=10)
     assert len(all_logs) == 3
+
+
+async def test_lookup_by_serial_ignores_udi(db_session):
+    """The VID changes after an image install (V06 -> F0): the serial finds the device."""
+    device = D.Device(
+        udi="PID:VID-MODEL,VID:V06,SN:VIDSERIAL1",
+        serial_number="VIDSERIAL1",
+        model_type="VID-MODEL",
+        ip_address="10.4.4.1",
+    )
+    db_session.add(device)
+    await db_session.commit()
+    try:
+        found = await crud.exists_device(db_session, "VIDSERIAL1")
+        assert found is not None and found.id == device.id
+        # the UDI is informational and stays as it was first seen
+        assert found.udi == "PID:VID-MODEL,VID:V06,SN:VIDSERIAL1"
+    finally:
+        await db_session.delete(device)
+        await db_session.commit()
+
+
+async def test_lookup_finds_stack_member(db_session):
+    """A request with the serial of another stack member finds the stack device."""
+    device = D.Device(
+        udi="PID:STACK-MODEL,VID:F0,SN:STACKSERIAL1",
+        serial_number="STACKSERIAL1",
+        model_type="STACK-MODEL",
+        ip_address="10.4.4.2",
+        deviceinfo={
+            "stack_info": {
+                "stack": [
+                    {"slot": 1, "serial": "STACKSERIAL1"},
+                    {"slot": 2, "serial": "STACKSERIAL2"},
+                ]
+            }
+        },
+    )
+    db_session.add(device)
+    await db_session.commit()
+    try:
+        found = await crud.exists_device(db_session, "STACKSERIAL2")
+        assert found is not None and found.id == device.id
+        assert found.serial_number == "STACKSERIAL2"
+    finally:
+        await db_session.delete(device)
+        await db_session.commit()
+
+
+async def test_lookup_longer_serial_is_no_match(db_session):
+    """A longer serial or a wildcard must not match a stack member serial."""
+    device = D.Device(
+        udi="PID:STACK-MODEL,VID:F0,SN:STACKSERIAL1",
+        serial_number="STACKSERIAL1",
+        model_type="STACK-MODEL",
+        ip_address="10.4.4.3",
+        deviceinfo={"stack_info": {"stack": [{"slot": 2, "serial": "STACKMEMBER2"}]}},
+    )
+    db_session.add(device)
+    await db_session.commit()
+    try:
+        for sn in ("STACKMEMBER20", "STACKMEMBE", "STACK_EMBER2"):
+            assert await crud.exists_device(db_session, sn) is None
+    finally:
+        await db_session.delete(device)
+        await db_session.commit()
+
+
+async def test_create_device_if_needed_uses_serial(db_session):
+    """Same serial with a different UDI (VID) does not create a second device."""
+    first = await crud.create_device_if_needed(
+        db_session,
+        D.Device(
+            udi="PID:SER-MODEL,VID:V06,SN:SERSERIAL1",
+            serial_number="SERSERIAL1",
+            model_type="SER-MODEL",
+            ip_address="10.5.5.1",
+        ),
+    )
+    try:
+        second = await crud.create_device_if_needed(
+            db_session,
+            D.Device(
+                udi="PID:SER-MODEL,VID:F0,SN:SERSERIAL1",
+                serial_number="SERSERIAL1",
+                model_type="SER-MODEL",
+                ip_address="10.5.5.1",
+            ),
+        )
+        assert second.id == first.id
+    finally:
+        await db_session.delete(first)
+        await db_session.commit()

@@ -226,7 +226,7 @@ async def create_test_data(db: AsyncSession, verbose: bool = False):
 
     device = D.Device(
         udi="PID:C9200L-48P-4G,VID:V04,SN:REMOVED_SECRET_11",
-        serial_number="REMOVED_SECRET_40",
+        serial_number="REMOVED_SECRET_11",
         model_type="C9200L-48P-4G",
         ip_address="192.168.178.45",
         correlator="CiscoPnP-1.0-1465-25AJJNJ",

@@ -160,32 +160,6 @@ async def get_device(
     return device
 
 
-async def get_device_byUDI(
-    db: AsyncSession, device_udi: str, detailed_message: str = "", verbose: bool = False
-) -> D.Device:
-    """
-    Checks if a device exists in the database!
-    """
-    query = (
-        select(D.Device)
-        .where(D.Device.udi == device_udi)
-        .options(selectinload(D.Device.site))
-    )
-    result = await db.execute(query)
-    device = result.scalars().one_or_none()
-
-    if not device:
-        raise NotFoundError(
-            model="Device",
-            message=MSG.BASE.DEVICE_NOT_FOUND_BY_UDI.format(udi=device_udi),
-            detailed_message=detailed_message,
-        )
-
-    if verbose:
-        print(MSG.BASE.GET_BY_UDI.format(device=device))
-    return device
-
-
 async def get_role(
     db: AsyncSession,
     role: C.UserRoles,

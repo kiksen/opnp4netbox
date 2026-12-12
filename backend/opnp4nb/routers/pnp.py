@@ -116,7 +116,7 @@ async def post_work_request(
         logger.debug(e)
         raise WrongValueError(f"{e}")
 
-    device = await exists_device(db, pnp_request.udi, verbose=False)
+    device = await exists_device(db, pnp_request.serial, verbose=False)
     if device:
         # committed by touch_device in every path below
         device.auth_required = pnp_request.auth_required
@@ -237,7 +237,7 @@ async def post_work_response(
     # A device confirms every BACKOFF. That is no work: only note that the device is
     # alive (no log, no flow handling, no second commit), there are many of these.
     if isinstance(pnp_response, PnpBackoffResponse) and pnp_response.success:
-        backoff_device = await exists_device(db, pnp_response.udi)
+        backoff_device = await exists_device(db, pnp_response.serial)
         if backoff_device:
             ensure_sid(backoff_device)
             await touch_device(
@@ -254,7 +254,7 @@ async def post_work_response(
     print(pnp_response)
     print(dict_data)
 
-    device = await exists_device(db, pnp_response.udi)
+    device = await exists_device(db, pnp_response.serial)
 
     if not device:
         # This should never happen!

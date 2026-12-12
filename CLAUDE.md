@@ -10,7 +10,7 @@ Rules:
 
 ## Language and consistent texts
 
-- Chat with the user (answers, plans, advice) is in German.
+- Chat with the user (answers, plans, advice) is in German. This includes plan files and the text shown for plan approval (`ExitPlanMode`).
 - Everything that lands in the repo is in English: documentation (`README.md`, `documentation/`), UI texts, commit messages, code comments and docstrings, new file names (`kebab-case`, e.g. `session-security-concept.md`).
 - Existing German comments and docstrings are translated to English whenever the function or component they belong to is touched. Do not translate untouched code, and do not translate a whole file only because one function changed.
 - Existing German documentation is translated when a section of it is changed: translate that section, not the whole file.

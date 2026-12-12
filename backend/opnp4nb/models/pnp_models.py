@@ -327,11 +327,6 @@ class PnpTopologyRemote(BaseModel):
     def serial_number(self) -> str | None:
         return parse_udi_or_none(self.udi, "serial_number")
 
-    @computed_field
-    @property
-    def hw_version(self) -> str | None:
-        return parse_udi_or_none(self.udi, "hw_version")
-
 
 class PnpTopologyElement(BaseModel):
     local: PnpTopologyLocal

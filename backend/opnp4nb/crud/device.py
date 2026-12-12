@@ -4,7 +4,7 @@ from typing import Sequence
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import case, func, select
+from sqlalchemy import String, case, cast, func, select
 from sqlalchemy.exc import OperationalError, PendingRollbackError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -31,35 +31,69 @@ from ..models.pnp_models import (
 from ..ports.inventory_port import InventoryPort
 
 
-async def exists_device(
-    db: AsyncSession, udi: str, verbose: bool = False
+def _escape_like(value: str) -> str:
+    """Escapes the LIKE wildcards of a value (use with ESCAPE '\\')."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+async def _find_device_by_stack_member(
+    db: AsyncSession, serial: str
 ) -> D.Device | None:
     """
-    Checks if an device/device exists in the database!
+    Finds the device which has `serial` as a member in deviceinfo.stack_info.
+
+    The text search only narrows down the candidates: the serial is searched
+    including its JSON quotes (no longer serial can match), the exact member
+    comparison happens afterwards.
     """
-    query = select(D.Device).where(D.Device.udi == udi)
-    result = await db.execute(query)
-    device = result.scalars().one_or_none()
+    pattern = f'%"{_escape_like(serial)}"%'
+    query = select(D.Device).where(
+        cast(D.Device.deviceinfo, String).like(pattern, escape="\\")
+    )
+    for candidate in (await db.execute(query)).scalars():
+        stack = ((candidate.deviceinfo or {}).get("stack_info") or {}).get(
+            "stack"
+        ) or []
+        if any(member.get("serial") == serial for member in stack):
+            return candidate
+    return None
+
+
+async def exists_device(
+    db: AsyncSession, serial: str, verbose: bool = False
+) -> D.Device | None:
+    """
+    Finds a device by its serial number, then by a stack member serial.
+
+    The serial number is the identity of a device. The UDI is not: its VID changes
+    during the lifetime of a device (V06 -> F0 after an image install).
+    """
+    query = select(D.Device).where(D.Device.serial_number == serial)
+    device = (await db.execute(query)).scalars().one_or_none()
+
+    if device is None:
+        # Not a known serial, but maybe the serial of another member of a known stack,
+        # e.g. after the active switch of the stack changed. The row stays the same
+        # (flow and logs are kept), only its serial number follows the reporting member.
+        # Note: this runs before any authentication, the serial of a request is only
+        # claimed by the device.
+        device = await _find_device_by_stack_member(db, serial)
+        if device:
+            await devlog.add_log_device_id(
+                db,
+                device.id,
+                MSG.DEVICE.SERIAL_CHANGED.format(old=device.serial_number, new=serial),
+                preferred_username=C.PNP_SERVICE_USER,
+            )
+            device.serial_number = serial
+            await db.commit()
 
     if verbose:
         if device:
-            print(MSG.DEVICE.EXISTS_DEVICE.format(udi=udi))
+            print(MSG.DEVICE.EXISTS_DEVICE.format(serial=serial))
         else:
-            print(MSG.DEVICE.NOT_FOUND_UDI.format(udi=udi))
+            print(MSG.DEVICE.NOT_FOUND_SERIAL.format(serial=serial))
 
-    return device
-
-
-async def exists_device_byUDI(db: AsyncSession, udi_str: str) -> D.Device:
-    """
-    Checks if an device/device exists in the database!
-    """
-    query = select(D.Device).where(D.Device.udi == udi_str)
-    result = await db.execute(query)
-    device = result.scalars().one_or_none()
-
-    if not device:
-        raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UDI.format(udi=udi_str))
     return device
 
 
@@ -99,7 +133,9 @@ async def add_device(
     if verbose:
         print(
             MSG.DEVICE.CREATE_DEVICE.format(
-                hostname=device.hostname, ip=device.ip_address, udi=device.udi
+                hostname=device.hostname,
+                ip=device.ip_address,
+                serial=device.serial_number,
             )
         )
 
@@ -157,13 +193,10 @@ async def create_device_if_needed(db: AsyncSession, new_device: D.Device) -> D.D
     creates a new device if it doesn't exist
     input data : D.device object
     """
-    try:
-        new_device = await exists_device_byUDI(db, new_device.udi)
-    except NotFoundError:
-        # device not found, create!
-        new_device = await add_device(db, new_device)
-
-    return new_device
+    existing = await exists_device(db, new_device.serial_number)
+    if existing:
+        return existing
+    return await add_device(db, new_device)
 
 
 # async def create_or_update_device(

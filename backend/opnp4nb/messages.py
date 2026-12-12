@@ -4,7 +4,7 @@ class MSG:
     ● Einfache statische Nachricht
     raise NotFoundError(MSG.AUTH.BEARER_NOT_FOUND)
     # Mit .format() für Parameter
-    raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UDI.format(udi=udi_str))
+    raise NotFoundError(MSG.DEVICE.NOT_FOUND_BY_UUID.format(uuid=uuid_value))
     raise ChangeError(MSG.DEVICE.WORK_IN_PROGRESS.format(work=device.work, status=device.work_status))
     logger.info(MSG.PNP.SITE_FOUND.format(site_slug=site_slug, serial=ctx.device.serial_number, hostname=ctx.device.hostname))
     logger.warning(MSG.PNP.NO_SITE_SLUG)
@@ -98,16 +98,18 @@ class MSG:
 
     class DEVICE:
         # crud/device.py
-        EXISTS_DEVICE = "Exists_device: {udi}"
-        NOT_FOUND_UDI = "[exists_device] Device not found! '{udi}'"
-        CREATE_DEVICE = "Lege neues Device an: {hostname} / {ip} / {udi}"
+        EXISTS_DEVICE = "Exists_device: {serial}"
+        NOT_FOUND_SERIAL = "[exists_device] Device not found! '{serial}'"
+        CREATE_DEVICE = "Create new device: {hostname} / {ip} / {serial}"
         UPDATE_DEVICE = "{message}Aktualisieres Device: {device} "
         UPDATING_SITE = "Device found! Updating site to {site}"
-        NOT_FOUND_BY_UDI = "Device {udi} not found in database!"
         NOT_FOUND_BY_UUID = "device using {uuid} not found!"
         WORK_IN_PROGRESS = "Anther work is currently executed! {work}->{status}"
         DB_LOCKED = "Database locked!"
         PENDING_ROLLBACK = "PendingRollbackError: device was already gone. {udi}"
+        SERIAL_CHANGED = (
+            "Serial number changed from {old} to {new}, device matched as stack member"
+        )
 
         # DeviceLog messages (crud/device.py)
 
@@ -215,14 +217,12 @@ class MSG:
         GET_USER = "get_user [{detail}]: {user}"
         GET_USER_BY_ID = "get_user_byId [{detail}]: {user}"
         GET_DEVICE = "get_device [{detail}]: {device}"
-        GET_BY_UDI = "Get by UDI {device}"
         GET_WORK = "Get work by work {work}"
         GET_ROLE = "Get role {role}"
         SITE_NOT_FOUND = "{slug} not found!"
         WRONG_GET_USER_TYPE = "Wrong GetUserType"
         USER_NOT_FOUND = "User '{where}' not found!"
         DEVICE_NOT_FOUND_BY_ID = "Device with ID {device_id} not found!"
-        DEVICE_NOT_FOUND_BY_UDI = "Device {udi}"
         WORK_NOT_FOUND = "Work {work} not found"
         ROLE_NOT_FOUND = "Role {role} not found"
         PERMISSION_DENIED_ROLE = (

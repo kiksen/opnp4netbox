@@ -10,8 +10,6 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
 
-from .udi_parser import parse_udi_or_none
-
 # Methods announced in the device-auth request (templates/device_auth.xml) and
 # accepted again when the device answers.
 DEVICE_AUTH_ENCRYPTION = "RSA"
@@ -70,7 +68,7 @@ def verify_device_auth(
     challenge_response_b64: str,
     encryption_method: str,
     hashing_method: str,
-    udi: str,
+    serial: str,
     ca_pem: bytes,
     check_certificate_validity: bool = True,
 ) -> str | None:
@@ -80,7 +78,7 @@ def verify_device_auth(
     Returns None if everything is fine, otherwise a short reason why the check failed.
 
     Checks: method, SUDI certificate (optionally validity, issued by a CA of the bundle, serial
-    number == serial number of the udi) and the signature of the challenge.
+    number == serial number of the device) and the signature of the challenge.
     """
     if not challenge:
         return "no challenge stored for this step"
@@ -113,9 +111,8 @@ def verify_device_auth(
         return "sudi certificate was not issued by a trusted SUDI CA"
 
     cert_serial = _sudi_serial(cert)
-    udi_serial = parse_udi_or_none(udi, "serial_number")
-    if not cert_serial or cert_serial != udi_serial:
-        return f"serial number of sudi certificate ({cert_serial}) does not match udi ({udi_serial})"
+    if not cert_serial or cert_serial != serial:
+        return f"serial number of sudi certificate ({cert_serial}) does not match device ({serial})"
 
     public_key = cert.public_key()
     if not isinstance(public_key, rsa.RSAPublicKey):

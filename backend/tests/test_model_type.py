@@ -123,6 +123,7 @@ async def test_api(client: AsyncClient, db_session: AsyncSession):
 async def test_device_version_status(db_session: AsyncSession):
     device = D.Device(
         udi="PID:TEST-A,VID:V,SN:ZZ1",
+        serial_number="ZZ1",
         model_type="TEST-A",
         deviceinfo={"software_version": "17.6.1"},
     )

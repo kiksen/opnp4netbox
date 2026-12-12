@@ -10,6 +10,7 @@ from cryptography.x509.oid import NameOID
 from opnp4nb.helper.sudi import verify_device_auth
 
 UDI = "PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_20"
+SERIAL = UDI.split("SN:")[1]
 CHALLENGE = "ab" * 32
 
 
@@ -68,7 +69,7 @@ def _verify(pki, cert_b64, resp_b64, **kw):
         challenge_response_b64=resp_b64,
         encryption_method="RSA",
         hashing_method="SHA256",
-        udi=UDI,
+        serial=SERIAL,
         ca_pem=_pem(pki["ca"]),
     )
     args.update(kw)
@@ -98,9 +99,7 @@ def test_no_ca_bundle(pki):
 
 
 def test_serial_mismatch(pki):
-    r = _verify(
-        pki, *_answer(pki), udi="PID:C9200CX-8P-2X2G,VID:D0,SN:REMOVED_SECRET_42"
-    )
+    r = _verify(pki, *_answer(pki), serial="REMOVED_SECRET_42")
     assert "serial" in r
 
 
@@ -201,7 +200,10 @@ async def test_handle_device_auth(monkeypatch, pki, valid):
     ctx = SimpleNamespace(
         db=None,
         device=SimpleNamespace(
-            id=1, udi=UDI, work_parameters={"challenge": CHALLENGE}, flow_run=flow
+            id=1,
+            serial_number=SERIAL,
+            work_parameters={"challenge": CHALLENGE},
+            flow_run=flow,
         ),
         data=SimpleNamespace(
             success=True,

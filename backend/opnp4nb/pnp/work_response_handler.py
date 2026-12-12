@@ -13,7 +13,6 @@ from ..exceptions import ChangeError, NotFoundError, UnreachbleError
 from ..helper.stack_prio import plan_stack_prio
 from ..helper.sudi import verify_device_auth
 from ..helper.trustpoints import parse_trustpoints
-from ..helper.udi_parser import parse_udi_or_none
 from ..messages import MSG
 from ..models import flow_models as FM
 from ..models import work_parameter_models as WP
@@ -363,7 +362,7 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
             challenge_response_b64=ctx.data.challenge_response,
             encryption_method=ctx.data.encryption_method,
             hashing_method=ctx.data.hashing_method,
-            udi=ctx.device.udi,
+            serial=ctx.device.serial_number,
             ca_pem=await TC.get_ca_bundle(ctx.db),
             check_certificate_validity=config.SUDI_CERT_VALIDITY_CHECK,
         )
@@ -371,9 +370,7 @@ async def handle_device_auth(ctx: WorkContext[PnpDeviceAuthResponse]) -> None:
             # new session id after a proven identity, the old one is worthless.
             # committed by touch_device in the router, the BYE answer carries it.
             ctx.device.sid = new_sid()
-            message = MSG.AUTH.DEVICE_AUTH_OK.format(
-                serial=parse_udi_or_none(ctx.device.udi, "serial_number")
-            )
+            message = MSG.AUTH.DEVICE_AUTH_OK.format(serial=ctx.device.serial_number)
         else:
             message = MSG.AUTH.DEVICE_AUTH_FAILED.format(reason=reason)
             # the router only finishes a still running step: the failed step cancels the rest

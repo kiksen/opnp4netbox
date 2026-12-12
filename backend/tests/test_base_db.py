@@ -114,7 +114,7 @@ async def test_get_userX_not_found(db_session):
 
 
 # --------------------------------------------------------------------------- #
-# Tests – get_device / get_device_byUDI                                       #
+# Tests – get_device                                                          #
 # --------------------------------------------------------------------------- #
 
 
@@ -129,18 +129,6 @@ async def test_get_device_not_found(db_session):
     """id=999999 → NotFoundError."""
     with pytest.raises(NotFoundError):
         await B.get_device(db_session, 999999)
-
-
-async def test_get_device_byUDI_found(db_session, device):
-    """get_device_byUDI(device.udi) → korrekt."""
-    found = await B.get_device_byUDI(db_session, DEVICE_UDI)
-    assert found.udi == DEVICE_UDI
-
-
-async def test_get_device_byUDI_not_found(db_session):
-    """Unbekannte UDI → NotFoundError."""
-    with pytest.raises(NotFoundError):
-        await B.get_device_byUDI(db_session, "PID:GHOST,VID:V99,SN:NOBODY")
 
 
 # --------------------------------------------------------------------------- #

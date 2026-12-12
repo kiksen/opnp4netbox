@@ -6,18 +6,17 @@ from enum import Enum, StrEnum
 # RegEx
 # Model-Type:
 #  - IOSv, ISR-4451, WS-C3850-24P
-# HW_version:
-# - V12, V1.0
+# HW_version (VID): matched but ignored, it changes during the lifetime of a device
+# (V06 -> F0 after an image install) and is not part of the identity.
 # Serialnumber:
 # all \w+ characters
 #
 
 #
-# r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]+),SN:(?P<serial_number>\w+)"
 
-# VID kann "" sein, also ohne Inhalt.
+# The VID may be empty.
 RE_UDI: re.Pattern[str] = re.compile(
-    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:(?P<hw_version>[\w\.]*),SN:(?P<serial_number>\w+)"
+    r"PID:(?P<model_type>\w+(?:-\w+)*),VID:[\w\.]*,SN:(?P<serial_number>\w+)"
 )
 
 PNP_SERVICE_USER: str = "pnp-service"
