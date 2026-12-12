@@ -16,6 +16,7 @@ import { useGetDevicesQuery } from "../../../store/slices/apiSlice.jsx";
 import { setDeviceObj } from "../../../store/slices/appSlice.jsx";
 import {
   DEFAULT_LIMITS,
+  getLiveness,
   LIVENESS_COLORS,
   LONG_WORK_LIMITS,
   MINUTE,
@@ -110,7 +111,7 @@ const livenessLegend = (
   </Box>
 );
 
-const DeviceList = ({ search = "" }) => {
+const DeviceList = ({ search = "", livenessFilter = "all" }) => {
   //const deviceObj = useSelector( (state) => state.app.selected_device_obj )
   const siteObj = useSelector((state) => state.app.selected_site_obj);
   const deviceObj = useSelector((state) => state.app.selected_device_obj);
@@ -175,7 +176,11 @@ const DeviceList = ({ search = "" }) => {
     };
 
     // filter first, then sort; selection and select-all follow the visible rows
-    const filteredData = data.filter((dev) => matchesSearch(dev, search));
+    const filteredData = data.filter(
+      (dev) =>
+        matchesSearch(dev, search) &&
+        (livenessFilter === "all" || getLiveness(dev, now) === livenessFilter),
+    );
     const visibleIds = filteredData.map((dev) => dev.id);
     const visibleSelected = selected.filter((id) => visibleIds.includes(id));
 
@@ -210,7 +215,10 @@ const DeviceList = ({ search = "" }) => {
         sx={{ tableLayout: "fixed", width: "100%", height: "100%" }}
       >
         <MultiMenuBar
-          selected={visibleSelected}
+          selectedDevices={filteredData.filter((dev) =>
+            visibleSelected.includes(dev.id),
+          )}
+          totalCount={filteredData.length}
           onDone={() => setSelected([])}
         />
         <Table aria-labelledby="tableTitle" stickyHeader>
@@ -260,7 +268,9 @@ const DeviceList = ({ search = "" }) => {
             {device_liste.length === 0 && (
               <TableRow>
                 <TableCell colSpan={headCells.length + 2}>
-                  No devices match &quot;{search}&quot;
+                  {search
+                    ? `No devices match "${search}"`
+                    : "No devices match the status filter"}
                 </TableCell>
               </TableRow>
             )}

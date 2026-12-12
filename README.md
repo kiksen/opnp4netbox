@@ -280,6 +280,22 @@ A device polls opnp4netbox at least every 60 seconds. The device list shows a co
 
 A device is silent on purpose while it installs firmware or reloads, so these works have much longer limits. The colors are recalculated every 30 seconds. The limits are constants in `frontend/src/components/AppDevices/Devices/liveness.js`.
 
+The status filter (All, Online, Late, Offline) next to the search box uses the same colors. It narrows the list, so "select all" only takes devices of that state, e.g. to run Info or Topology on online devices only, or to delete the offline ones.
+
+### Actions on several devices
+
+The action bar sits on top of the device table. Without a selection it shows the number of devices. With a selection it shows the actions for the selected devices, each one after a confirmation:
+
+| Action        | Effect                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| Info          | Devices send their current information                                                                |
+| Topology      | Devices send their topology information                                                               |
+| Save config   | Devices save the running configuration to memory (write memory)                                      |
+| Reload        | Devices reload without saving                                                                         |
+| Delete        | Removes the devices from the database                                                                 |
+
+Only the actions the user is allowed to start are shown. Applying the NetBox config is not offered here, it is started per device in the row menu, so each device can be checked first. The buttons show only icons on narrow screens.
+
 ## Configuration
 
 ### Variables

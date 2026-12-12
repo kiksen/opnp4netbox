@@ -4,12 +4,15 @@ import { useState } from "react";
 
 import DeviceList from "./Devices/DeviceList.jsx";
 import DeviceSearch from "./Devices/DeviceSearch.jsx";
+import DeviceStatusFilter from "./Devices/DeviceStatusFilter.jsx";
 import SiteSelect from "./Sites/SiteSelect.jsx";
 import Workplace from "./Workplace/Workplace.jsx";
 
 function AppDevices() {
   const theme = useTheme();
   const [search, setSearch] = useState("");
+  // "all" or one of the liveness states "ok", "late", "lost"
+  const [livenessFilter, setLivenessFilter] = useState("all");
 
   return (
     <>
@@ -40,9 +43,23 @@ function AppDevices() {
         >
           <SiteSelect />
           <DeviceSearch value={search} onChange={setSearch} />
+          <DeviceStatusFilter
+            value={livenessFilter}
+            onChange={setLivenessFilter}
+          />
         </Box>
-        <Box sx={{ flex: "1 1 auto", minHeight: 0, overflow: "auto" }}>
-          <DeviceList search={search} />
+        {/* The border makes the action bar and the table one card */}
+        <Box
+          sx={{
+            flex: "1 1 auto",
+            minHeight: 0,
+            overflow: "auto",
+            border: "1px solid",
+            borderColor: theme.palette.divider,
+            borderRadius: 1,
+          }}
+        >
+          <DeviceList search={search} livenessFilter={livenessFilter} />
         </Box>
       </Box>
 
