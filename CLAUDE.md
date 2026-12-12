@@ -17,3 +17,7 @@ Rules:
 - Use one spelling per term: `NetBox`, `opnp4nb`, `PnP`, `Cisco`, `SUDI`.
 - No exclamation marks in documentation and UI texts.
 - Headings use one style within a document (noun phrase or imperative, not mixed).
+
+## Refactoring
+
+- After a refactor, grep the callers of every touched function and remove code that has no caller left (wrappers, messages, tests). Report what was removed.
